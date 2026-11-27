@@ -561,7 +561,7 @@ function randomPwd(){ const a = new Uint8Array(18); crypto.getRandomValues(a); r
 
 /* ---------------- helpers on data ---------------- */
 const playersArr = () => Object.values(S.players).sort((a, b) => a.name.localeCompare(b.name, "fr"));
-const pl = id => S.players[id] || {name:"Joueur supprimé", sex:"H"};
+const pl = id => S.players[id] || (id === "_" || !id ? {name:"Gardien non précisé", sex:"H"} : {name:"Joueur supprimé", sex:"H"});
 /* ---- seasons (1 July -> 30 June) ---- */
 const seasonFromDate = d => { if (!d) return null; const [y, mo] = d.split("-").map(Number); return mo >= 7 ? `${y}-${y + 1}` : `${y - 1}-${y}`; };
 const curSeason = () => { const n = new Date(); return seasonFromDate(`${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-01`); };
@@ -947,13 +947,13 @@ function viewLive(){
         <span class="muted num" style="font-size:12px">${on ? `${gs.arrets}/${gs.cadres} · ${fmtPct(pct(gs.arrets, gs.cadres))}` : ""}</span></div>
       <div class="gkpick">${gks.map(id => `<button data-act="gk-on" data-id="${id}" aria-pressed="${id === on}">${esc(pl(id).name)}</button>`).join("")}
         <select class="possel gkadd" data-gkadd="1" aria-label="Mettre un joueur dans les buts"><option value="">${gks.length ? "+ Autre gardien…" : "⚠ Qui est dans les buts ?"}</option>${lineup.filter(p => !gks.includes(p.id)).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select></div>
-      ${gks.length ? "" : `<div class="muted" style="font-size:12px;margin-top:4px">Aucun gardien convoqué : choisis qui est dans les buts pour activer Arrêt / But encaissé.</div>`}
+      ${gks.length ? "" : `<div class="muted" style="font-size:12px;margin-top:4px">Aucun gardien convoqué : les buts encaissés et arrêts comptent quand même ; choisis qui est dans les buts pour les lui attribuer.</div>`}
       <label class="toggle" style="margin-top:8px;padding:6px 10px"><input type="checkbox" id="gk7" ${S.ui.gk7 ? "checked" : ""}> Penalty adverse (jet de 7 m)</label>
       <div class="gkpad">
-        <button class="gk-save" data-act="gb" data-res="arret" ${on ? "" : "disabled"}>Arrêt</button>
-        <button class="gk-goal" data-act="gb" data-res="but" ${on ? "" : "disabled"}>But enc.<small>${st.dbl ? "garçon +1" : "+1"}</small></button>
-        ${st.dbl ? `<button class="gk-goal" data-act="gb" data-res="butF" ${on ? "" : "disabled"}>But enc.<small>${S.ui.gk7 ? "fille +1 (7 m)" : "fille +2"}</small></button>` : ""}
-        <button class="gk-off" data-act="gb" data-res="cote" ${on ? "" : "disabled"}>À côté</button>
+        <button class="gk-save" data-act="gb" data-res="arret" >Arrêt</button>
+        <button class="gk-goal" data-act="gb" data-res="but" >But enc.<small>${st.dbl ? "garçon +1" : "+1"}</small></button>
+        ${st.dbl ? `<button class="gk-goal" data-act="gb" data-res="butF" >But enc.<small>${S.ui.gk7 ? "fille +1 (7 m)" : "fille +2"}</small></button>` : ""}
+        <button class="gk-off" data-act="gb" data-res="cote" >À côté</button>
       </div>
     </section>
     <div class="eyebrow" style="margin-top:16px">Attaque · touche un joueur</div>
@@ -1689,7 +1689,7 @@ function viewSeason(){
       const s = st.P[id]; a.mj++;
       if (s) for (const k in a) if (k !== "mj") a[k] += s[k] || 0;
     }
-    for (const [id, g] of Object.entries(st.G)){ const a = gk[id] ||= {mj:0, cadres:0, arrets:0, buts:0}; a.mj++; a.cadres += g.cadres; a.arrets += g.arrets; a.buts += g.buts; }
+    for (const [id, g] of Object.entries(st.G).filter(([k]) => k !== "_")){ const a = gk[id] ||= {mj:0, cadres:0, arrets:0, buts:0}; a.mj++; a.cadres += g.cadres; a.arrets += g.arrets; a.buts += g.buts; }
   }
   const played = per.filter(x => x.st.T.shots || x.st.T.faced);
   const W = played.filter(x => x.st.T.us > x.st.T.them).length, L = played.filter(x => x.st.T.us < x.st.T.them).length, D = played.length - W - L;
@@ -2101,7 +2101,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261127195211";
+const HBCL_BUILD = "20261127195900";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
