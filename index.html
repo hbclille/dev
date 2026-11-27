@@ -237,6 +237,22 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
 .banner a{color:inherit}
 .filters{gap:10px;flex-wrap:wrap;margin-top:12px}
 .sgroup{margin:18px 0 10px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.pcard-mini{display:flex;gap:12px;align-items:center;padding:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);color:inherit;text-decoration:none}
+.pcard-mini:hover{border-color:var(--ink)}
+.pm-photo{width:48px;height:60px;border-radius:8px;background:var(--board);color:var(--board-ink);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
+.pm-photo img{width:100%;height:100%;object-fit:cover}.pm-photo b{font-family:var(--f-display);font-size:20px}
+.pm-txt{display:flex;flex-direction:column;gap:2px}.pm-txt small{color:var(--muted);font-size:12px}
+.livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#E5322D;margin-left:6px;vertical-align:middle;animation:pulse 1.2s infinite}
+.livedot[hidden]{display:none}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.livebadge{color:#E5322D}
+.board-mid{text-align:center}.board-mid .s{font-family:var(--f-display);font-weight:900;font-size:64px;line-height:1}
+.dclock{margin-top:6px;font-weight:700;opacity:.85}
+.dgrid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+@media (max-width:760px){.dgrid{grid-template-columns:1fr}.board-mid .s{font-size:48px}}
+.fx{display:inline-block;font-weight:800;padding:1px 8px;border-radius:6px;margin-right:6px;font-size:13px}
+.fx.us{background:var(--brand);color:var(--on-brand)}.fx.th{background:var(--ink);color:var(--bg)}.fx.sv{background:var(--surface);border:1px solid var(--line)}.fx.sc{background:#FBE3E2;color:#9B1C17}
 .backbar{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:8px 14px 8px 10px;font-weight:600;font-size:14px;margin-bottom:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .backbar span{font-size:18px;line-height:1}
 .backbar:hover{border-color:var(--muted)}
@@ -273,9 +289,10 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
     <span><b id="markTitle">HBCL Stats</b><small id="markSub">Lill'icoptère · Vaselille</small></span>
   </a>
   <nav class="nav" id="nav">
+    <a href="#direct" data-nav="direct" class="navlive">Direct<i class="livedot" hidden></i></a>
     <a href="#accueil" data-nav="accueil">Matchs</a>
     <a href="#saison" data-nav="saison">Saison</a>
-    <a href="#effectif" data-nav="effectif" hidden>Effectif</a>
+    <a href="#effectif" data-nav="effectif">Effectif</a>
     <a href="#acces" data-nav="acces" hidden>Accès</a>
     <a href="#connexion" data-nav="connexion" id="navLogin" class="navlogin">Connexion</a>
   </nav>
@@ -389,7 +406,7 @@ function applyRole(){
   PUB = !(AUTH.role === "admin" || AUTH.role === "editor");
   S.readOnly = PUB;
   const show = (k, on) => { const a = document.querySelector(`[data-nav="${k}"]`); if (a) a.hidden = !on; };
-  show("effectif", !PUB); show("acces", isAdmin());
+  show("effectif", true); show("acces", isAdmin());
   const nl = document.getElementById("navLogin");
   if (nl) nl.textContent = AUTH.user ? (AUTH.role === "pending" ? "Valider l'e-mail" : "Mon compte") : "Connexion";
   if (isAdmin() && Store.fb && !AUTH.unsubEditors){
@@ -529,13 +546,14 @@ function egg(){
 /* ---------------- router ---------------- */
 function parseHash(){
   const h = (location.hash || "#accueil").slice(1);
+  const dm = h.match(/^direct(?:-([A-Za-z0-9]+))?$/); if (dm) return {view:"direct", id:dm[1] || null};
   const mm = h.match(/^(live|stats|edit|joueur)-([A-Za-z0-9]+)$/);
   if (mm){
     if (PUB && mm[1] === "live") return {view:"stats", id:mm[2]};
     if (PUB && mm[1] === "edit") return {view:"accueil", id:null};
     return {view:mm[1], id:mm[2]};
   }
-  if (PUB && (h === "nouveau" || h === "effectif")) return {view:"accueil", id:null};
+  if (PUB && h === "nouveau") return {view:"accueil", id:null};
   if (h === "acces" && !isAdmin()) return {view:"connexion", id:null};
   if (["accueil","saison","effectif","nouveau","connexion","acces"].includes(h)) return {view:h, id:null};
   return {view:"accueil", id:null};
@@ -558,14 +576,15 @@ function parentHash(){
 }
 function backBar(){
   const v = S.route.view;
-  if (["accueil","saison","effectif","connexion","acces"].includes(v) && !NAV.stack.length) return "";
+  if (["accueil","saison","effectif","connexion","acces","direct"].includes(v) && !NAV.stack.length) return "";
   const target = NAV.stack.length ? NAV.stack[NAV.stack.length - 1] : parentHash();
   return `<button class="backbar" data-act="nav-back"><span aria-hidden="true">←</span> Retour à ${esc(hashLabel(target))}</button>`;
 }
 function onRoute(){
   S.route = parseHash(); S.ui.sheet = null; S.ui.confirm = null;
   if (S.route.view !== "edit" && S.route.view !== "nouveau") S.ui.draft = null;
-  const id = (S.route.view === "live" || S.route.view === "stats") ? S.route.id : null;
+  if (S.route.view === "direct" && !S.route.id){ const lm = liveMatches()[0]; S.route.directAuto = true; if (lm) S.route.id = lm.id; }
+  const id = (S.route.view === "live" || S.route.view === "stats" || S.route.view === "direct") ? S.route.id : null;
   if (id !== S.evMatch){
     if (evUnsub) evUnsub(); evUnsub = null; S.events = []; S.evMatch = id; S.evLoaded = false;
     if (id) evUnsub = Store.sub("events", ["matchId", id], docs => { S.events = docs.sort(evSort); S.evLoaded = true; render(); }, () => { S.evLoaded = true; render(); });
@@ -592,6 +611,9 @@ function render(){
   banner();
   updateMark();
   try { document.documentElement.style.setProperty("--hdr", document.querySelector(".top").offsetHeight + "px"); } catch(e){}
+  const dot = document.querySelector(".livedot"); if (dot) dot.hidden = !liveMatches().length;
+  // the direct page follows the live match automatically once it starts
+  if (S.route.view === "direct" && S.route.directAuto){ const lm = liveMatches()[0]; if ((lm ? lm.id : null) !== (S.route.id || null)){ onRoute(); return; } }
   document.querySelectorAll("[data-nav]").forEach(a => {
     const v = S.route.view, k = a.dataset.nav;
     const on = k === v || (k === "accueil" && ["live","stats","edit","nouveau"].includes(v)) || (k === "saison" && v === "joueur");
@@ -608,6 +630,7 @@ function render(){
   else if (v === "saison") html = viewSeason();
   else if (v === "joueur") html = viewPlayer();
   else if (v === "connexion") html = viewLogin();
+  else if (v === "direct") html = viewDirect();
   else if (v === "acces") html = viewAccess();
   app.innerHTML = backBar() + html;
   renderLayer();
@@ -688,7 +711,21 @@ function viewForm(){
 }
 
 /* ---- roster ---- */
+function viewRosterPublic(){
+  const ps = playersArr().filter(p => p.active !== false);
+  const card = p => { const tid = teamIdByName(p.team);
+    return `<a class="pcard-mini" href="#joueur-${p.id}">
+      <span class="pm-photo">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<b>${esc(initials(p.name))}</b>`}</span>
+      <span class="pm-txt"><b>${esc(p.name)}${p.num ? ` <small class="num">#${esc(p.num)}</small>` : ""}</b>
+      <small>${esc(p.poste || (p.gk ? "Gardien" : "Poste à préciser"))}${tid ? " · " + esc(teamName(tid, selSeason())) : ""}${p.sex === "F" ? " · Fille" : ""}</small></span></a>`; };
+  const gks = ps.filter(p => p.gk), field = ps.filter(p => !p.gk);
+  return `<div class="eyebrow">Club</div><h1>Effectif</h1>
+  <p class="muted" style="max-width:60ch">Touche un nom pour voir sa fiche : buts, réussite, arrêts, saison par saison et match par match.</p>
+  ${ps.length ? `<div class="section"><h3>Gardiens · ${gks.length}</h3><div class="pgrid">${gks.map(card).join("")}</div></div>
+  <div class="section"><h3>Joueurs de champ · ${field.length}</h3><div class="pgrid">${field.map(card).join("")}</div></div>` : `<div class="empty" style="margin-top:16px">L'effectif n'est pas encore en ligne.</div>`}`;
+}
 function viewRoster(){
+  if (PUB) return viewRosterPublic();
   const ps = playersArr();
   const row = p => `<tr style="${p.active === false ? "opacity:.5" : ""}"><td class="name"><a class="plink" href="#joueur-${p.id}">${esc(p.name)}</a></td>
     <td><button class="btn small" data-act="toggle-sex" data-id="${p.id}">${p.sex === "F" ? "Fille" : "Garçon"}</button></td>
@@ -1152,6 +1189,57 @@ async function importSeed(){
   } catch(e){ handleWriteError(e); }
 }
 
+
+/* ---- live page for everyone ---- */
+function liveMatches(){
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  return matchesArr().filter(m => m.status !== "done" && (clockOf(m).running || m.date === today || (m.clock && m.clock.startedAt && Date.now() - m.clock.startedAt < 4 * 3600e3)));
+}
+function viewDirect(){
+  const lives = liveMatches(), m = S.matches[S.route.id];
+  if (!m){
+    const last = matchesArr().find(x => x.status === "done");
+    return `<div class="eyebrow">En direct</div><h1>Direct</h1>
+      <div class="empty" style="margin-top:16px"><b>Pas de match en cours</b><span>Dès qu'un match commence, le score s'affiche ici en direct, sans recharger la page.</span>
+      ${last ? `<a class="btn" href="#stats-${last.id}">Voir le dernier match : ${esc(mTeamName(last))} – ${esc(last.opponent || "")}</a>` : ""}</div>`;
+  }
+  if (!S.evLoaded) return `<div class="eyebrow">En direct</div><h1>Direct</h1><div class="empty" style="margin-top:16px">Chargement du match…</div>`;
+  const st = matchStats(m, S.events), c = clockOf(m), done = m.status === "done";
+  const scorers = Object.entries(st.P).filter(([, x]) => x.buts).sort((a, b) => b[1].buts - a[1].buts).slice(0, 6);
+  const feed = [...S.events].reverse().filter(e => (e.kind === "tir" && e.res === "but") || (e.kind === "gb" && e.res !== "cote") || e.kind === "sanc").slice(0, 25);
+  const line = e => {
+    const n = e.pid ? esc(pl(e.pid).name) : "";
+    if (e.kind === "tir") return `<span class="fx us">But</span> ${n}${e.seven ? " · 7 m" : ""}`;
+    if (e.kind === "gb" && e.res === "arret") return `<span class="fx sv">Arrêt</span> ${n}${e.seven ? " · 7 m" : ""}`;
+    if (e.kind === "gb") return `<span class="fx th">But ${esc(m.opponent || "adverse")}</span>${e.seven ? " · 7 m" : ""}`;
+    return `<span class="fx sc">${SANC_LABEL[e.res]}</span> ${n}`;
+  };
+  return `<div class="row" style="align-items:flex-end"><div><div class="eyebrow">${done ? "Terminé" : '<span class="livebadge">● En direct</span>'} · ${esc(fmtDate(m.date))}${m.place ? " · " + esc(m.place) : ""}</div><h1>Direct</h1></div></div>
+  ${lives.length > 1 ? `<div class="row" style="margin-top:8px">${lives.map(x => `<a class="btn small ${x.id === m.id ? "primary" : ""}" href="#direct-${x.id}">${esc(mTeamName(x))} – ${esc(x.opponent || "")}</a>`).join("")}</div>` : ""}
+  <div class="board" style="margin-top:14px">
+    <div class="board-score">
+      <div class="board-team">${esc(mTeamName(m))}</div>
+      <div class="board-mid"><div class="s num">${st.T.us}<span> : </span>${st.T.them}</div>
+        <div class="dclock num">${done ? "Fin du match" : `<span data-clock>${mmss(elapsed(m))}</span> · ${halfName(c.half || 1)}${c.running ? "" : " · pause"}`}</div></div>
+      <div class="board-team">${esc(m.opponent || "Adversaire")}</div>
+    </div>
+  </div>
+  <div class="dgrid">
+    <div class="section"><h3>Le fil du match</h3>
+      ${feed.length ? `<div class="log">${feed.map(e => `<div class="log-row" style="grid-template-columns:52px 1fr"><div class="mn num">${e.min}'<small>${halfName(e.half)}</small></div><div>${line(e)}</div></div>`).join("")}</div>` : `<div class="empty">Coup d'envoi imminent.</div>`}
+    </div>
+    <div class="section"><h3>Buteurs</h3>
+      ${scorers.length ? `<div class="log">${scorers.map(([id, x]) => `<div class="log-row" style="grid-template-columns:1fr auto"><a class="plink" href="#joueur-${id}">${esc(pl(id).name)}</a><b class="num">${x.buts}</b></div>`).join("")}</div>` : `<div class="empty">Pas encore de but.</div>`}
+      <div class="kpis" style="margin-top:12px">
+        <div class="kpi"><div class="l">Réussite au tir</div><div class="v num">${fmtPct(pct(st.T.goals, st.T.shots))}</div><div class="d">${st.T.goals} buts sur ${st.T.shots} tirs</div></div>
+        <div class="kpi"><div class="l">Arrêts</div><div class="v num">${st.T.saves}</div><div class="d">${fmtPct(pct(st.T.saves, st.T.faced))} des tirs cadrés</div></div>
+      </div>
+      <a class="btn" style="margin-top:12px" href="#stats-${m.id}">Toutes les stats du match</a>
+    </div>
+  </div>
+  <p class="muted" style="font-size:12px">La page se met à jour toute seule à chaque action saisie au bord du terrain.</p>`;
+}
+
 /* ---- season ---- */
 function viewSeason(){
   CHARTS.length = 0;
@@ -1295,7 +1383,7 @@ let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTime
 
 /* ---------------- clock tick ---------------- */
 function tick(){
-  if (S.route.view !== "live") return;
+  if (S.route.view !== "live" && S.route.view !== "direct") return;
   const m = S.matches[S.route.id]; if (!m) return;
   const el = elapsed(m);
   document.querySelectorAll("[data-clock]").forEach(x => x.textContent = mmss(el));
