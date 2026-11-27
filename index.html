@@ -231,7 +231,12 @@ tr.total td{font-weight:700;background:var(--surface-2)}
 .pbar-row .bar{height:16px}
 details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)}
 
-.nav a.navlogin{border:1px solid #4A4635}
+.acct{order:3;margin-left:8px;display:inline-flex;align-items:center;gap:8px;color:#CFCCBD;text-decoration:none;font-weight:600;font-size:14px;border:1px solid #4A4635;border-radius:999px;padding:5px 12px 5px 6px;min-height:34px}
+.acct svg{margin-left:4px}
+.acct .av{width:24px;height:24px;border-radius:50%;background:var(--brand);color:var(--on-brand);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.acct.pend .av{background:#E5322D;color:#fff}
+.acct[aria-current="page"]{border-color:var(--brand);color:#fff}
+.mark{order:1}.nav{order:2;margin-left:auto}
 .nav a[hidden]{display:none}
 .linkbtn{background:none;border:0;padding:0;color:var(--ink);font-weight:700;text-decoration:underline;cursor:pointer}
 .banner a{color:inherit}
@@ -289,13 +294,14 @@ img,svg,canvas,select,input{max-width:100%}
   .top .wrap{padding-inline:12px;gap:6px}
   .nav{width:100%;justify-content:space-between;gap:2px}
   .nav a{flex:1 1 auto;text-align:center;padding:8px 4px;font-size:13px;white-space:nowrap}
-  .nav a.navlogin{flex:0 0 auto;padding:7px 9px}
-  .nav a .lbl-long{display:none}
+  .nav{order:3;margin-left:0}
+  .acct{order:2;margin-left:auto;padding:4px;min-height:0;width:34px;height:34px;justify-content:center}
+  .acct .lbl-long{display:none}.acct svg{margin:0}
   .row{flex-wrap:wrap}
   .filters label.f{flex:1 1 140px}.filters select{width:100%}
   h1{font-size:clamp(30px,9vw,44px);overflow-wrap:anywhere}
 }
-@media (min-width:621px){.nav a .lbl-short{display:none}}
+
 </style>
 
 </head>
@@ -311,8 +317,8 @@ img,svg,canvas,select,input{max-width:100%}
     <a href="#saison" data-nav="saison">Saison</a>
     <a href="#effectif" data-nav="effectif">Effectif</a>
     <a href="#acces" data-nav="acces" hidden>Accès</a>
-    <a href="#connexion" data-nav="connexion" id="navLogin" class="navlogin">Connexion</a>
   </nav>
+  <a href="#connexion" data-nav="connexion" id="navLogin" class="acct" aria-label="Connexion">Connexion</a>
 </div></header>
 <div class="wrap"><div class="banner" id="banner" hidden></div></div>
 <main class="wrap" id="app">
@@ -425,7 +431,14 @@ function applyRole(){
   const show = (k, on) => { const a = document.querySelector(`[data-nav="${k}"]`); if (a) a.hidden = !on; };
   show("effectif", true); show("acces", isAdmin());
   const nl = document.getElementById("navLogin");
-  if (nl) nl.innerHTML = AUTH.user ? (AUTH.role === "pending" ? '<span class="lbl-long">Valider l\'e-mail</span><span class="lbl-short">✉︎</span>' : '<span class="lbl-long">Mon compte</span><span class="lbl-short" aria-label="Mon compte">👤</span>') : '<span class="lbl-long">Connexion</span><span class="lbl-short" aria-label="Connexion">🔑</span>';
+  if (nl){
+    const u = AUTH.user, ini = u ? (u.email || "?")[0].toUpperCase() : "";
+    nl.classList.toggle("on", !!u); nl.classList.toggle("pend", AUTH.role === "pending");
+    nl.setAttribute("aria-label", u ? (AUTH.role === "pending" ? "Valider mon e-mail" : "Mon compte") : "Connexion");
+    nl.title = u ? (u.email || "") : "Connexion pour la saisie";
+    nl.innerHTML = u ? `<span class="av">${esc(ini)}</span><span class="lbl-long">${AUTH.role === "pending" ? "Valider l'e-mail" : "Mon compte"}</span>`
+      : `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="lbl-long">Connexion</span>`;
+  }
   if (isAdmin() && Store.fb && !AUTH.unsubEditors){
     AUTH.unsubEditors = Store.sub("editors", null, docs => { AUTH.editors = docs.sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id, "fr")); if (S.route.view === "acces") render(); });
   }
