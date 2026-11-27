@@ -453,7 +453,7 @@ function applyRole(){
       : `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="lbl-long">Connexion</span>`;
   }
   if (isAdmin() && Store.fb && !AUTH.unsubEditors){
-    const re = () => { if (S.route.view === "acces") render(); else updateBadges(); };
+    const re = () => { if (S.route.view === "acces" || S.route.view === "effectif") render(); else updateBadges(); };
     AUTH.unsubEditors = Store.sub("editors", null, docs => { AUTH.editors = docs.sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id, "fr")); re(); });
     AUTH.unsubs = [Store.sub("admins", null, docs => { AUTH.admins = docs; re(); }), Store.sub("links", null, docs => { AUTH.links = docs; re(); }), Store.sub("requests", null, docs => { AUTH.requests = docs.sort((a, b) => (b.at || 0) - (a.at || 0)); re(); })];
   }
@@ -802,6 +802,7 @@ function viewRoster(){
     <td><button class="btn small" data-act="toggle-sex" data-id="${p.id}">${p.sex === "F" ? "Fille" : "Garçon"}</button></td>
     <td><button class="btn small" data-act="toggle-gk" data-id="${p.id}">${p.gk ? "Gardien·ne" : "Joueur·se de champ"}</button></td>
     <td>${posteSel(`data-poste="${p.id}" class="possel" aria-label="Poste de ${esc(p.name)}"`, p.poste || "")}</td>
+    ${isAdmin() ? `<td>${accountSel(p.id)}</td>` : ""}
     <td><button class="btn small" data-act="toggle-active" data-id="${p.id}">${p.active === false ? "Réactiver" : "Archiver"}</button></td></tr>`;
   return `<div class="eyebrow">Club</div><h1>Effectif</h1>
   <form class="form" id="pform" style="margin-top:16px">
@@ -815,7 +816,7 @@ function viewRoster(){
   </form>
   <div class="section"><div class="row" style="align-items:center"><h3 style="margin:0">${all.length - nArch} joueurs actifs</h3>
     <label class="toggle sp" style="margin:0"><input type="checkbox" id="show-arch" ${S.ui.showArch ? "checked" : ""} ${nArch ? "" : "disabled"}> Afficher les archivés (${nArch})</label></div>
-  ${ps.length ? `<div class="tablewrap"><table><thead><tr><th>Nom</th><th>Catégorie</th><th>Rôle</th><th>Poste</th><th>Statut</th></tr></thead><tbody>${ps.map(row).join("")}</tbody></table></div>` : `<div class="empty">Ajoute les joueurs du club ci-dessus. Ils seront proposés à chaque nouveau match.</div>`}
+  ${ps.length ? `<div class="tablewrap"><table><thead><tr><th>Nom</th><th>Catégorie</th><th>Rôle</th><th>Poste</th>${isAdmin() ? "<th>Compte</th>" : ""}<th>Statut</th></tr></thead><tbody>${ps.map(row).join("")}</tbody></table></div>` : `<div class="empty">Ajoute les joueurs du club ci-dessus. Ils seront proposés à chaque nouveau match.</div>`}
   <p class="muted" style="font-size:13px">Archiver retire un joueur des listes de présence sans effacer ses stats passées.</p></div>`;
 }
 
@@ -1271,6 +1272,18 @@ async function savePhoto(pid, file){
     await Store.put("players", pid, pp, {self:PUB && isSelf(pid)}); toast("Photo enregistrée");
   } catch(e){ if (!(e && e.message === "ro")) toast("Impossible de lire cette image. Essaie une autre photo."); }
 }
+function knownAccounts(){
+  const m = {};
+  for (const r of AUTH.requests || []) m[r.id] = {email:r.id, name:r.name, pending:true};
+  for (const x of [...(AUTH.admins || []), ...(AUTH.editors || []), ...(AUTH.links || [])]) m[x.id] = {...(m[x.id] || {}), email:x.id, name:(m[x.id] || {}).name || x.name, pending:false};
+  return Object.values(m).sort((a, b) => a.email.localeCompare(b.email));
+}
+function accountSel(pid){
+  const cur = (AUTH.links || []).find(l => l.pid === pid);
+  const linked = new Set((AUTH.links || []).map(l => l.id));
+  const opts = knownAccounts().filter(a => !linked.has(a.email) || (cur && cur.id === a.email));
+  return `<select class="possel" data-acctfor="${pid}" aria-label="Compte relié"><option value="">— aucun compte —</option>${opts.map(a => `<option value="${esc(a.email)}" ${cur && cur.id === a.email ? "selected" : ""}>${esc(a.email)}${a.name ? " (" + esc(a.name) + ")" : ""}${a.pending ? " · demande" : ""}</option>`).join("")}</select>`;
+}
 function guessPid(name){ const n = (name || "").trim().toLowerCase(); if (!n) return ""; const p = playersArr().find(p => p.name.toLowerCase() === n); return p ? p.id : ""; }
 async function setLink(email, pid, name){
   const {fs, db} = Store.fb;
@@ -1681,6 +1694,15 @@ document.addEventListener("change", async ev => {
     try { await Store.put("players", id, pp); toast(`${esc(pp.name)} : ${t.value || "poste retiré"}`); } catch(e){} return; }
   if (t.id === "p-poste" && t.value === "Gardien"){ $("#p-gk").value = "1"; return; }
   if (t.dataset.photo && t.files && t.files[0]){ savePhoto(t.dataset.photo, t.files[0]); t.value = ""; return; }
+  if (t.dataset.acctfor){ const pid = t.dataset.acctfor, em = t.value, cur = (AUTH.links || []).find(l => l.pid === pid);
+    try {
+      if (!em){ if (cur) await setLink(cur.id, ""); toast("Fiche de " + esc(pl(pid).name) + " déliée"); return; }
+      if (cur && cur.id !== em) await setLink(cur.id, "");
+      const req = (AUTH.requests || []).find(r => r.id === em);
+      await setLink(em, pid, (req && req.name) || pl(pid).name);
+      if (req) await Store.fb.fs.deleteDoc(Store.fb.fs.doc(Store.fb.db, "requests", em));
+      toast(`${esc(pl(pid).name)} ↔ ${esc(em)}${req ? " · demande validée (Utilisateur)" : ""}`);
+    } catch(e2){ handleWriteError(e2); } return; }
   if (t.dataset.rolefor){ const em = t.dataset.rolefor, l = AUTH.links.find(x => x.id === em);
     try { await setRole(em, t.value, l && l.name); toast(em + " : " + ROLES[t.value].split(" :")[0]); } catch(e2){ handleWriteError(e2); } return; }
   if (t.dataset.linkfor){ const em = t.dataset.linkfor, e = AUTH.editors.find(x => x.id === em);
