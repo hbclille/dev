@@ -255,6 +255,9 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
 .badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#E5322D;color:#fff;font-style:normal;font-size:11px;font-weight:800;line-height:1}
 .acct{position:relative}.badge.pb{position:absolute;top:-6px;right:-6px}
 .court{position:relative;margin-top:14px;aspect-ratio:4/3;max-width:640px;border-radius:10px;overflow:visible}
+@media (min-width:900px){.compowrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+  .compowrap .court{max-width:none}.compowrap .slotgrid{grid-template-columns:1fr 1fr;margin-top:14px}
+  .compowrap .slot-l{padding:8px}}
 .court svg{position:absolute;inset:0;width:100%;height:100%}
 .slot{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none}
 .avs{display:flex}.avs .av-c+.av-c{margin-left:-12px}
@@ -1516,7 +1519,7 @@ function viewCompo(){
   return `<div class="eyebrow">${esc(fmtLongDate(m.date, m.time))}${m.place ? " · " + esc(m.place) : ""}</div>
   <h1>Compo · ${esc(mTeamName(m))} – ${esc(m.opponent || "")}</h1>
   ${edit ? `<div class="row" style="margin-top:8px"><a class="btn small" href="#edit-${m.id}">Modifier la convocation</a><button class="btn small" data-act="compo-reset">Repartir des postes de l'effectif</button><span class="muted sp" style="font-size:12px">${m.compo ? "Compo modifiée à la main" : "Compo proposée d'après les postes"}</span></div>` : ""}
-  ${(m.lineup || []).length ? `<div class="court">
+  ${(m.lineup || []).length ? `<div class="compowrap"><div class="court">
     <svg viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
       <rect x="1" y="1" width="398" height="298" rx="6" fill="#2F6FB0" stroke="#fff" stroke-width="2"/>
       <path d="M90 1 A110 110 0 0 0 200 111 A110 110 0 0 0 310 1" fill="#3E86CC" stroke="#fff" stroke-width="2"/>
@@ -1526,7 +1529,7 @@ function viewCompo(){
     </svg>
     ${SLOTS.map(slotHtml).join("")}
   </div>
-  <div class="slotgrid">${SLOTS.map(list).join("")}</div>
+  <div class="slotgrid">${SLOTS.map(list).join("")}</div></div>
   <div class="section"><h3>Remplaçants / sans poste · ${bench.length}</h3><div class="chips">${bench.map(id => `<span class="pchip">${avatar(id)}<a class="plink" href="#joueur-${id}">${esc(pl(id).name)}</a></span>`).join("") || `<span class="muted">Tout le monde est placé.</span>`}</div></div>`
   : `<div class="empty" style="margin-top:16px"><b>Pas encore de joueurs convoqués</b>${edit ? `<a class="btn" href="#edit-${m.id}">Choisir les joueurs</a>` : `<span>Les capitaines n'ont pas encore fait la compo.</span>`}</div>`}`;
 }
@@ -1946,7 +1949,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261127111015";
+const HBCL_BUILD = "20261127111142";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
