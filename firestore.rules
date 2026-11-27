@@ -7,10 +7,28 @@ service cloud.firestore {
     function isEditor() {
       return isAdmin() || (verified() && exists(/databases/$(database)/documents/editors/$(request.auth.token.email)));
     }
-    match /players/{id} { allow read: if true; allow write: if isEditor(); }
+    match /players/{id} {
+      allow read: if true;
+      allow write: if isEditor();
+      // a player can update his own sheet, personal fields only
+      allow update: if verified()
+        && exists(/databases/$(database)/documents/links/$(request.auth.token.email))
+        && get(/databases/$(database)/documents/links/$(request.auth.token.email)).data.pid == id
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photo', 'height', 'weight', 'birth', 'num', 'poste']);
+    }
     match /matches/{id} { allow read: if true; allow write: if isEditor(); }
     match /events/{id}  { allow read: if true; allow write: if isEditor(); }
     match /config/{id}  { allow read: if true; allow write: if isAdmin(); }
+    match /links/{email} {
+      allow read: if isAdmin() || (verified() && request.auth.token.email == email);
+      allow write: if isAdmin();
+    }
+    match /requests/{email} {
+      allow read: if isAdmin() || (verified() && request.auth.token.email == email);
+      allow create: if verified() && request.auth.token.email == email
+        && request.resource.data.keys().hasOnly(['email', 'name', 'at']);
+      allow delete: if isAdmin();
+    }
     match /editors/{email} {
       allow read: if isAdmin() || (verified() && request.auth.token.email == email);
       allow write: if isAdmin();
