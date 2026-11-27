@@ -252,6 +252,8 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
 .convoc{font-size:13px;line-height:1.6}
 .pcard-mini.me{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand) inset}
 .req{gap:10px}
+.badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#E5322D;color:#fff;font-style:normal;font-size:11px;font-weight:800;line-height:1}
+.acct{position:relative}.badge.pb{position:absolute;top:-6px;right:-6px}
 .livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#E5322D;margin-left:6px;vertical-align:middle;animation:pulse 1.2s infinite}
 .livedot[hidden]{display:none}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
@@ -427,11 +429,15 @@ function handleWriteError(e){
 }
 
 /* ---------------- accounts (Firebase Auth) ---------------- */
-const AUTH = {user:null, role:"viewer", pid:null, request:false, editors:[], unsubEditors:null, links:[], requests:[], unsubs:[]};
+const AUTH = {user:null, role:"viewer", super:false, pid:null, request:false, admins:[], editors:[], unsubEditors:null, links:[], requests:[], unsubs:[]};
 const PERSO = ["photo", "height", "weight", "birth", "num", "poste"];
 const isSelf = pid => !!(AUTH.user && AUTH.pid && AUTH.pid === pid && AUTH.user.emailVerified);
 const canEditP = pid => !PUB || isSelf(pid);
 const isAdmin = () => AUTH.role === "admin";
+const isSuper = () => isAdmin() && AUTH.super;
+const ROLES = {player:"Utilisateur : modifie sa fiche", editor:"Liveur : saisie des matchs", admin:"Méga admin : tout, dont les accès"};
+const roleSel = (attrs, cur) => `<select ${attrs}>${Object.entries(ROLES).filter(([k]) => k !== "admin" || isSuper() || cur === "admin").map(([k, v]) => `<option value="${k}" ${cur === k ? "selected" : ""}>${v}</option>`).join("")}</select>`;
+const NOTIFY_URL = "https://formsubmit.co/ajax/jules.letombe@gmail.com";
 function applyRole(){
   PUB = !(AUTH.role === "admin" || AUTH.role === "editor");
   S.readOnly = PUB;
@@ -447,26 +453,35 @@ function applyRole(){
       : `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="lbl-long">Connexion</span>`;
   }
   if (isAdmin() && Store.fb && !AUTH.unsubEditors){
-    const re = () => { if (S.route.view === "acces") render(); };
+    const re = () => { if (S.route.view === "acces") render(); else updateBadges(); };
     AUTH.unsubEditors = Store.sub("editors", null, docs => { AUTH.editors = docs.sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id, "fr")); re(); });
-    AUTH.unsubs = [Store.sub("links", null, docs => { AUTH.links = docs; re(); }), Store.sub("requests", null, docs => { AUTH.requests = docs.sort((a, b) => (b.at || 0) - (a.at || 0)); re(); })];
+    AUTH.unsubs = [Store.sub("admins", null, docs => { AUTH.admins = docs; re(); }), Store.sub("links", null, docs => { AUTH.links = docs; re(); }), Store.sub("requests", null, docs => { AUTH.requests = docs.sort((a, b) => (b.at || 0) - (a.at || 0)); re(); })];
   }
-  if (!isAdmin() && AUTH.unsubEditors){ AUTH.unsubEditors(); AUTH.unsubs.forEach(f => f && f()); AUTH.unsubEditors = null; AUTH.unsubs = []; AUTH.editors = []; AUTH.links = []; AUTH.requests = []; }
+  if (!isAdmin() && AUTH.unsubEditors){ AUTH.unsubEditors(); AUTH.unsubs.forEach(f => f && f()); AUTH.unsubEditors = null; AUTH.unsubs = []; AUTH.editors = []; AUTH.links = []; AUTH.requests = []; AUTH.admins = []; }
 }
 async function resolveRole(u){
   const FB = Store.fb;
   AUTH.user = u || null;
-  if (!u){ AUTH.role = "viewer"; return; }
+  AUTH.role = "viewer"; AUTH.super = false;
+  if (!u){ return; }
   if (!u.emailVerified){ AUTH.role = "pending"; return; }
   const email = (u.email || "").toLowerCase();
-  if (email === String(FB.ADMIN_EMAIL || "").toLowerCase()){ AUTH.role = "admin"; return; }
-  try { const d = await FB.fs.getDoc(FB.fs.doc(FB.db, "editors", email)); AUTH.role = d.exists() ? "editor" : "viewer"; }
-  catch(e){ AUTH.role = "viewer"; }
+  AUTH.super = email === String(FB.ADMIN_EMAIL || "").toLowerCase();
+  if (AUTH.super) AUTH.role = "admin";
+  else {
+    try { const a = await FB.fs.getDoc(FB.fs.doc(FB.db, "admins", email)); if (a.exists()) AUTH.role = "admin"; } catch(e){}
+    if (AUTH.role !== "admin"){ try { const d = await FB.fs.getDoc(FB.fs.doc(FB.db, "editors", email)); AUTH.role = d.exists() ? "editor" : "viewer"; } catch(e){ AUTH.role = "viewer"; } }
+  }
   try { const l = await FB.fs.getDoc(FB.fs.doc(FB.db, "links", email)); AUTH.pid = l.exists() ? l.data().pid : null; } catch(e){ AUTH.pid = null; }
   if (AUTH.role === "viewer"){
     try { const r = await FB.fs.getDoc(FB.fs.doc(FB.db, "requests", email)); AUTH.request = r.exists();
       if (!AUTH.pid && !r.exists() && !localStorage.getItem("hbcl-req-" + email)){
-        await FB.fs.setDoc(FB.fs.doc(FB.db, "requests", email), {email, name:(localStorage.getItem("hbcl-signup-name") || "").slice(0, 40), at:Date.now()});
+        const nm = (localStorage.getItem("hbcl-signup-name") || "").slice(0, 40);
+        await FB.fs.setDoc(FB.fs.doc(FB.db, "requests", email), {email, name:nm, at:Date.now()});
+        // e-mail to the admin (no server needed)
+        fetch(NOTIFY_URL, {method:"POST", headers:{"Content-Type":"application/json", Accept:"application/json"}, body:JSON.stringify({
+          _subject:`HBCL Stats : demande de compte de ${nm || email}`, _template:"table", _captcha:"false",
+          Nom:nm || "(non précisé)", Email:email, Action:"Valide-la sur le site : Mon compte > Accès > Demandes de compte", Lien:location.origin + location.pathname + "#acces"})}).catch(() => {});
         AUTH.request = true; try { localStorage.setItem("hbcl-req-" + email, "1"); } catch(e){}
       }
     } catch(e){}
@@ -655,11 +670,17 @@ function banner(){
   else if (S.stale){ b.hidden = false; b.innerHTML = "<b>Connexion lente :</b> les données affichées peuvent ne pas être à jour."; }
   else b.hidden = true;
 }
+function updateBadges(){
+  const nReq = isAdmin() ? (AUTH.requests || []).length : 0;
+  const acc = document.querySelector('[data-nav="acces"]'); if (acc) acc.innerHTML = "Accès" + (nReq ? ` <i class="badge">${nReq}</i>` : "");
+  const nl = document.getElementById("navLogin"); if (nl){ let bd = nl.querySelector(".badge"); if (nReq){ if (!bd){ bd = document.createElement("i"); bd.className = "badge pb"; nl.appendChild(bd); } bd.textContent = nReq; } else if (bd) bd.remove(); }
+}
 function render(){
   banner();
   updateMark();
   try { document.documentElement.style.setProperty("--hdr", document.querySelector(".top").offsetHeight + "px"); } catch(e){}
   const dot = document.querySelector(".livedot"); if (dot) dot.hidden = !liveMatches().length;
+  updateBadges();
   // the direct page follows the live match automatically once it starts
   if (S.route.view === "direct" && S.route.directAuto){ const lm = liveMatches()[0]; if ((lm ? lm.id : null) !== (S.route.id || null)){ onRoute(); return; } }
   document.querySelectorAll("[data-nav]").forEach(a => {
@@ -1120,7 +1141,7 @@ function viewLogin(){
   if (S.mode !== "cloud") return `<div class="eyebrow">Compte</div><h1>Connexion</h1><div class="empty" style="margin-top:16px"><b>Mode démo</b><span>La connexion sera disponible quand la base Firebase sera branchée.</span></div>`;
   const u = AUTH.user;
   if (u){
-    const roleTxt = {admin:"Administrateur : saisie et gestion des accès", editor:"Saisie des matchs autorisée", viewer:AUTH.pid ? "Joueur : tu peux modifier ta fiche (photo, taille, poids…)" : AUTH.request ? "Demande envoyée : Jules doit valider ton compte et le relier à ta fiche joueur." : "Consultation seulement", pending:"E-mail pas encore validé"}[AUTH.role];
+    const roleTxt = {admin:AUTH.super ? "Administrateur principal" : "Méga admin : saisie et gestion des accès", editor:"Liveur : saisie des matchs autorisée", viewer:AUTH.pid ? "Joueur : tu peux modifier ta fiche (photo, taille, poids…)" : AUTH.request ? "Demande envoyée : Jules doit valider ton compte et le relier à ta fiche joueur." : "Consultation seulement", pending:"E-mail pas encore validé"}[AUTH.role];
     return `<div class="eyebrow">Compte</div><h1>Mon compte</h1>
     <div class="form" style="margin-top:16px">
       <div><div class="eyebrow">Connecté avec</div><b style="font-size:18px">${esc(u.email)}</b><div class="muted" style="margin-top:4px">${roleTxt}</div></div>
@@ -1164,21 +1185,23 @@ function viewAccess(){
     ${reqs.length ? `<div class="stack" style="gap:10px">${reqs.map(r => `<div class="form req" data-email="${esc(r.id)}">
       <div class="row"><b>${esc(r.name || "Sans nom")}</b><span class="muted">${esc(r.id)}</span><span class="sp muted" style="font-size:12px">${r.at ? new Date(r.at).toLocaleDateString("fr-FR") : ""}</span></div>
       <div class="fgrid"><label class="f">Sa fiche joueur<select data-reqpid>${playerOpts(guessPid(r.name), true)}</select></label>
-        <label class="f">Accès<select data-reqrole><option value="player">Joueur : modifie seulement sa fiche</option><option value="editor">Saisie des matchs (accès complet)</option></select></label></div>
+        <label class="f">Rôle${roleSel("data-reqrole", "player")}</label></div>
       <div class="row"><button class="btn primary small" data-act="req-ok" data-id="${esc(r.id)}">Valider</button><button class="btn small ${S.ui.confirm === "rq-" + r.id ? "danger" : ""}" data-act="req-no" data-id="${esc(r.id)}">${S.ui.confirm === "rq-" + r.id ? "Confirmer le refus" : "Refuser"}</button></div>
     </div>`).join("")}</div>` : `<div class="empty">Aucune demande en attente. Quand quelqu'un crée un compte sur le site, sa demande apparaît ici.</div>`}</div>`;
-  const people = [...new Set([...eds.map(e => e.id), ...links.map(l => l.id)])].sort();
+  const admins = AUTH.admins || [], adSet = new Set(admins.map(a => a.id));
+  const people = [...new Set([...admins.map(a => a.id), ...eds.map(e => e.id), ...links.map(l => l.id)])].sort();
+  const roleOf = em => adSet.has(em) ? "admin" : edSet.has(em) ? "editor" : "player";
   const pplBlock = `<div class="section"><h3>Comptes validés · ${people.length}</h3>
-    ${people.length ? `<div class="tablewrap"><table><thead><tr><th>Compte</th><th>Fiche joueur</th><th>Saisie des matchs</th><th></th></tr></thead><tbody>
-    ${people.map(em => { const l = links.find(x => x.id === em), e = eds.find(x => x.id === em);
+    ${people.length ? `<div class="tablewrap"><table><thead><tr><th>Compte</th><th>Fiche joueur</th><th>Rôle</th><th></th></tr></thead><tbody>
+    ${people.map(em => { const l = links.find(x => x.id === em), e = eds.find(x => x.id === em) || admins.find(x => x.id === em);
       return `<tr><td class="name" style="text-align:left">${esc((e && e.name) || (l && l.name) || "")}<div class="muted" style="font-size:12px;font-weight:400">${esc(em)}</div></td>
       <td><select class="possel" data-linkfor="${esc(em)}">${playerOpts(l && l.pid, true)}</select></td>
-      <td><button class="btn small ${edSet.has(em) ? "primary" : ""}" data-act="toggle-editor" data-id="${esc(em)}">${edSet.has(em) ? "Oui" : "Non"}</button></td>
+      <td>${roleOf(em) === "admin" && !isSuper() ? "Méga admin" : roleSel(`class="possel" data-rolefor="${esc(em)}"`, roleOf(em))}</td>
       <td><div class="row" style="justify-content:flex-end"><button class="btn small" data-act="invite-again" data-id="${esc(em)}">Renvoyer l'e-mail</button>
       <button class="btn small ${S.ui.confirm === "ed-" + em ? "danger" : ""}" data-act="del-account" data-id="${esc(em)}">${S.ui.confirm === "ed-" + em ? "Confirmer" : "Retirer"}</button></div></td></tr>`; }).join("")}
     </tbody></table></div>` : `<div class="empty">Personne d'autre que toi pour l'instant.</div>`}</div>`;
   return `<div class="eyebrow">Administration</div><h1>Accès</h1>
-  <p class="muted" style="max-width:62ch">Tout le monde peut consulter les stats sans compte. Un compte <b>Joueur</b> peut seulement modifier sa propre fiche (photo, taille, poids, numéro, poste, date de naissance). Un compte <b>Saisie</b> peut saisir les matchs et gérer l'effectif.</p>
+  <p class="muted" style="max-width:66ch">Tout le monde peut consulter les stats sans compte. Un <b>Utilisateur</b> modifie seulement sa propre fiche (photo, taille, poids, numéro, poste, date de naissance). Un <b>Liveur</b> saisit les matchs et gère l'effectif. Un <b>Méga admin</b> fait tout, y compris valider les comptes${isSuper() ? " ; toi seul peux nommer les méga admins" : ""}.</p>
   ${reqBlock}
   <div class="section"><h3>Créer un compte</h3>
   <form class="form" id="invform">
@@ -1186,7 +1209,7 @@ function viewAccess(){
       <label class="f">Prénom ou surnom<input id="inv-name" required placeholder="ex. Titi"></label>
       <label class="f">E-mail<input id="inv-email" type="email" required placeholder="prenom@exemple.fr"></label>
       <label class="f">Sa fiche joueur<select id="inv-pid">${playerOpts("", true)}</select></label>
-      <label class="f">Accès<select id="inv-role"><option value="player">Joueur : modifie seulement sa fiche</option><option value="editor">Saisie des matchs (accès complet)</option></select></label>
+      <label class="f">Rôle${roleSel('id="inv-role"', "player")}</label>
     </div>
     <div><button class="btn primary" type="submit">Créer le compte et envoyer l'invitation</button></div>
   </form></div>
@@ -1255,6 +1278,12 @@ async function setLink(email, pid, name){
   if (pid) await fs.setDoc(fs.doc(db, "links", email), {pid, name:name || (S.players[pid] || {}).name || "", at:Date.now()});
   else await fs.deleteDoc(fs.doc(db, "links", email));
 }
+async function setRole(email, role, name){
+  const {fs, db} = Store.fb;
+  if (role === "admin" && !isSuper()) throw {code:"permission-denied"};
+  if (isSuper()){ if (role === "admin") await fs.setDoc(fs.doc(db, "admins", email), {name:name || "", email, addedAt:Date.now()}); else if ((AUTH.admins || []).some(a => a.id === email)) await fs.deleteDoc(fs.doc(db, "admins", email)); }
+  await setEditor(email, role === "editor" || role === "admin", name);
+}
 async function setEditor(email, on, name){
   const {fs, db} = Store.fb;
   if (on) await fs.setDoc(fs.doc(db, "editors", email), {name:name || "", email, addedAt:Date.now()});
@@ -1265,9 +1294,9 @@ async function inviteEditor(name, email){
   if (email === String(FB.ADMIN_EMAIL).toLowerCase()){ toast("C'est déjà ton compte administrateur."); return; }
   try {
     const role = ($("#inv-role") || {}).value || "editor", pid = ($("#inv-pid") || {}).value || "";
-    if (role === "editor") await setEditor(email, true, name.trim());
+    if (role === "player" && !pid){ toast("Choisis sa fiche joueur, ou donne-lui un rôle Liveur."); return; }
+    await setRole(email, role, name.trim());
     if (pid) await setLink(email, pid, name.trim());
-    if (role !== "editor" && !pid){ toast("Choisis sa fiche joueur, ou donne-lui l'accès Saisie."); return; }
     // create the account with a throwaway password, without logging the admin out
     const sec = FB.initializeApp(FB.config, "invite-" + Date.now());
     const sa = FB.au.getAuth(sec);
@@ -1623,8 +1652,8 @@ document.addEventListener("click", async ev => {
     case "req-ok": {
       const box = t.closest(".req"), em = t.dataset.id, pid = box.querySelector("[data-reqpid]").value, role = box.querySelector("[data-reqrole]").value;
       const r = AUTH.requests.find(x => x.id === em) || {};
-      if (role !== "editor" && !pid){ toast("Choisis sa fiche joueur avant de valider."); break; }
-      try { if (pid) await setLink(em, pid, r.name); if (role === "editor") await setEditor(em, true, r.name);
+      if (role === "player" && !pid){ toast("Choisis sa fiche joueur avant de valider."); break; }
+      try { if (pid) await setLink(em, pid, r.name); await setRole(em, role, r.name);
         await Store.fb.fs.deleteDoc(Store.fb.fs.doc(Store.fb.db, "requests", em)); toast("Compte validé : " + esc(r.name || em)); } catch(e){ handleWriteError(e); } break; }
     case "req-no": {
       const key = "rq-" + t.dataset.id; if (S.ui.confirm !== key){ S.ui.confirm = key; render(); break; }
@@ -1633,7 +1662,7 @@ document.addEventListener("click", async ev => {
       try { await setEditor(em, on, l && l.name); toast(on ? "Saisie des matchs autorisée" : "Saisie retirée (reste joueur)"); } catch(e){ handleWriteError(e); } break; }
     case "del-account": {
       const key = "ed-" + t.dataset.id; if (S.ui.confirm !== key){ S.ui.confirm = key; render(); break; }
-      S.ui.confirm = null; try { await setEditor(t.dataset.id, false); await setLink(t.dataset.id, ""); toast("Accès retiré"); } catch(e){ handleWriteError(e); } break; }
+      S.ui.confirm = null; try { if (isSuper()) await setRole(t.dataset.id, "player"); await setEditor(t.dataset.id, false); await setLink(t.dataset.id, ""); toast("Accès retiré"); } catch(e){ handleWriteError(e); } break; }
     case "nav-back": { const prev = NAV.stack.length ? NAV.stack.pop() : parentHash(); NAV.back = true; location.hash = prev; break; }
     case "del-photo": {
       const key = "ph-" + t.dataset.id;
@@ -1652,6 +1681,8 @@ document.addEventListener("change", async ev => {
     try { await Store.put("players", id, pp); toast(`${esc(pp.name)} : ${t.value || "poste retiré"}`); } catch(e){} return; }
   if (t.id === "p-poste" && t.value === "Gardien"){ $("#p-gk").value = "1"; return; }
   if (t.dataset.photo && t.files && t.files[0]){ savePhoto(t.dataset.photo, t.files[0]); t.value = ""; return; }
+  if (t.dataset.rolefor){ const em = t.dataset.rolefor, l = AUTH.links.find(x => x.id === em);
+    try { await setRole(em, t.value, l && l.name); toast(em + " : " + ROLES[t.value].split(" :")[0]); } catch(e2){ handleWriteError(e2); } return; }
   if (t.dataset.linkfor){ const em = t.dataset.linkfor, e = AUTH.editors.find(x => x.id === em);
     try { await setLink(em, t.value, e && e.name); toast(t.value ? "Compte relié à la fiche de " + esc(pl(t.value).name) : "Compte délié"); } catch(e2){ handleWriteError(e2); } return; }
   if (t.id === "show-arch"){ S.ui.showArch = t.checked; render(); return; }

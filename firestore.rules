@@ -3,7 +3,10 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function verified() { return request.auth != null && request.auth.token.email_verified == true; }
-    function isAdmin() { return verified() && request.auth.token.email == 'jules.letombe@gmail.com'; }
+    function isSuper() { return verified() && request.auth.token.email == 'jules.letombe@gmail.com'; }
+    function isAdmin() {
+      return isSuper() || (verified() && exists(/databases/$(database)/documents/admins/$(request.auth.token.email)));
+    }
     function isEditor() {
       return isAdmin() || (verified() && exists(/databases/$(database)/documents/editors/$(request.auth.token.email)));
     }
@@ -28,6 +31,10 @@ service cloud.firestore {
       allow create: if verified() && request.auth.token.email == email
         && request.resource.data.keys().hasOnly(['email', 'name', 'at']);
       allow delete: if isAdmin();
+    }
+    match /admins/{email} {
+      allow read: if isAdmin() || (verified() && request.auth.token.email == email);
+      allow write: if isSuper();
     }
     match /editors/{email} {
       allow read: if isAdmin() || (verified() && request.auth.token.email == email);
