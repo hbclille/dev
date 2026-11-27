@@ -254,6 +254,21 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
 .req{gap:10px}
 .badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#E5322D;color:#fff;font-style:normal;font-size:11px;font-weight:800;line-height:1}
 .acct{position:relative}.badge.pb{position:absolute;top:-6px;right:-6px}
+.court{position:relative;margin-top:14px;aspect-ratio:4/3;max-width:640px;border-radius:10px;overflow:visible}
+.court svg{position:absolute;inset:0;width:100%;height:100%}
+.slot{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none}
+.avs{display:flex}.avs .av-c+.av-c{margin-left:-12px}
+.av-c{width:34px;height:34px;border-radius:50%;background:var(--board);color:var(--brand);border:2px solid #fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;overflow:hidden;flex:none}
+.av-c.big{width:46px;height:46px;font-size:15px;z-index:1}
+.av-c img{width:100%;height:100%;object-fit:cover}.av-c.empty{background:rgba(255,255,255,.25);color:#fff}
+.slot-n{background:var(--brand);color:var(--on-brand);font-weight:800;font-size:11px;padding:1px 6px;border-radius:5px}
+.slotgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:14px}
+.slot-l{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px;display:flex;flex-direction:column;gap:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pchip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 4px}
+.pchip .av-c{width:24px;height:24px;font-size:10px;border-width:1px}
+.pchip .x{border:0;background:none;font-size:16px;line-height:1;cursor:pointer;color:var(--muted);padding:0 0 0 2px}
+@media (max-width:520px){.av-c{width:28px;height:28px;font-size:10px}.av-c.big{width:38px;height:38px}}
 .livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#E5322D;margin-left:6px;vertical-align:middle;animation:pulse 1.2s infinite}
 .livedot[hidden]{display:none}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
@@ -435,8 +450,12 @@ const isSelf = pid => !!(AUTH.user && AUTH.pid && AUTH.pid === pid && AUTH.user.
 const canEditP = pid => !PUB || isSelf(pid);
 const isAdmin = () => AUTH.role === "admin";
 const isSuper = () => isAdmin() && AUTH.super;
-const ROLES = {player:"Utilisateur : modifie sa fiche", editor:"Liveur : saisie des matchs", admin:"Méga admin : tout, dont les accès"};
-const roleSel = (attrs, cur) => `<select ${attrs}>${Object.entries(ROLES).filter(([k]) => k !== "admin" || isSuper() || cur === "admin").map(([k, v]) => `<option value="${k}" ${cur === k ? "selected" : ""}>${v}</option>`).join("")}</select>`;
+const ROLES_FN = () => ({player:"Joueur : modifie sa fiche", editor:"Liveur : saisie des matchs en direct",
+  ...Object.fromEntries(TEAMS.map(t => ["captain:" + t.id, `Capitaine ${t.slot} · ${teamName(t.id, curSeason())} : compos + saisie`])),
+  admin:"Admin : tout, dont les accès"});
+const roleLabel = r => (ROLES_FN()[r] || r).split(" :")[0];
+const canCompo = m => isAdmin() || (AUTH.role === "editor" && AUTH.captain && (!m.team || AUTH.captain === m.team));
+const roleSel = (attrs, cur) => `<select ${attrs}>${Object.entries(ROLES_FN()).filter(([k]) => k !== "admin" || isSuper() || cur === "admin").map(([k, v]) => `<option value="${k}" ${cur === k ? "selected" : ""}>${v}</option>`).join("")}</select>`;
 const NOTIFY_URL = "https://formsubmit.co/ajax/jules.letombe@gmail.com";
 function applyRole(){
   PUB = !(AUTH.role === "admin" || AUTH.role === "editor");
@@ -462,7 +481,7 @@ function applyRole(){
 async function resolveRole(u){
   const FB = Store.fb;
   AUTH.user = u || null;
-  AUTH.role = "viewer"; AUTH.super = false;
+  AUTH.role = "viewer"; AUTH.super = false; AUTH.captain = null;
   if (!u){ return; }
   if (!u.emailVerified){ AUTH.role = "pending"; return; }
   const email = (u.email || "").toLowerCase();
@@ -470,7 +489,7 @@ async function resolveRole(u){
   if (AUTH.super) AUTH.role = "admin";
   else {
     try { const a = await FB.fs.getDoc(FB.fs.doc(FB.db, "admins", email)); if (a.exists()) AUTH.role = "admin"; } catch(e){}
-    if (AUTH.role !== "admin"){ try { const d = await FB.fs.getDoc(FB.fs.doc(FB.db, "editors", email)); AUTH.role = d.exists() ? "editor" : "viewer"; } catch(e){ AUTH.role = "viewer"; } }
+    if (AUTH.role !== "admin"){ try { const d = await FB.fs.getDoc(FB.fs.doc(FB.db, "editors", email)); AUTH.role = d.exists() ? "editor" : "viewer"; AUTH.captain = d.exists() && d.data().role === "captain" ? d.data().team : null; } catch(e){ AUTH.role = "viewer"; } }
   }
   try { const l = await FB.fs.getDoc(FB.fs.doc(FB.db, "links", email)); AUTH.pid = l.exists() ? l.data().pid : null; } catch(e){ AUTH.pid = null; }
   if (AUTH.role === "viewer"){
@@ -610,7 +629,7 @@ function egg(){
 function parseHash(){
   const h = (location.hash || "#accueil").slice(1);
   const dm = h.match(/^direct(?:-([A-Za-z0-9]+))?$/); if (dm) return {view:"direct", id:dm[1] || null};
-  const mm = h.match(/^(live|stats|edit|joueur)-([A-Za-z0-9]+)$/);
+  const mm = h.match(/^(live|stats|edit|joueur|compo)-([A-Za-z0-9]+)$/);
   if (mm){
     if (PUB && mm[1] === "live") return {view:"stats", id:mm[2]};
     if (PUB && mm[1] === "edit") return {view:"accueil", id:null};
@@ -685,7 +704,7 @@ function render(){
   if (S.route.view === "direct" && S.route.directAuto){ const lm = liveMatches()[0]; if ((lm ? lm.id : null) !== (S.route.id || null)){ onRoute(); return; } }
   document.querySelectorAll("[data-nav]").forEach(a => {
     const v = S.route.view, k = a.dataset.nav;
-    const on = k === v || (k === "accueil" && ["live","stats","edit","nouveau"].includes(v)) || (k === "saison" && v === "joueur");
+    const on = k === v || (k === "accueil" && ["live","stats","edit","nouveau","compo"].includes(v)) || (k === "saison" && v === "joueur");
     on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   });
   const app = $("#app"); const v = S.route.view;
@@ -700,6 +719,7 @@ function render(){
   else if (v === "joueur") html = viewPlayer();
   else if (v === "connexion") html = viewLogin();
   else if (v === "direct") html = viewDirect();
+  else if (v === "compo") html = viewCompo();
   else if (v === "acces") html = viewAccess();
   app.innerHTML = backBar() + html;
   renderLayer();
@@ -719,7 +739,7 @@ function viewHome(){
     return `<article class="mcard">
       <div class="row"><span class="tlogo">${LOGO[m.team ? logoKey(m.team, seasonOf(m)) : "club"]}</span><span class="chip team">${esc(mTeamName(m))}</span>${res}<span class="sp muted" style="font-size:13px">${esc(fmtDate(m.date))}${m.place ? " · " + esc(m.place) : ""}</span></div>
       <div class="mscore"><div class="t">${esc(mTeamName(m))}</div><div class="s num">${sc ? sc.us + " – " + sc.them : "– –"}</div><div class="t">${esc(m.opponent || "Adversaire")}</div></div>
-      <div class="row">${PUB ? `<a class="btn small primary" href="#stats-${m.id}">Voir les stats du match</a>` : `<a class="btn small primary" href="#live-${m.id}">Saisir</a><a class="btn small" href="#stats-${m.id}">Stats du match</a>
+      <div class="row">${PUB ? (m.status !== "done" && notStarted(m) ? `<a class="btn small primary" href="#compo-${m.id}">Voir la compo</a>` : `<a class="btn small primary" href="#stats-${m.id}">Voir les stats du match</a>`) : `<a class="btn small primary" href="#live-${m.id}">Saisir</a><a class="btn small" href="#stats-${m.id}">Stats du match</a>${m.status !== "done" ? `<a class="btn small" href="#compo-${m.id}">Compo</a>` : ""}
         <button class="btn small ${S.ui.confirm === "del-" + m.id ? "danger" : ""} sp" data-act="del-card" data-id="${m.id}">${S.ui.confirm === "del-" + m.id ? "Confirmer la suppression" : "Supprimer"}</button>`}</div>
     </article>`;
   };
@@ -1142,7 +1162,7 @@ function viewLogin(){
   if (S.mode !== "cloud") return `<div class="eyebrow">Compte</div><h1>Connexion</h1><div class="empty" style="margin-top:16px"><b>Mode démo</b><span>La connexion sera disponible quand la base Firebase sera branchée.</span></div>`;
   const u = AUTH.user;
   if (u){
-    const roleTxt = {admin:AUTH.super ? "Administrateur principal" : "Méga admin : saisie et gestion des accès", editor:"Liveur : saisie des matchs autorisée", viewer:AUTH.pid ? "Joueur : tu peux modifier ta fiche (photo, taille, poids…)" : AUTH.request ? "Demande envoyée : Jules doit valider ton compte et le relier à ta fiche joueur." : "Consultation seulement", pending:"E-mail pas encore validé"}[AUTH.role];
+    const roleTxt = {admin:AUTH.super ? "Administrateur principal" : "Admin : saisie et gestion des accès", editor:AUTH.captain ? `Capitaine ${esc(teamName(AUTH.captain, curSeason()))} : compositions et saisie des matchs` : "Liveur : saisie des matchs en direct", viewer:AUTH.pid ? "Joueur : tu peux modifier ta fiche (photo, taille, poids…)" : AUTH.request ? "Demande envoyée : Jules doit valider ton compte et le relier à ta fiche joueur." : "Consultation seulement", pending:"E-mail pas encore validé"}[AUTH.role];
     return `<div class="eyebrow">Compte</div><h1>Mon compte</h1>
     <div class="form" style="margin-top:16px">
       <div><div class="eyebrow">Connecté avec</div><b style="font-size:18px">${esc(u.email)}</b><div class="muted" style="margin-top:4px">${roleTxt}</div></div>
@@ -1234,18 +1254,18 @@ function viewAccess(){
   const admins = AUTH.admins || [], adSet = new Set(admins.map(a => a.id));
   const me = ((AUTH.user || {}).email || "").toLowerCase();
   const people = [...new Set([me, ...admins.map(a => a.id), ...eds.map(e => e.id), ...links.map(l => l.id)].filter(Boolean))].sort((a, b) => (b === me) - (a === me) || a.localeCompare(b));
-  const roleOf = em => adSet.has(em) ? "admin" : edSet.has(em) ? "editor" : "player";
+  const roleOf = em => { if (adSet.has(em)) return "admin"; const e = eds.find(x => x.id === em); return e ? (e.role === "captain" && e.team ? "captain:" + e.team : "editor") : "player"; };
   const pplBlock = `<div class="section"><h3>Comptes · ${people.length}</h3>
     ${people.length ? `<div class="tablewrap"><table><thead><tr><th>Compte</th><th>Fiche joueur</th><th>Rôle</th><th></th></tr></thead><tbody>
     ${people.map(em => { const l = links.find(x => x.id === em), e = eds.find(x => x.id === em) || admins.find(x => x.id === em);
       return `<tr><td class="name" style="text-align:left">${esc((e && e.name) || (l && l.name) || "")}<div class="muted" style="font-size:12px;font-weight:400">${esc(em)}</div></td>
       <td><select class="possel" data-linkfor="${esc(em)}">${playerOpts(l && l.pid, true)}</select></td>
-      <td>${em === me ? (AUTH.super ? "Administrateur principal" : "Méga admin (toi)") : roleOf(em) === "admin" && !isSuper() ? "Méga admin" : roleSel(`class="possel" data-rolefor="${esc(em)}"`, roleOf(em))}</td>
+      <td>${em === me ? (AUTH.super ? "Administrateur principal" : "Admin (toi)") : roleOf(em) === "admin" && !isSuper() ? "Admin" : roleSel(`class="possel" data-rolefor="${esc(em)}"`, roleOf(em))}</td>
       <td>${em === me ? "" : `<div class="row" style="justify-content:flex-end"><button class="btn small" data-act="invite-again" data-id="${esc(em)}">Renvoyer l'e-mail</button>
       <button class="btn small ${S.ui.confirm === "ed-" + em ? "danger" : ""}" data-act="del-account" data-id="${esc(em)}">${S.ui.confirm === "ed-" + em ? "Confirmer" : "Retirer"}</button></div>`}</td></tr>`; }).join("")}
     </tbody></table></div>` : `<div class="empty">Personne d'autre que toi pour l'instant.</div>`}</div>`;
   return `<div class="eyebrow">Administration</div><h1>Accès</h1>
-  <p class="muted" style="max-width:66ch">Tout le monde peut consulter les stats sans compte. Un <b>Utilisateur</b> modifie seulement sa propre fiche (photo, taille, poids, numéro, poste, date de naissance). Un <b>Liveur</b> saisit les matchs et gère l'effectif. Un <b>Méga admin</b> fait tout, y compris valider les comptes${isSuper() ? " ; toi seul peux nommer les méga admins" : ""}.</p>
+  <p class="muted" style="max-width:68ch">Tout le monde peut consulter les stats sans compte. Un <b>Joueur</b> modifie seulement sa propre fiche. Un <b>Liveur</b> saisit les matchs en direct. Un <b>Capitaine</b> (deux par équipe) prépare les matchs de son équipe et fait les compositions, en plus de la saisie. Un <b>Admin</b> fait tout, y compris valider les comptes${isSuper() ? " ; toi seul peux nommer un admin" : ""}.</p>
   ${reqBlock}
   <div class="section"><h3>Créer un compte</h3>
   <form class="form" id="invform">
@@ -1339,11 +1359,12 @@ async function setRole(email, role, name){
   const {fs, db} = Store.fb;
   if (role === "admin" && !isSuper()) throw {code:"permission-denied"};
   if (isSuper()){ if (role === "admin") await fs.setDoc(fs.doc(db, "admins", email), {name:name || "", email, addedAt:Date.now()}); else if ((AUTH.admins || []).some(a => a.id === email)) await fs.deleteDoc(fs.doc(db, "admins", email)); }
-  await setEditor(email, role === "editor" || role === "admin", name);
+  await setEditor(email, role !== "player", name, role);
 }
-async function setEditor(email, on, name){
+async function setEditor(email, on, name, role){
   const {fs, db} = Store.fb;
-  if (on) await fs.setDoc(fs.doc(db, "editors", email), {name:name || "", email, addedAt:Date.now()});
+  const extra = role && role.startsWith("captain:") ? {role:"captain", team:role.slice(8)} : {role:"liveur"};
+  if (on) await fs.setDoc(fs.doc(db, "editors", email), {name:name || "", email, addedAt:Date.now(), ...extra});
   else await fs.deleteDoc(fs.doc(db, "editors", email));
 }
 async function inviteEditor(name, email){
@@ -1404,7 +1425,7 @@ function upcomingBlock(list, title){
       <div class="row"><span class="tlogo">${LOGO[m.team ? logoKey(m.team, seasonOf(m)) : "club"]}</span><span class="chip team">${esc(mTeamName(m))}</span><span class="chip">${n === 1 ? "Demain" : "Dans " + n + " jours"}</span></div>
       <div class="mscore"><div class="t">${esc(mTeamName(m))}</div><div class="s num" style="font-size:22px">vs</div><div class="t">${esc(m.opponent || "Adversaire")}</div></div>
       <div class="muted" style="font-size:14px">${esc(fmtLongDate(m.date, m.time))}${m.place ? " · " + esc(m.place) : ""}${(m.lineup || []).length ? ` · ${(m.lineup || []).length} joueurs convoqués` : ""}</div>
-      ${(m.lineup || []).length ? `<div class="convoc">${(m.lineup || []).map(id => `<a class="plink" href="#joueur-${id}">${esc(pl(id).name)}</a>`).join(" · ")}</div>` : ""}
+      <div class="row"><a class="btn small primary" href="#compo-${m.id}">Voir la compo</a></div>
     </article>`; }).join("")}</div></div>`;
 }
 function viewDirect(){
@@ -1449,12 +1470,59 @@ function viewDirect(){
         <div class="kpi"><div class="l">Réussite au tir</div><div class="v num">${fmtPct(pct(st.T.goals, st.T.shots))}</div><div class="d">${st.T.goals} buts sur ${st.T.shots} tirs</div></div>
         <div class="kpi"><div class="l">Arrêts</div><div class="v num">${st.T.saves}</div><div class="d">${fmtPct(pct(st.T.saves, st.T.faced))} des tirs cadrés</div></div>
       </div>
-      <a class="btn" style="margin-top:12px" href="#stats-${m.id}">Toutes les stats du match</a>
+      <div class="row" style="margin-top:12px"><a class="btn" href="#stats-${m.id}">Toutes les stats du match</a><a class="btn" href="#compo-${m.id}">Compo</a></div>
     </div>
   </div>
   <p class="muted" style="font-size:12px">La page se met à jour toute seule à chaque action saisie au bord du terrain.</p>
   ${upcomingBlock(upcomingMatches(), "Ensuite")}`;
 }
+
+
+/* ---- line-up on a handball court ---- */
+const SLOTS = [
+  {k:"AG",  name:"Ailier gauche",  poste:"Ailier gauche",  x:9,  y:16},
+  {k:"ARG", name:"Arrière gauche", poste:"Arrière gauche", x:25, y:45},
+  {k:"PIV", name:"Pivot",          poste:"Pivot",          x:50, y:22},
+  {k:"DC",  name:"Demi-centre",    poste:"Demi-centre",    x:50, y:55},
+  {k:"ARD", name:"Arrière droit",  poste:"Arrière droit",  x:75, y:45},
+  {k:"AD",  name:"Ailier droit",   poste:"Ailier droit",   x:91, y:16},
+  {k:"GB",  name:"Gardien",        poste:"Gardien",        x:50, y:86}];
+function autoCompo(m){
+  const c = Object.fromEntries(SLOTS.map(x => [x.k, []]));
+  for (const id of m.lineup || []){ const p = pl(id); const sl = p.gk || p.poste === "Gardien" ? "GB" : (SLOTS.find(x => x.poste === p.poste) || {}).k; if (sl) c[sl].push(id); }
+  return c;
+}
+const compoOf = m => { const base = m.compo || autoCompo(m); const ok = new Set(m.lineup || []); return Object.fromEntries(SLOTS.map(x => [x.k, (base[x.k] || []).filter(id => ok.has(id))])); };
+const avatar = (id, big) => { const p = pl(id); return `<span class="av-c${big ? " big" : ""}" title="${esc(p.name)}">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(initials(p.name))}</span>`; };
+function viewCompo(){
+  const m = S.matches[S.route.id];
+  if (!m) return `<div class="empty"><b>Match introuvable</b><a class="btn" href="#direct">Retour</a></div>`;
+  const c = compoOf(m), edit = canCompo(m), placed = new Set(Object.values(c).flat());
+  const bench = (m.lineup || []).filter(id => !placed.has(id));
+  const slotHtml = x => `<div class="slot" style="left:${x.x}%;top:${x.y}%">
+      <div class="avs">${c[x.k].length ? c[x.k].slice(0, 4).map((id, i) => avatar(id, i === 0)).join("") : `<span class="av-c empty">?</span>`}</div>
+      <div class="slot-n">${x.k}</div></div>`;
+  const list = x => `<div class="slot-l"><b>${x.name}</b>
+      <div class="chips">${c[x.k].map(id => `<span class="pchip"><a class="plink" href="#joueur-${id}">${esc(pl(id).name)}</a>${edit ? `<button class="x" data-act="compo-rm" data-slot="${x.k}" data-id="${id}" aria-label="Retirer ${esc(pl(id).name)}">×</button>` : ""}</span>`).join("") || `<span class="muted">—</span>`}
+      ${edit ? `<select class="possel" data-compoadd="${x.k}"><option value="">+ Ajouter</option>${(m.lineup || []).filter(id => !c[x.k].includes(id)).map(id => `<option value="${id}">${esc(pl(id).name)}${placed.has(id) ? " (déjà placé)" : ""}</option>`).join("")}</select>` : ""}</div></div>`;
+  return `<div class="eyebrow">${esc(fmtLongDate(m.date, m.time))}${m.place ? " · " + esc(m.place) : ""}</div>
+  <h1>Compo · ${esc(mTeamName(m))} – ${esc(m.opponent || "")}</h1>
+  ${edit ? `<div class="row" style="margin-top:8px"><a class="btn small" href="#edit-${m.id}">Modifier la convocation</a><button class="btn small" data-act="compo-reset">Repartir des postes de l'effectif</button><span class="muted sp" style="font-size:12px">${m.compo ? "Compo modifiée à la main" : "Compo proposée d'après les postes"}</span></div>` : ""}
+  ${(m.lineup || []).length ? `<div class="court">
+    <svg viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
+      <rect x="1" y="1" width="398" height="298" rx="6" fill="#2F6FB0" stroke="#fff" stroke-width="2"/>
+      <path d="M90 1 A110 110 0 0 0 200 111 A110 110 0 0 0 310 1" fill="#3E86CC" stroke="#fff" stroke-width="2"/>
+      <path d="M40 1 A160 160 0 0 0 200 161 A160 160 0 0 0 360 1" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="7 6"/>
+      <rect x="170" y="1" width="60" height="7" fill="#fff"/><line x1="185" y1="70" x2="215" y2="70" stroke="#fff" stroke-width="2"/>
+      <line x1="1" y1="299" x2="399" y2="299" stroke="#fff" stroke-width="3"/>
+    </svg>
+    ${SLOTS.map(slotHtml).join("")}
+  </div>
+  <div class="slotgrid">${SLOTS.map(list).join("")}</div>
+  <div class="section"><h3>Remplaçants / sans poste · ${bench.length}</h3><div class="chips">${bench.map(id => `<span class="pchip">${avatar(id)}<a class="plink" href="#joueur-${id}">${esc(pl(id).name)}</a></span>`).join("") || `<span class="muted">Tout le monde est placé.</span>`}</div></div>`
+  : `<div class="empty" style="margin-top:16px"><b>Pas encore de joueurs convoqués</b>${edit ? `<a class="btn" href="#edit-${m.id}">Choisir les joueurs</a>` : `<span>Les capitaines n'ont pas encore fait la compo.</span>`}</div>`}`;
+}
+async function saveCompo(m, c){ try { await Store.put("matches", m.id, {...strip(m), compo:c}); } catch(e){} }
 
 /* ---- season ---- */
 function viewSeason(){
@@ -1707,6 +1775,8 @@ document.addEventListener("click", async ev => {
       S.ui.confirm = null; try { await Store.fb.fs.deleteDoc(Store.fb.fs.doc(Store.fb.db, "editors", t.dataset.id)); toast("Accès retiré"); } catch(e){ handleWriteError(e); } break; }
     case "invite-again": try { await Store.fb.au.sendPasswordResetEmail(Store.fb.auth, t.dataset.id); toast("E-mail renvoyé à " + t.dataset.id); } catch(e){ toast(authMsg(e)); } break;
     case "import-seed": await importSeed(); break;
+    case "compo-rm": { const m = S.matches[S.route.id], c = compoOf(m); c[t.dataset.slot] = c[t.dataset.slot].filter(x => x !== t.dataset.id); await saveCompo(m, c); break; }
+    case "compo-reset": { const m = S.matches[S.route.id]; try { const d = strip(m); delete d.compo; await Store.put("matches", m.id, d); toast("Compo refaite d'après les postes"); } catch(e){} break; }
     case "req-ok": {
       const box = t.closest(".req"), em = t.dataset.id, pid = box.querySelector("[data-reqpid]").value, role = box.querySelector("[data-reqrole]").value;
       const r = AUTH.requests.find(x => x.id === em) || {};
@@ -1739,6 +1809,7 @@ document.addEventListener("change", async ev => {
     try { await Store.put("players", id, pp); toast(`${esc(pp.name)} : ${t.value || "poste retiré"}`); } catch(e){} return; }
   if (t.id === "p-poste" && t.value === "Gardien"){ $("#p-gk").value = "1"; return; }
   if (t.dataset.photo && t.files && t.files[0]){ savePhoto(t.dataset.photo, t.files[0]); t.value = ""; return; }
+  if (t.dataset.compoadd && t.value){ const m = S.matches[S.route.id], c = compoOf(m); c[t.dataset.compoadd].push(t.value); await saveCompo(m, c); return; }
   if (t.dataset.acctfor){ const pid = t.dataset.acctfor, em = t.value, cur = (AUTH.links || []).find(l => l.pid === pid);
     try {
       if (!em){ if (cur) await setLink(cur.id, ""); if (cur && AUTH.user && cur.id === (AUTH.user.email || "").toLowerCase()) AUTH.pid = null; toast("Fiche de " + esc(pl(pid).name) + " déliée"); return; }
@@ -1750,7 +1821,7 @@ document.addEventListener("change", async ev => {
       toast(`${esc(pl(pid).name)} ↔ ${esc(em)}${req ? " · demande validée (Utilisateur)" : ""}`);
     } catch(e2){ handleWriteError(e2); } return; }
   if (t.dataset.rolefor){ const em = t.dataset.rolefor, l = AUTH.links.find(x => x.id === em);
-    try { await setRole(em, t.value, l && l.name); toast(em + " : " + ROLES[t.value].split(" :")[0]); } catch(e2){ handleWriteError(e2); } return; }
+    try { await setRole(em, t.value, l && l.name); toast(em + " : " + roleLabel(t.value)); } catch(e2){ handleWriteError(e2); } return; }
   if (t.dataset.linkfor && AUTH.user && t.dataset.linkfor === (AUTH.user.email || "").toLowerCase()){ AUTH.pid = t.value || null; }
   if (t.dataset.linkfor){ const em = t.dataset.linkfor, e = AUTH.editors.find(x => x.id === em);
     try { await setLink(em, t.value, e && e.name); toast(t.value ? "Compte relié à la fiche de " + esc(pl(t.value).name) : "Compte délié"); } catch(e2){ handleWriteError(e2); } return; }
