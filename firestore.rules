@@ -10,6 +10,7 @@ service cloud.firestore {
     match /players/{id} { allow read: if true; allow write: if isEditor(); }
     match /matches/{id} { allow read: if true; allow write: if isEditor(); }
     match /events/{id}  { allow read: if true; allow write: if isEditor(); }
+    match /config/{id}  { allow read: if true; allow write: if isAdmin(); }
     match /editors/{email} {
       allow read: if isAdmin() || (verified() && request.auth.token.email == email);
       allow write: if isAdmin();
