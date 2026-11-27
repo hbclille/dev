@@ -328,17 +328,17 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
   html,body{overflow-x:hidden;width:100%;position:relative}
   .wrap{padding-left:12px;padding-right:12px}
   .tablewrap{overflow:visible!important;border:0;background:none}
-  table.cards, table.cards tbody{display:block;width:100%}
-  table.cards thead{display:none}
-  table.cards tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px}
-  table.cards td{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 0!important;border:0!important;text-align:right!important;min-width:0;white-space:normal!important;font-size:14px}
-  table.cards td::before{content:attr(data-l);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:left;flex:none;max-width:55%}
-  table.cards td:first-child{grid-column:1/-1;justify-content:flex-start;text-align:left!important;font-size:16px;font-weight:800;padding-bottom:6px!important;border-bottom:1px solid var(--line)!important;margin-bottom:4px}
-  table.cards td:first-child::before{display:none}
-  table.cards td[data-l=""]::before, table.cards td:not([data-l])::before{display:none}
-  table.cards td:has(select), table.cards td:has(.row), table.cards td:has(button){grid-column:1/-1}
-  table.cards td select{max-width:62%}
-  table.cards tfoot{display:block}table.cards tfoot tr{display:grid}
+  table.tcards, table.tcards tbody{display:block;width:100%}
+  table.tcards thead{display:none}
+  table.tcards tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px}
+  table.tcards td{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 0!important;border:0!important;text-align:right!important;min-width:0;white-space:normal!important;font-size:14px}
+  table.tcards td::before{content:attr(data-l);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:left;flex:none;max-width:55%}
+  table.tcards td:first-child{grid-column:1/-1;justify-content:flex-start;text-align:left!important;font-size:16px;font-weight:800;padding-bottom:6px!important;border-bottom:1px solid var(--line)!important;margin-bottom:4px}
+  table.tcards td:first-child::before{display:none}
+  table.tcards td[data-l=""]::before, table.tcards td:not([data-l])::before{display:none}
+  table.tcards td:has(select), table.tcards td:has(.row), table.tcards td:has(button){grid-column:1/-1}
+  table.tcards td select{max-width:62%}
+  table.tcards tfoot{display:block}table.tcards tfoot tr{display:grid}
   .court .slot[style*="left:9%"]{left:13%!important}.court .slot[style*="left:91%"]{left:87%!important}
   .court{overflow:hidden}
   img,svg,video,iframe{max-width:100%}
@@ -752,7 +752,7 @@ function labelTables(){
   document.querySelectorAll("#app table").forEach(tb => {
     const heads = [...tb.querySelectorAll("thead th")].map(th => th.textContent.trim());
     if (!heads.length) return;
-    tb.classList.add("cards");
+    tb.classList.add("tcards");
     tb.querySelectorAll("tbody tr").forEach(tr => [...tr.children].forEach((td, k) => { if (heads[k] && !td.hasAttribute("data-l")) td.setAttribute("data-l", heads[k]); }));
   });
 }
@@ -2101,7 +2101,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261127195900";
+const HBCL_BUILD = "20261127215025";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);

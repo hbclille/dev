@@ -31,6 +31,11 @@
   .flash.on{transform:none;opacity:1}
   .flash small{font-size:18px;font-weight:800;opacity:.75}
   .flash.them{background:var(--k);color:var(--w)}
+  .flash.y{background:#F5C400;color:#111}.flash.r{background:#D7261E;color:#fff}.flash.two{background:#fff;color:#111}
+  .flash .card{display:inline-block;width:22px;height:30px;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+  .excl{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .excl span{background:#fff;color:#111;font-weight:800;font-size:18px;padding:4px 10px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.3);font-variant-numeric:tabular-nums}
+  .excl span b{color:#D7261E;margin-right:6px}
   .idle{color:#fff;background:rgba(0,0,0,.6);padding:8px 14px;border-radius:8px;font-size:18px;display:none}
 </style>
 </head>
@@ -43,6 +48,7 @@
     <div class="team" id="tThem">ADV</div>
     <div class="clock"><b id="clk">00:00</b><small id="half">1re MT</small></div>
   </div>
+  <div class="excl" id="excl"></div>
   <div><div class="flash" id="flash"></div></div>
   <div class="idle" id="idle">En attente du match…</div>
 </div>
@@ -88,16 +94,30 @@ function draw(){
   const c = clockOf(m);
   $("half").textContent = m.status === "done" ? "Fin" : (c.half === 2 ? "2e MT" : "1re MT") + (c.running ? "" : " · pause");
 }
-function tick(){ const m = cur && matches[cur]; if (m) $("clk").textContent = mmss(elapsed(m)); }
+let excl = [];   // active 2-minute suspensions
+function tick(){
+  const m = cur && matches[cur]; if (!m) return;
+  const now = elapsed(m), half = clockOf(m).half || 1;
+  $("clk").textContent = mmss(now);
+  const act = excl.filter(e => (e.half || 1) === half && typeof e.sec === "number" && now - e.sec < 120 && now >= e.sec);
+  $("excl").innerHTML = act.map(e => `<span><b>2'</b>${(players[e.pid] || {}).name || ""} ${mmss(120 - (now - e.sec))}</span>`).join("");
+}
 function onEvents(snap){
-  const goals = snap.docs.map(d => d.data()).filter(e => (e.kind === "tir" && e.res === "but") || (e.kind === "gb" && e.res === "butF")).sort((a, b) => (a.at || 0) - (b.at || 0));
+  const all = snap.docs.map(d => d.data());
+  excl = all.filter(e => e.kind === "sanc" && e.res === "deux");
+  const goals = all.filter(e => (e.kind === "tir" && e.res === "but") || (e.kind === "gb" && (e.res === "butF" || e.res === "but")) || e.kind === "sanc").sort((a, b) => (a.at || 0) - (b.at || 0));
   const g = goals[goals.length - 1];
   if (firstEv){ firstEv = false; lastGoal = g ? g.at : null; return; }
   if (g && g.at !== lastGoal){
     lastGoal = g.at;
-    const f = $("flash"), us = g.kind === "tir";
-    f.className = "flash" + (us ? "" : " them");
-    f.innerHTML = us ? `But ! ${(players[g.pid] || {}).name || ""} ${g.seven ? "<small>7 m</small>" : ""}` : `But ${(matches[cur] || {}).opponent || "adverse"}`;
+    const f = $("flash"), us = g.kind === "tir", nm = (players[g.pid] || {}).name || "";
+    if (g.kind === "sanc"){
+      const k = {deux:["two", "<b style='color:#D7261E'>2 min</b>"], jaune:["y", "<span class='card' style='background:#F5C400;outline:2px solid #111'></span> Carton jaune"], rouge:["r", "<span class='card' style='background:#fff'></span> Carton rouge"]}[g.res] || ["two", "Sanction"];
+      f.className = "flash " + k[0]; f.innerHTML = `${k[1]} · ${nm}`;
+    } else {
+      f.className = "flash" + (us ? "" : " them");
+      f.innerHTML = us ? `But ! ${nm} ${g.seven ? "<small>7 m</small>" : ""}` : `But ${(matches[cur] || {}).opponent || "adverse"}`;
+    }
     requestAnimationFrame(() => f.classList.add("on"));
     clearTimeout(f._t); f._t = setTimeout(() => f.classList.remove("on"), 6000);
   }
