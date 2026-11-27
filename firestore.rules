@@ -17,7 +17,7 @@ service cloud.firestore {
       allow update: if verified()
         && exists(/databases/$(database)/documents/links/$(request.auth.token.email))
         && get(/databases/$(database)/documents/links/$(request.auth.token.email)).data.pid == id
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photo', 'height', 'weight', 'birth', 'num', 'poste']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photo', 'height', 'weight', 'birth', 'num', 'poste', 'hand']);
     }
     match /matches/{id} { allow read: if true; allow write: if isEditor(); }
     match /events/{id}  { allow read: if true; allow write: if isEditor(); }

@@ -450,7 +450,9 @@ function handleWriteError(e){
 
 /* ---------------- accounts (Firebase Auth) ---------------- */
 const AUTH = {user:null, role:"viewer", super:false, pid:null, request:false, admins:[], editors:[], unsubEditors:null, links:[], requests:[], unsubs:[]};
-const PERSO = ["photo", "height", "weight", "birth", "num", "poste"];
+const PERSO = ["photo", "height", "weight", "birth", "num", "poste", "hand"];
+const HANDS = ["Droitier", "Gaucher", "Ambidextre"];
+const handSel = (attrs, cur) => `<select ${attrs}><option value="">—</option>${HANDS.map(x => `<option ${cur === x ? "selected" : ""}>${x}</option>`).join("")}</select>`;
 const isSelf = pid => !!(AUTH.user && AUTH.pid && AUTH.pid === pid && AUTH.user.emailVerified);
 const canEditP = pid => !PUB || isSelf(pid);
 const isAdmin = () => AUTH.role === "admin";
@@ -827,7 +829,7 @@ function viewRosterPublic(){
     return `<a class="pcard-mini${isSelf(p.id) ? " me" : ""}" href="#joueur-${p.id}">
       <span class="pm-photo">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<b>${esc(initials(p.name))}</b>`}</span>
       <span class="pm-txt"><b>${esc(p.name)}${p.num ? ` <small class="num">#${esc(p.num)}</small>` : ""}</b>
-      <small>${esc(p.poste || (p.gk ? "Gardien" : "Poste à préciser"))}${" · " + (tid ? esc(teamName(tid, selSeason())) : "Équipe à définir")}${p.sex === "F" ? " · Fille" : ""}</small></span></a>`; };
+      <small>${esc(p.poste || (p.gk ? "Gardien" : "Poste à préciser"))}${p.hand ? " · " + esc(p.hand) : ""}${" · " + (tid ? esc(teamName(tid, selSeason())) : "Équipe à définir")}${p.sex === "F" ? " · Fille" : ""}</small></span></a>`; };
   const gks = ps.filter(p => p.gk), field = ps.filter(p => !p.gk);
   return `<div class="eyebrow">Club</div><h1>Effectif</h1>
   <p class="muted" style="max-width:60ch">Touche un nom pour voir sa fiche : buts, réussite, arrêts, saison par saison et match par match.</p>
@@ -1133,6 +1135,7 @@ function viewPlayer(){
         <div><span>Âge</span><b>${age != null ? age + " ans" : ph("")}</b></div>
         <div><span>Taille</span><b>${p.height ? esc(p.height) + " cm" : ph("")}</b></div>
         <div><span>Poids</span><b>${p.weight ? esc(p.weight) + " kg" : ph("")}</b></div>
+        <div><span>Bras fort</span><b>${p.hand ? esc(p.hand) : ph("")}</b></div>
       </div>
       ${canEditP(p.id) ? `<button class="btn small" data-act="edit-player" style="margin-top:10px">${ed ? "Fermer" : PUB ? "Modifier ma fiche" : "Modifier la fiche"}</button>` : ""}
     </div>
@@ -1146,6 +1149,7 @@ function viewPlayer(){
       <label class="f">Date de naissance<input id="pf-birth" type="date" value="${esc(p.birth || "")}"></label>
       <label class="f">Taille (cm)<input id="pf-height" inputmode="numeric" value="${esc(p.height || "")}"></label>
       <label class="f">Poids (kg)<input id="pf-weight" inputmode="numeric" value="${esc(p.weight || "")}"></label>
+      <label class="f">Bras fort${handSel('id="pf-hand"', p.hand || "")}</label>
     </div>
     <div><button class="btn primary" type="submit">Enregistrer la fiche</button></div>
   </form>` : ""}
@@ -1244,6 +1248,7 @@ function myProfileBlock(){
           <label class="f">Date de naissance<input id="me-birth" type="date" value="${esc(p.birth || "")}"></label>
           <label class="f">Taille (cm)<input id="me-height" inputmode="numeric" value="${esc(p.height || "")}"></label>
           <label class="f">Poids (kg)<input id="me-weight" inputmode="numeric" value="${esc(p.weight || "")}"></label>
+          <label class="f">Bras fort${handSel('id="me-hand"', p.hand || "")}</label>
         </div>
         <div><button class="btn primary" type="submit">Enregistrer ma fiche</button></div>
       </form>
@@ -1930,7 +1935,7 @@ document.addEventListener("submit", async ev => {
     } catch(e){ toast(authMsg(e)); }
   } else if (ev.target.id === "meform"){
     const id = AUTH.pid, p = {...strip(S.players[id])}, v = x => document.getElementById(x).value.trim();
-    Object.assign(p, {num:v("me-num"), poste:v("me-poste"), birth:v("me-birth"), height:v("me-height"), weight:v("me-weight")});
+    Object.assign(p, {num:v("me-num"), poste:v("me-poste"), birth:v("me-birth"), height:v("me-height"), weight:v("me-weight"), hand:v("me-hand")});
     try { await Store.put("players", id, p, {self:PUB && isSelf(id)}); toast("Fiche enregistrée"); } catch(e){}
   } else if (ev.target.id === "reqform"){
     try { await sendRequest((AUTH.user.email || "").toLowerCase(), {name:$("#rq-name").value, ...readReqFields()}); toast("Demande envoyée à Jules"); render(); } catch(e){ handleWriteError(e); }
@@ -1944,7 +1949,7 @@ document.addEventListener("submit", async ev => {
     const id = S.route.id; const p = {...S.players[id]}; delete p.id;
     const v = x => document.getElementById(x).value.trim();
     const self = PUB && isSelf(id);
-    Object.assign(p, {num:v("pf-num"), poste:v("pf-poste"), birth:v("pf-birth"), height:v("pf-height"), weight:v("pf-weight")});
+    Object.assign(p, {num:v("pf-num"), poste:v("pf-poste"), birth:v("pf-birth"), height:v("pf-height"), weight:v("pf-weight"), hand:v("pf-hand")});
     if (!self){ Object.assign(p, {name:v("pf-name") || p.name, team:v("pf-team")}); if (p.poste === "Gardien") p.gk = true; }
     try { await Store.put("players", id, p, {self}); S.ui.editP = null; toast("Fiche enregistrée"); render(); } catch(e){}
   } else if (ev.target.id === "pform"){
@@ -2002,7 +2007,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261127111926";
+const HBCL_BUILD = "20261127112058";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
