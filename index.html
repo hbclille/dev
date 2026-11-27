@@ -284,6 +284,8 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
 .pchip .x{border:0;background:none;font-size:16px;line-height:1;cursor:pointer;color:var(--muted);padding:0 0 0 2px}
 @media (max-width:520px){.av-c{width:28px;height:28px;font-size:10px}.av-c.big{width:38px;height:38px}}
 .nm-av{display:inline-flex;align-items:center;gap:8px}.nm-av .av-c{width:28px;height:28px;font-size:10px;border-width:1px;border-color:var(--line)}
+.tv{position:relative;margin-top:14px;aspect-ratio:16/9;background:#000;border-radius:var(--r);overflow:hidden}
+.tv iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#E5322D;margin-left:6px;vertical-align:middle;animation:pulse 1.2s infinite}
 .livedot[hidden]{display:none}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
@@ -1388,7 +1390,13 @@ function legacyAccess(){
       <td><div class="row" style="justify-content:flex-end"><button class="btn small" data-act="invite-again" data-id="${esc(e.id)}">Renvoyer l'e-mail</button>
       <button class="btn small ${S.ui.confirm === "ed-" + e.id ? "danger" : ""}" data-act="del-editor" data-id="${esc(e.id)}">${S.ui.confirm === "ed-" + e.id ? "Confirmer" : "Retirer l'accès"}</button></div></td></tr>`).join("")}
   </tbody></table></div>` : `<div class="empty">Personne d'autre que toi pour l'instant.</div>`}</div>
-  <!--tail--><div class="section"><h3>Noms des équipes par saison</h3>
+  <!--tail--><div class="section"><h3>Diffusion vidéo en direct</h3>
+    <p class="muted" style="margin:0 0 10px">Nom de la chaîne Twitch : pendant un match, le lecteur vidéo apparaît en haut de l'onglet Direct. Laisse vide pour ne rien afficher.</p>
+    <form class="form" id="siteform"><div class="row"><label class="f" style="flex:1 1 220px">Chaîne Twitch<input id="tw-chan" value="${esc((S.site || {}).twitch || "")}" placeholder="ex. hbcl_lille"></label>
+      <button class="btn primary" type="submit" style="align-self:flex-end">Enregistrer</button></div>
+      <p class="muted" style="font-size:12px;margin:0">Score incrusté dans la vidéo : ajoute dans PRISM Live ou OBS une source « page web » avec <a href="overlay.html?bg=1" target="_blank">overlay.html</a> (1920×1080).</p></form>
+  </div>
+  <div class="section"><h3>Noms des équipes par saison</h3>
     <p class="muted" style="margin:0 0 10px">Les deux équipes du club gardent leur place (Lille 1 et Lille 2) d'une saison à l'autre, avec leurs stats. Seul le nom affiché change. Une saison sans nom reprend celui de la saison d'avant.</p>
     <form class="form" id="teamsform">
       <div class="row"><label class="f" style="flex-direction:row;align-items:center;gap:8px">Saison <select id="tn-season" style="border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px">${teamSeasons().map(x => `<option value="${x}" ${tnSeason() === x ? "selected" : ""}>${x.replace("-", "–")}</option>`).join("")}</select></label></div>
@@ -1519,6 +1527,12 @@ function upcomingBlock(list, title){
       ${addrLine(m)}<div class="row"><a class="btn small primary" href="#compo-${m.id}">Voir la compo</a></div>
     </article>`; }).join("")}</div></div>`;
 }
+const twitchChan = () => String((S.site || {}).twitch || "").trim().replace(/^https?:\/\/(www\.)?twitch\.tv\//, "").replace(/[^A-Za-z0-9_]/g, "");
+function twitchEmbed(m){
+  const ch = twitchChan(); if (!ch || m.status === "done") return "";
+  return `<div class="tv"><iframe src="https://player.twitch.tv/?channel=${ch}&parent=${location.hostname}&muted=true&autoplay=true" allowfullscreen title="Direct vidéo Twitch"></iframe></div>
+    <div class="muted" style="font-size:12px;margin-top:4px">Vidéo en direct sur <a href="https://www.twitch.tv/${ch}" target="_blank" rel="noopener">twitch.tv/${ch}</a> · le son est coupé au départ, touche l'image pour l'activer.</div>`;
+}
 function viewDirect(){
   const lives = liveMatches(), m = S.matches[S.route.id];
   if (!m){
@@ -1543,6 +1557,7 @@ function viewDirect(){
   };
   return `<div class="row" style="align-items:flex-end"><div><div class="eyebrow">${done ? "Terminé" : '<span class="livebadge">● En direct</span>'} · ${esc(fmtDate(m.date))}${m.place ? " · " + esc(m.place) : ""}</div><h1>Direct</h1></div></div>
   ${lives.length > 1 ? `<div class="row" style="margin-top:8px">${lives.map(x => `<a class="btn small ${x.id === m.id ? "primary" : ""}" href="#direct-${x.id}">${esc(mTeamName(x))} – ${esc(x.opponent || "")}</a>`).join("")}</div>` : ""}
+  ${twitchEmbed(m)}
   <div class="board" style="margin-top:14px">
     <div class="board-score">
       <div class="board-team">${esc(mTeamName(m))}</div>
@@ -1982,6 +1997,8 @@ document.addEventListener("submit", async ev => {
     try { await sendRequest((AUTH.user.email || "").toLowerCase(), {name:$("#rq-name").value, ...readReqFields()}); toast("Demande envoyée à Jules"); render(); } catch(e){ handleWriteError(e); }
   } else if (ev.target.id === "pwform"){
     await changePwd();
+  } else if (ev.target.id === "siteform"){
+    try { const sd = {...(S.site || {}), twitch:$("#tw-chan").value.trim()}; delete sd.id; await Store.put("config", "site", sd); toast("Chaîne Twitch enregistrée"); } catch(e){}
   } else if (ev.target.id === "teamsform"){
     await saveTeamNames();
   } else if (ev.target.id === "invform"){
@@ -2032,7 +2049,7 @@ async function exportCsv(){
   const to = setTimeout(() => { S.stale = true; S.loaded.players = S.loaded.matches = true; render(); }, 10000);
   const fresh = meta => { if (meta && !meta.fromCache){ clearTimeout(to); if (S.stale){ S.stale = false; } } };
   Store.sub("players", null, (docs, meta) => { S.players = Object.fromEntries(docs.map(d => [d.id, d])); S.loaded.players = true; fresh(meta); safeRender(); }, () => { S.loaded.players = true; render(); });
-  Store.sub("config", null, docs => { const d = docs.find(x => x.id === "teams"); S.teamCfg = (d && d.seasons) || {}; render(); }, () => {});
+  Store.sub("config", null, docs => { const d = docs.find(x => x.id === "teams"); S.teamCfg = (d && d.seasons) || {}; const st = docs.find(x => x.id === "site"); S.site = st || {}; safeRender(); }, () => {});
   Store.sub("matches", null, (docs, meta) => { S.matches = Object.fromEntries(docs.map(d => [d.id, d])); S.loaded.matches = true; fresh(meta); safeRender(); }, () => { S.loaded.matches = true; render(); });
   window.addEventListener("hashchange", () => {
     const hs = location.hash || "#accueil";
@@ -2048,7 +2065,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261127145031";
+const HBCL_BUILD = "20261127145441";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
