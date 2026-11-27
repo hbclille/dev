@@ -250,6 +250,7 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
 .pm-txt{display:flex;flex-direction:column;gap:2px}.pm-txt small{color:var(--muted);font-size:12px}
 .mcard.next{border-style:dashed}
 .convoc{font-size:13px;line-height:1.6}
+.conv{font-size:13px;font-weight:700;color:#1E7A3C}.conv.todo{color:#B4540A}
 .pcard-mini.me{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand) inset}
 .req{gap:10px}
 .badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#E5322D;color:#fff;font-style:normal;font-size:11px;font-weight:800;line-height:1}
@@ -337,7 +338,7 @@ img,svg,canvas,select,input{max-width:100%}
   </a>
   <nav class="nav" id="nav">
     <a href="#direct" data-nav="direct" class="navlive">Direct<i class="livedot" hidden></i></a>
-    <a href="#accueil" data-nav="accueil">Matchs</a>
+    <a href="#accueil" data-nav="accueil">Calendrier</a>
     <a href="#saison" data-nav="saison">Saison</a>
     <a href="#effectif" data-nav="effectif">Effectif</a>
     <a href="#acces" data-nav="acces" hidden>Accès</a>
@@ -532,7 +533,7 @@ const seasonsList = () => [...new Set([curSeason(), ...Object.values(S.matches).
 function selSeason(){
   if (S.ui.season) return S.ui.season;
   const cur = curSeason();
-  return Object.values(S.matches).some(m => seasonOf(m) === cur) || !Object.keys(S.matches).length ? cur : "all";
+  return Object.values(S.matches).some(m => seasonOf(m) === cur && isPlayed(m)) || !Object.keys(S.matches).length ? cur : "all";
 }
 const seasonLabel = v => v === "all" ? "toutes saisons" : v.replace("-", "–");
 const inFilter = (m, team = S.ui.seasonTeam) => (selSeason() === "all" || seasonOf(m) === selSeason()) && (team === "all" || m.team === team);
@@ -653,7 +654,7 @@ function hashLabel(hs){
     if (mm[1] === "joueur") return "la fiche de " + ((S.players[id] || {}).name || "joueur");
     const m = S.matches[id]; const vs = m ? " " + (m.opponent || "") : "";
     return mm[1] === "stats" ? "stats du match" + vs : mm[1] === "live" ? "la saisie du match" + vs : "les réglages du match"; }
-  return {saison:"la saison", effectif:"l'effectif", nouveau:"la création du match", connexion:"la connexion", acces:"la gestion des accès"}[r] || "la liste des matchs";
+  return {saison:"la saison", effectif:"l'effectif", nouveau:"la création du match", connexion:"la connexion", acces:"la gestion des accès"}[r] || "le calendrier";
 }
 function parentHash(){
   const v = S.route.view, id = S.route.id;
@@ -665,7 +666,7 @@ function backBar(){
   const v = S.route.view;
   if (["accueil","saison","effectif","connexion","acces","direct"].includes(v) && !NAV.stack.length) return "";
   const target = NAV.stack.length ? NAV.stack[NAV.stack.length - 1] : parentHash();
-  return `<button class="backbar" data-act="nav-back"><span aria-hidden="true">←</span> Retour à ${esc(hashLabel(target))}</button>`;
+  return `<button class="backbar" data-act="nav-back"><span aria-hidden="true">←</span> ${esc(("Retour à " + hashLabel(target)).replace("Retour à le ", "Retour au ").replace("Retour à les ", "Retour aux "))}</button>`;
 }
 function onRoute(){
   S.route = parseHash(); S.ui.sheet = null; S.ui.confirm = null;
@@ -736,30 +737,44 @@ function scoreLine(m, evs){
   const sc = evs ? scoreOf(m, evs) : (m.score || null);
   return sc;
 }
+const isPlayed = m => m.status === "done" || (!notStarted(m) && (!m.date || m.date < todayIso()));
+function matchCard(m){
+  const sc = m.score, played = isPlayed(m), upcoming = !played && notStarted(m), nConv = (m.lineup || []).length;
+  const res = sc && m.status === "done" ? (sc.us > sc.them ? '<span class="chip w">Victoire</span>' : sc.us < sc.them ? '<span class="chip l">Défaite</span>' : '<span class="chip">Nul</span>')
+    : upcoming ? (m.date === todayIso() ? '<span class="chip" style="background:var(--brand);color:var(--on-brand)">Aujourd\'hui</span>' : '<span class="chip">À venir</span>')
+    : m.status !== "done" ? '<span class="chip" style="background:#E5322D;color:#fff">En cours</span>' : "";
+  const conv = upcoming ? `<div class="conv ${nConv ? "" : "todo"}">${nConv ? `✓ ${nConv} convoqué${nConv > 1 ? "s" : ""}` : "Convocation à faire"}</div>` : "";
+  const del = `<button class="btn small ${S.ui.confirm === "del-" + m.id ? "danger" : ""} sp" data-act="del-card" data-id="${m.id}">${S.ui.confirm === "del-" + m.id ? "Confirmer la suppression" : "Supprimer"}</button>`;
+  const btns = PUB
+    ? (upcoming ? `<a class="btn small primary" href="#compo-${m.id}">Voir la compo</a>` : !played ? `<a class="btn small primary" href="#direct-${m.id}">Suivre en direct</a>` : `<a class="btn small primary" href="#stats-${m.id}">Voir les stats du match</a>`)
+    : upcoming ? `<a class="btn small primary" href="#edit-${m.id}">Convocation</a><a class="btn small" href="#compo-${m.id}">Compo</a>${m.date === todayIso() ? `<a class="btn small" href="#live-${m.id}">Saisir</a>` : ""}${isAdmin() || !AUTH.captain || AUTH.captain === m.team ? del : ""}`
+    : `<a class="btn small primary" href="#live-${m.id}">Saisir</a><a class="btn small" href="#stats-${m.id}">Stats du match</a>${isAdmin() ? del : ""}`;
+  return `<article class="mcard${upcoming ? " next" : ""}">
+    <div class="row"><span class="tlogo">${LOGO[m.team ? logoKey(m.team, seasonOf(m)) : "club"]}</span><span class="chip team">${esc(mTeamName(m))}</span>${res}<span class="sp muted" style="font-size:13px">${esc(upcoming ? fmtLongDate(m.date, m.time) : fmtDate(m.date))}${m.place ? " · " + esc(m.place) : ""}</span></div>
+    <div class="mscore"><div class="t">${esc(mTeamName(m))}</div><div class="s num">${upcoming ? '<span style="font-size:22px">vs</span>' : sc ? sc.us + " – " + sc.them : "– –"}</div><div class="t">${esc(m.opponent || "Adversaire")}</div></div>
+    ${conv}<div class="row">${btns}</div>
+  </article>`;
+}
 function viewHome(){
-  const all = matchesArr(), ms = all.filter(m => inFilter(m));
-  const card = m => {
-    const sc = m.score;
-    const res = sc && m.status === "done" ? (sc.us > sc.them ? '<span class="chip w">Victoire</span>' : sc.us < sc.them ? '<span class="chip l">Défaite</span>' : '<span class="chip">Nul</span>') : (m.status !== "done" ? (m.date && m.date > todayIso() && notStarted(m) ? '<span class="chip">À venir</span>' : '<span class="chip" style="background:var(--brand);color:var(--on-brand)">En cours</span>') : "");
-    return `<article class="mcard">
-      <div class="row"><span class="tlogo">${LOGO[m.team ? logoKey(m.team, seasonOf(m)) : "club"]}</span><span class="chip team">${esc(mTeamName(m))}</span>${res}<span class="sp muted" style="font-size:13px">${esc(fmtDate(m.date))}${m.place ? " · " + esc(m.place) : ""}</span></div>
-      <div class="mscore"><div class="t">${esc(mTeamName(m))}</div><div class="s num">${sc ? sc.us + " – " + sc.them : "– –"}</div><div class="t">${esc(m.opponent || "Adversaire")}</div></div>
-      <div class="row">${PUB ? (m.status !== "done" && notStarted(m) ? `<a class="btn small primary" href="#compo-${m.id}">Voir la compo</a>` : `<a class="btn small primary" href="#stats-${m.id}">Voir les stats du match</a>`) : `<a class="btn small primary" href="#live-${m.id}">Saisir</a><a class="btn small" href="#stats-${m.id}">Stats du match</a>${m.status !== "done" ? `<a class="btn small" href="#compo-${m.id}">Compo</a>` : ""}
-        <button class="btn small ${S.ui.confirm === "del-" + m.id ? "danger" : ""} sp" data-act="del-card" data-id="${m.id}">${S.ui.confirm === "del-" + m.id ? "Confirmer la suppression" : "Supprimer"}</button>`}</div>
-    </article>`;
-  };
-  const groups = {}; for (const m of ms) (groups[seasonOf(m)] ||= []).push(m);
-  const cards = Object.keys(groups).sort().reverse().map(k => `<h3 class="sgroup">Saison ${k.replace("-", "–")} · ${groups[k].length} match${groups[k].length > 1 ? "s" : ""}</h3><div class="mlist">${groups[k].map(card).join("")}</div>`).join("");
-  return `<div class="row" style="align-items:flex-end"><div><div class="eyebrow">Handball Club de Lille</div><h1>Matchs</h1></div>
-    ${PUB ? "" : `<div class="row sp"><a class="btn primary" href="#nouveau">+ Nouveau match</a></div>`}</div>
-    ${all.length ? filterBar() : ""}
-    <div class="section">${ms.length ? cards : all.length ? `<div class="empty"><b>Aucun match pour cette sélection</b><span>Change la saison ou l'équipe ci-dessus.</span></div>` :
-      (PUB ? `<div class="empty"><b>Aucun match pour l'instant</b><span>Les stats apparaîtront ici dès le premier match saisi.</span></div>` : `<div class="empty"><b>Aucun match pour l'instant</b><span>Crée le premier match, coche les joueurs présents, puis saisis les tirs pendant la rencontre.</span><a class="btn primary" href="#nouveau">Créer un match</a></div>`)}</div>
+  const team = S.ui.seasonTeam;
+  const todo = Object.values(S.matches).filter(m => !isPlayed(m) && (team === "all" || m.team === team))
+    .sort((a, b) => ((a.date || "9999") + (a.time || "")).localeCompare((b.date || "9999") + (b.time || "")));
+  const live = todo.filter(m => !notStarted(m)), next = todo.filter(m => notStarted(m));
+  const months = {}; for (const m of next){ const k = m.date ? m.date.slice(0, 7) : "zz"; (months[k] ||= []).push(m); }
+  const mLabel = k => { if (k === "zz") return "Date à préciser"; const d = new Date(k + "-15T12:00:00").toLocaleDateString("fr-FR", {month:"long", year:"numeric"}); return d.charAt(0).toUpperCase() + d.slice(1); };
+  const st = 'style="border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px"';
+  return `<div class="row" style="align-items:flex-end"><div><div class="eyebrow">Handball Club de Lille</div><h1>Calendrier</h1></div>
+    ${PUB ? "" : `<div class="row sp"><a class="btn primary" href="#nouveau">+ Programmer un match</a></div>`}</div>
+    <div class="row filters"><label class="f" style="flex-direction:row;align-items:center;gap:8px">Équipe <select id="season-team" ${st}><option value="all" ${team === "all" ? "selected" : ""}>Tout le club</option>${TEAMS.map(t => `<option value="${t.id}" ${team === t.id ? "selected" : ""}>${esc(teamOpt(t.id, curSeason()))}</option>`).join("")}</select></label>
+      <a class="sp muted" href="#saison" style="font-size:14px">Matchs joués et stats → Saison</a></div>
+    ${live.length ? `<h3 class="sgroup">En cours</h3><div class="mlist">${live.map(matchCard).join("")}</div>` : ""}
+    ${next.length ? Object.keys(months).sort().map(k => `<h3 class="sgroup">${mLabel(k)} · ${months[k].length} match${months[k].length > 1 ? "s" : ""}</h3><div class="mlist">${months[k].map(matchCard).join("")}</div>`).join("")
+      : `<div class="empty" style="margin-top:16px"><b>Aucun match programmé</b><span>${PUB ? "Les prochains matchs apparaîtront ici dès qu'ils seront programmés." : "Programme les prochains matchs dès que tu connais les dates : les capitaines feront la convocation quand l'équipe sera connue."}</span>${PUB ? "" : `<a class="btn primary" href="#nouveau">Programmer un match</a>`}</div>`}
     ${PUB ? "" : `<div class="section"><h3>Comment ça marche</h3>
       <div class="kpis">
-        <div class="kpi"><div class="l">1 · Avant le match</div><div class="d">Crée le match et coche les joueurs présents. Les filles comptent double au score si l'option est active.</div></div>
-        <div class="kpi"><div class="l">2 · Pendant</div><div class="d">Lance le chrono, touche un joueur puis « But », « Arrêté » ou « À côté ». Le bandeau Défense en haut sert aux tirs adverses.</div></div>
-        <div class="kpi"><div class="l">3 · Après</div><div class="d">Les stats se calculent toutes seules et sont visibles de tous sur ce site, sans compte.</div></div>
+        <div class="kpi"><div class="l">1 · Programmer</div><div class="d">Ajoute le match dès que la date est connue : adversaire, date, heure, lieu. La convocation peut attendre.</div></div>
+        <div class="kpi"><div class="l">2 · Convoquer</div><div class="d">Les capitaines cochent les joueurs présents (« Convocation ») puis placent chacun sur le terrain (« Compo »).</div></div>
+        <div class="kpi"><div class="l">3 · Jour J</div><div class="d">« Saisir » pour le direct. Une fois terminé, le match passe dans Saison avec toutes ses stats.</div></div>
       </div></div>`}`;
 }
 function fmtDate(d){ if (!d) return "Date à préciser"; const [y, mo, da] = d.split("-"); return `${da}/${mo}/${y}`; }
@@ -1540,7 +1555,7 @@ function viewSeason(){
   CHARTS.length = 0;
   if (!S.allEvents) return `<div class="eyebrow">Cumul</div><h1>Saison</h1><div class="empty" style="margin-top:16px">Calcul des statistiques de la saison…</div>`;
   const team = S.ui.seasonTeam;
-  const ms = matchesArr().filter(m => inFilter(m)).reverse();
+  const ms = matchesArr().filter(m => inFilter(m) && isPlayed(m)).reverse();
   const byM = {}; for (const e of S.allEvents) (byM[e.matchId] ||= []).push(e);
   const agg = {}, gk = {}; const per = [];
   for (const m of ms){
@@ -1575,6 +1590,7 @@ function viewSeason(){
   return `<div class="row" style="align-items:flex-end"><div><div class="eyebrow">Cumul${team !== "all" ? " · " + esc(teamName(team, selSeason())) : ""}</div><h1>${selSeason() === "all" ? "Toutes les saisons" : "Saison " + selSeason().replace("-", "–")}</h1></div>
     <button class="btn small sp" data-act="season-refresh">Actualiser</button></div>
     ${filterBar()}
+    ${(() => { const pm = matchesArr().filter(m => inFilter(m) && isPlayed(m)); return pm.length ? `<div class="section"><h3>Matchs joués · ${pm.length}</h3><div class="mlist">${pm.map(matchCard).join("")}</div></div>` : ""; })()}
   ${!played.length ? `<div class="empty" style="margin-top:16px"><b>Pas encore de match saisi pour cette sélection</b><span>Le cumul de la saison se remplit à chaque match saisi.</span></div>` : `
   <div class="section"><div class="kpis">
     <div class="kpi"><div class="l">Bilan</div><div class="v num">${W}V · ${D}N · ${L}D</div><div class="d">${played.length} matchs saisis</div></div>
@@ -1949,7 +1965,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261127111142";
+const HBCL_BUILD = "20261127111516";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
