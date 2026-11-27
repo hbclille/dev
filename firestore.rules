@@ -28,8 +28,8 @@ service cloud.firestore {
     }
     match /requests/{email} {
       allow read: if isAdmin() || (verified() && request.auth.token.email == email);
-      allow create: if verified() && request.auth.token.email == email
-        && request.resource.data.keys().hasOnly(['email', 'name', 'at']);
+      allow create, update: if verified() && request.auth.token.email == email
+        && request.resource.data.keys().hasOnly(['email', 'name', 'at', 'team', 'sex', 'poste', 'claim']);
       allow delete: if isAdmin();
     }
     match /admins/{email} {

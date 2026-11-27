@@ -498,14 +498,11 @@ async function resolveRole(u){
   try { const l = await FB.fs.getDoc(FB.fs.doc(FB.db, "links", email)); AUTH.pid = l.exists() ? l.data().pid : null; } catch(e){ AUTH.pid = null; }
   if (AUTH.role === "viewer"){
     try { const r = await FB.fs.getDoc(FB.fs.doc(FB.db, "requests", email)); AUTH.request = r.exists();
+      if (r.exists()) AUTH.request = r.data();
       if (!AUTH.pid && !r.exists() && !localStorage.getItem("hbcl-req-" + email)){
-        const nm = (localStorage.getItem("hbcl-signup-name") || "").slice(0, 40);
-        await FB.fs.setDoc(FB.fs.doc(FB.db, "requests", email), {email, name:nm, at:Date.now()});
-        // e-mail to the admin (no server needed)
-        fetch(NOTIFY_URL, {method:"POST", headers:{"Content-Type":"application/json", Accept:"application/json"}, body:JSON.stringify({
-          _subject:`HBCL Stats : demande de compte de ${nm || email}`, _template:"table", _captcha:"false",
-          Nom:nm || "(non précisé)", Email:email, Action:"Valide-la sur le site : Mon compte > Accès > Demandes de compte", Lien:location.origin + location.pathname + "#acces"})}).catch(() => {});
-        AUTH.request = true; try { localStorage.setItem("hbcl-req-" + email, "1"); } catch(e){}
+        let info = {}; try { info = JSON.parse(localStorage.getItem("hbcl-signup") || "{}"); } catch(e){}
+        await sendRequest(email, info);
+        try { localStorage.setItem("hbcl-req-" + email, "1"); } catch(e){}
       }
     } catch(e){}
   }
@@ -1188,7 +1185,7 @@ function viewLogin(){
   if (S.mode !== "cloud") return `<div class="eyebrow">Compte</div><h1>Connexion</h1><div class="empty" style="margin-top:16px"><b>Mode démo</b><span>La connexion sera disponible quand la base Firebase sera branchée.</span></div>`;
   const u = AUTH.user;
   if (u){
-    const roleTxt = {admin:AUTH.super ? "Administrateur principal" : "Admin : saisie et gestion des accès", editor:AUTH.captain ? `Capitaine ${esc(teamName(AUTH.captain, curSeason()))} : compositions et saisie des matchs` : "Liveur : saisie des matchs en direct", viewer:AUTH.pid ? "Joueur : tu peux modifier ta fiche (photo, taille, poids…)" : AUTH.request ? "Demande envoyée : Jules doit valider ton compte et le relier à ta fiche joueur." : "Consultation seulement", pending:"E-mail pas encore validé"}[AUTH.role];
+    const roleTxt = {admin:AUTH.super ? "Administrateur principal" : "Admin : saisie et gestion des accès", editor:AUTH.captain ? `Capitaine ${esc(teamName(AUTH.captain, curSeason()))} : compositions et saisie des matchs` : "Liveur : saisie des matchs en direct", viewer:AUTH.pid ? "Joueur : tu peux modifier ta fiche (photo, taille, poids…)" : AUTH.request ? "Demande envoyée : Jules doit la valider." : "Consultation seulement", pending:"E-mail pas encore validé"}[AUTH.role];
     return `<div class="eyebrow">Compte</div><h1>Mon compte</h1>
     <div class="form" style="margin-top:16px">
       <div><div class="eyebrow">Connecté avec</div><b style="font-size:18px">${esc(u.email)}</b><div class="muted" style="margin-top:4px">${roleTxt}</div></div>
@@ -1208,19 +1205,29 @@ function viewLogin(){
   const mode = S.ui.loginMode || "in";
   return `<div class="eyebrow">Saisie des stats</div><h1>${mode === "up" ? "Créer mon compte" : "Connexion"}</h1>
   <p class="muted" style="max-width:60ch">Les stats sont consultables par tout le monde sans compte. Avec un compte, chaque joueur peut compléter sa propre fiche (photo, taille, poids…). La saisie des matchs est réservée aux personnes choisies par Jules.</p>
-  <form class="form" id="loginform" style="max-width:460px">
-    ${mode === "up" ? `<label class="f">Prénom ou surnom<input id="lg-name" required placeholder="celui de l'effectif, ex. Saucisse"></label>` : ""}
+  <form class="form" id="loginform" style="max-width:${mode === "up" ? 640 : 460}px">
+    ${mode === "up" ? `<label class="f">Prénom ou surnom<input id="lg-name" required placeholder="ex. Saucisse"></label>${reqFields()}` : ""}
     <label class="f">E-mail<input id="lg-email" type="email" autocomplete="email" required></label>
     <label class="f">Mot de passe<input id="lg-pwd" type="password" autocomplete="${mode === "up" ? "new-password" : "current-password"}" minlength="6" required></label>
     <div class="row"><button class="btn primary" type="submit">${mode === "up" ? "Créer mon compte" : "Se connecter"}</button>
       ${mode === "up" ? `<button type="button" class="btn sp" data-act="login-mode" data-mode="in">J'ai déjà un compte</button>` : `<button type="button" class="btn sp" data-act="forgot">Mot de passe oublié ?</button>`}</div>
-    ${mode === "up" ? `<p class="muted" style="font-size:13px;margin:0">Après validation de ton e-mail, Jules reçoit ta demande et relie ton compte à ta fiche.</p>` : `<p class="muted" style="font-size:13px;margin:0">Pas encore de compte ? <button type="button" class="linkbtn" data-act="login-mode" data-mode="up">Demander un compte</button></p>`}
+    ${mode === "up" ? `<p class="muted" style="font-size:13px;margin:0">Après validation de ton e-mail, ta demande part à Jules : il crée ou relie ta fiche joueur dans la bonne équipe. Tu pourras ensuite ajouter ta photo, ta taille, etc.</p>` : `<p class="muted" style="font-size:13px;margin:0">Pas encore de compte ? <button type="button" class="linkbtn" data-act="login-mode" data-mode="up">Demander un compte</button></p>`}
   </form>`;
 }
 function myProfileBlock(){
   const p = AUTH.pid && S.players[AUTH.pid];
   if (AUTH.role === "pending") return "";
-  if (!p) return `<div class="section"><h3>Ma fiche joueur</h3><div class="empty">${AUTH.request ? "Ta demande est en attente : dès que Jules relie ton compte à ta fiche, tu pourras la compléter ici." : "Ton compte n'est pas encore relié à une fiche de l'effectif."}</div></div>`;
+  if (!p){
+    if (!PUB && !AUTH.request) return "";
+    const rq = AUTH.request && typeof AUTH.request === "object" ? AUTH.request : null;
+    return `<div class="section"><h3>Ma fiche joueur</h3>
+      ${rq ? `<p class="muted" style="margin:0 0 8px">Ta demande est en attente de validation par Jules. Tu peux la corriger ci-dessous.</p>` : `<p class="muted" style="margin:0 0 8px">Ton compte n'est pas encore relié à une fiche. Dis-nous qui tu es : Jules validera.</p>`}
+      <form class="form" id="reqform">
+        <label class="f">Prénom ou surnom<input id="rq-name" required value="${esc((rq && rq.name) || "")}"></label>
+        ${reqFields(rq || {})}
+        <div><button class="btn primary" type="submit">${rq ? "Mettre à jour ma demande" : "Envoyer ma demande"}</button></div>
+      </form></div>`;
+  }
   return `<div class="section"><h3>Ma fiche joueur · ${esc(p.name)}</h3>
     <div class="pcardx" style="margin-top:0">
       <div class="photocol"><div class="photo" aria-label="Photo">${p.photo ? `<img src="${esc(p.photo)}" alt="Ma photo">` : `<span>${esc(initials(p.name))}</span><small>Ajoute ta photo</small>`}</div>
@@ -1251,6 +1258,28 @@ async function changePwd(){
     $("#pwform").reset(); toast("Mot de passe changé");
   } catch(e){ toast(authMsg(e)); }
 }
+function reqFields(pre){
+  pre = pre || {};
+  const st = (k, v) => pre[k] === v ? "selected" : "";
+  return `<div class="fgrid">
+    <label class="f">Mon équipe<select id="rq-team"><option value="">Je ne sais pas encore</option>${TEAMS.map(t => `<option value="${t.id}" ${st("team", t.id)}>${esc(teamName(t.id, curSeason()))}</option>`).join("")}</select></label>
+    <label class="f">Catégorie<select id="rq-sex"><option value="H" ${st("sex", "H")}>Garçon</option><option value="F" ${st("sex", "F")}>Fille</option></select></label>
+    <label class="f">Mon poste${posteSel('id="rq-poste"', pre.poste || "")}</label>
+    <label class="f">Déjà dans l'effectif ?<select id="rq-claim"><option value="">Non : créer ma fiche</option>${playersArr().filter(p => p.active !== false).map(p => `<option value="${p.id}" ${st("claim", p.id)}>Oui, je suis « ${esc(p.name)} »</option>`).join("")}</select></label>
+  </div>`;
+}
+const readReqFields = () => ({team:($("#rq-team") || {}).value || "", sex:($("#rq-sex") || {}).value || "H", poste:($("#rq-poste") || {}).value || "", claim:($("#rq-claim") || {}).value || ""});
+async function sendRequest(email, info){
+  const FB = Store.fb, nm = (info.name || "").trim().slice(0, 40);
+  const doc = {email, name:nm, at:Date.now(), team:info.team || "", sex:info.sex || "H", poste:info.poste || "", claim:info.claim || ""};
+  await FB.fs.setDoc(FB.fs.doc(FB.db, "requests", email), doc);
+  fetch(NOTIFY_URL, {method:"POST", headers:{"Content-Type":"application/json", Accept:"application/json"}, body:JSON.stringify({
+    _subject:`HBCL Stats : demande de compte de ${nm || email}`, _template:"table", _captcha:"false",
+    Nom:nm || "(non précisé)", Email:email, Equipe:doc.team ? teamName(doc.team, curSeason()) : "à définir", Poste:doc.poste || "–",
+    Fiche:doc.claim ? "dit être « " + pl(doc.claim).name + " » dans l'effectif" : "nouvelle fiche à créer",
+    Action:"Valide-la sur le site : Accès > Demandes de compte", Lien:location.origin + location.pathname + "#acces"})}).catch(() => {});
+  AUTH.request = doc;
+}
 async function forgotPwd(){
   const email = ($("#lg-email") || {}).value?.trim();
   if (!email){ toast("Écris d'abord ton e-mail, puis touche « Mot de passe oublié »."); return; }
@@ -1273,7 +1302,8 @@ function viewAccess(){
   const reqBlock = `<div class="section"><h3>Demandes de compte${reqs.length ? ` · <span style="color:#E5322D">${reqs.length}</span>` : ""}</h3>
     ${reqs.length ? `<div class="stack" style="gap:10px">${reqs.map(r => `<div class="form req" data-email="${esc(r.id)}">
       <div class="row"><b>${esc(r.name || "Sans nom")}</b><span class="muted">${esc(r.id)}</span><span class="sp muted" style="font-size:12px">${r.at ? new Date(r.at).toLocaleDateString("fr-FR") : ""}</span></div>
-      <div class="fgrid"><label class="f">Sa fiche joueur<select data-reqpid>${playerOpts(guessPid(r.name), true)}</select></label>
+      <div class="muted" style="font-size:13px">${r.team ? esc(teamName(r.team, curSeason())) : "Équipe à définir"} · ${r.sex === "F" ? "Fille" : "Garçon"}${r.poste ? " · " + esc(r.poste) : ""}${r.claim ? ` · dit être <b>${esc(pl(r.claim).name)}</b> dans l'effectif` : " · nouvelle fiche demandée"}</div>
+      <div class="fgrid"><label class="f">Sa fiche joueur<select data-reqpid><option value="__new" ${r.claim || guessPid(r.name) ? "" : "selected"}>➕ Créer sa fiche « ${esc(r.name || r.id)} »</option>${playerOpts(r.claim || guessPid(r.name), true).replace('<option value="">— aucune fiche —</option>', '<option value="">— aucune fiche —</option>')}</select></label>
         <label class="f">Rôle${roleSel("data-reqrole", "player")}</label></div>
       <div class="row"><button class="btn primary small" data-act="req-ok" data-id="${esc(r.id)}">Valider</button><button class="btn small ${S.ui.confirm === "rq-" + r.id ? "danger" : ""}" data-act="req-no" data-id="${esc(r.id)}">${S.ui.confirm === "rq-" + r.id ? "Confirmer le refus" : "Refuser"}</button></div>
     </div>`).join("")}</div>` : `<div class="empty">Aucune demande en attente. Quand quelqu'un crée un compte sur le site, sa demande apparaît ici.</div>`}</div>`;
@@ -1808,7 +1838,11 @@ document.addEventListener("click", async ev => {
       const box = t.closest(".req"), em = t.dataset.id, pid = box.querySelector("[data-reqpid]").value, role = box.querySelector("[data-reqrole]").value;
       const r = AUTH.requests.find(x => x.id === em) || {};
       if (role === "player" && !pid){ toast("Choisis sa fiche joueur avant de valider."); break; }
-      try { if (pid) await setLink(em, pid, r.name); await setRole(em, role, r.name);
+      try {
+        let lp = pid;
+        if (pid === "__new"){ lp = uid("p"); await Store.put("players", lp, {name:(r.name || em.split("@")[0]).trim(), sex:r.sex === "F" ? "F" : "H", team:r.team || "", poste:r.poste || "", gk:r.poste === "Gardien", active:true}); }
+        else if (pid && (r.team || r.poste)){ const ex = S.players[pid]; if (ex){ const up = {...strip(ex)}; if (r.team && !teamIdByName(ex.team)) up.team = r.team; if (r.poste && !ex.poste) up.poste = r.poste; await Store.put("players", pid, up); } }
+        if (lp) await setLink(em, lp, r.name); await setRole(em, role, r.name);
         await Store.fb.fs.deleteDoc(Store.fb.fs.doc(Store.fb.db, "requests", em)); toast("Compte validé : " + esc(r.name || em)); } catch(e){ handleWriteError(e); } break; }
     case "req-no": {
       const key = "rq-" + t.dataset.id; if (S.ui.confirm !== key){ S.ui.confirm = key; render(); break; }
@@ -1884,7 +1918,7 @@ document.addEventListener("submit", async ev => {
     const FB = Store.fb; const email = $("#lg-email").value.trim(), pwd = $("#lg-pwd").value;
     try {
       if ((S.ui.loginMode || "in") === "up"){
-        try { localStorage.setItem("hbcl-signup-name", ($("#lg-name") || {}).value || ""); } catch(e){}
+        try { localStorage.setItem("hbcl-signup", JSON.stringify({name:($("#lg-name") || {}).value || "", ...readReqFields()})); } catch(e){}
         const cred = await FB.au.createUserWithEmailAndPassword(FB.auth, email, pwd);
         await FB.au.sendEmailVerification(cred.user);
         toast("Compte créé : valide-le avec le lien reçu par e-mail");
@@ -1897,6 +1931,8 @@ document.addEventListener("submit", async ev => {
     const id = AUTH.pid, p = {...strip(S.players[id])}, v = x => document.getElementById(x).value.trim();
     Object.assign(p, {num:v("me-num"), poste:v("me-poste"), birth:v("me-birth"), height:v("me-height"), weight:v("me-weight")});
     try { await Store.put("players", id, p, {self:PUB && isSelf(id)}); toast("Fiche enregistrée"); } catch(e){}
+  } else if (ev.target.id === "reqform"){
+    try { await sendRequest((AUTH.user.email || "").toLowerCase(), {name:$("#rq-name").value, ...readReqFields()}); toast("Demande envoyée à Jules"); render(); } catch(e){ handleWriteError(e); }
   } else if (ev.target.id === "pwform"){
     await changePwd();
   } else if (ev.target.id === "teamsform"){
@@ -1965,7 +2001,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261127111516";
+const HBCL_BUILD = "20261127111640";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
