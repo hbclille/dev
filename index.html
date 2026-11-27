@@ -726,7 +726,8 @@ function viewRosterPublic(){
 }
 function viewRoster(){
   if (PUB) return viewRosterPublic();
-  const ps = playersArr();
+  const all = playersArr(), nArch = all.filter(p => p.active === false).length;
+  const ps = S.ui.showArch ? all : all.filter(p => p.active !== false);
   const row = p => `<tr style="${p.active === false ? "opacity:.5" : ""}"><td class="name"><a class="plink" href="#joueur-${p.id}">${esc(p.name)}</a></td>
     <td><button class="btn small" data-act="toggle-sex" data-id="${p.id}">${p.sex === "F" ? "Fille" : "Garçon"}</button></td>
     <td><button class="btn small" data-act="toggle-gk" data-id="${p.id}">${p.gk ? "Gardien·ne" : "Joueur·se de champ"}</button></td>
@@ -742,7 +743,8 @@ function viewRoster(){
     </div>
     <div><button class="btn primary" type="submit">Ajouter à l'effectif</button></div>
   </form>
-  <div class="section"><h3>${ps.length} joueurs</h3>
+  <div class="section"><div class="row" style="align-items:center"><h3 style="margin:0">${all.length - nArch} joueurs actifs</h3>
+    <label class="toggle sp" style="margin:0"><input type="checkbox" id="show-arch" ${S.ui.showArch ? "checked" : ""} ${nArch ? "" : "disabled"}> Afficher les archivés (${nArch})</label></div>
   ${ps.length ? `<div class="tablewrap"><table><thead><tr><th>Nom</th><th>Catégorie</th><th>Rôle</th><th>Poste</th><th>Statut</th></tr></thead><tbody>${ps.map(row).join("")}</tbody></table></div>` : `<div class="empty">Ajoute les joueurs du club ci-dessus. Ils seront proposés à chaque nouveau match.</div>`}
   <p class="muted" style="font-size:13px">Archiver retire un joueur des listes de présence sans effacer ses stats passées.</p></div>`;
 }
@@ -1475,7 +1477,7 @@ document.addEventListener("click", async ev => {
       if (act === "toggle-sex") p.sex = p.sex === "F" ? "H" : "F";
       if (act === "toggle-gk") p.gk = !p.gk;
       if (act === "toggle-active") p.active = p.active === false;
-      try { await Store.put("players", t.dataset.id, p); } catch(e){} break; }
+      try { await Store.put("players", t.dataset.id, p); if (act === "toggle-active") toast(p.active === false ? `${esc(p.name)} archivé·e${S.ui.showArch ? "" : " (masqué·e)"}` : `${esc(p.name)} réactivé·e`); } catch(e){} break; }
     case "sort": { const k = t.dataset.k; S.ui.sort = {k, d:S.ui.sort.k === k ? -S.ui.sort.d : (k === "name" ? 1 : -1)}; render(); break; }
     case "season-refresh": S.allEvents = null; render(); loadSeason(); break;
     case "csv": exportCsv(); break;
@@ -1508,6 +1510,7 @@ document.addEventListener("change", async ev => {
     try { await Store.put("players", id, pp); toast(`${esc(pp.name)} : ${t.value || "poste retiré"}`); } catch(e){} return; }
   if (t.id === "p-poste" && t.value === "Gardien"){ $("#p-gk").value = "1"; return; }
   if (t.dataset.photo && t.files && t.files[0]){ savePhoto(t.dataset.photo, t.files[0]); t.value = ""; return; }
+  if (t.id === "show-arch"){ S.ui.showArch = t.checked; render(); return; }
   if (t.id === "season-sel"){ S.ui.season = t.value; render(); return; }
   if (t.id === "tn-season"){ S.ui.tnSeason = t.value; render(); return; }
   if (t.id === "f-season" && S.ui.draft){ S.ui.draft.season = t.value; render(); return; }
