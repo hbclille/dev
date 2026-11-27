@@ -279,6 +279,23 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
 .toast button{background:var(--brand);color:var(--on-brand);border:0;border-radius:8px;padding:6px 10px;font-weight:700}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
 @media (max-width:520px){.nav a{padding:7px 8px;font-size:13px}.mark small{display:none}}
+/* mobile: page only scrolls vertically; wide content scrolls inside its own box */
+html,body{overflow-x:hidden;max-width:100%}
+body{overscroll-behavior-x:none}
+.wrap,#app{min-width:0;max-width:100%}
+.tablewrap{max-width:100%;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+img,svg,canvas,select,input{max-width:100%}
+@media (max-width:620px){
+  .top .wrap{padding-inline:12px;gap:6px}
+  .nav{width:100%;justify-content:space-between;gap:2px}
+  .nav a{flex:1 1 auto;text-align:center;padding:8px 4px;font-size:13px;white-space:nowrap}
+  .nav a.navlogin{flex:0 0 auto;padding:7px 9px}
+  .nav a .lbl-long{display:none}
+  .row{flex-wrap:wrap}
+  .filters label.f{flex:1 1 140px}.filters select{width:100%}
+  h1{font-size:clamp(30px,9vw,44px);overflow-wrap:anywhere}
+}
+@media (min-width:621px){.nav a .lbl-short{display:none}}
 </style>
 
 </head>
@@ -408,7 +425,7 @@ function applyRole(){
   const show = (k, on) => { const a = document.querySelector(`[data-nav="${k}"]`); if (a) a.hidden = !on; };
   show("effectif", true); show("acces", isAdmin());
   const nl = document.getElementById("navLogin");
-  if (nl) nl.textContent = AUTH.user ? (AUTH.role === "pending" ? "Valider l'e-mail" : "Mon compte") : "Connexion";
+  if (nl) nl.innerHTML = AUTH.user ? (AUTH.role === "pending" ? '<span class="lbl-long">Valider l\'e-mail</span><span class="lbl-short">✉︎</span>' : '<span class="lbl-long">Mon compte</span><span class="lbl-short" aria-label="Mon compte">👤</span>') : '<span class="lbl-long">Connexion</span><span class="lbl-short" aria-label="Connexion">🔑</span>';
   if (isAdmin() && Store.fb && !AUTH.unsubEditors){
     AUTH.unsubEditors = Store.sub("editors", null, docs => { AUTH.editors = docs.sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id, "fr")); if (S.route.view === "acces") render(); });
   }
