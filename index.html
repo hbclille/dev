@@ -1190,16 +1190,17 @@ function viewAccess(){
       <div class="row"><button class="btn primary small" data-act="req-ok" data-id="${esc(r.id)}">Valider</button><button class="btn small ${S.ui.confirm === "rq-" + r.id ? "danger" : ""}" data-act="req-no" data-id="${esc(r.id)}">${S.ui.confirm === "rq-" + r.id ? "Confirmer le refus" : "Refuser"}</button></div>
     </div>`).join("")}</div>` : `<div class="empty">Aucune demande en attente. Quand quelqu'un crée un compte sur le site, sa demande apparaît ici.</div>`}</div>`;
   const admins = AUTH.admins || [], adSet = new Set(admins.map(a => a.id));
-  const people = [...new Set([...admins.map(a => a.id), ...eds.map(e => e.id), ...links.map(l => l.id)])].sort();
+  const me = ((AUTH.user || {}).email || "").toLowerCase();
+  const people = [...new Set([me, ...admins.map(a => a.id), ...eds.map(e => e.id), ...links.map(l => l.id)].filter(Boolean))].sort((a, b) => (b === me) - (a === me) || a.localeCompare(b));
   const roleOf = em => adSet.has(em) ? "admin" : edSet.has(em) ? "editor" : "player";
-  const pplBlock = `<div class="section"><h3>Comptes validés · ${people.length}</h3>
+  const pplBlock = `<div class="section"><h3>Comptes · ${people.length}</h3>
     ${people.length ? `<div class="tablewrap"><table><thead><tr><th>Compte</th><th>Fiche joueur</th><th>Rôle</th><th></th></tr></thead><tbody>
     ${people.map(em => { const l = links.find(x => x.id === em), e = eds.find(x => x.id === em) || admins.find(x => x.id === em);
       return `<tr><td class="name" style="text-align:left">${esc((e && e.name) || (l && l.name) || "")}<div class="muted" style="font-size:12px;font-weight:400">${esc(em)}</div></td>
       <td><select class="possel" data-linkfor="${esc(em)}">${playerOpts(l && l.pid, true)}</select></td>
-      <td>${roleOf(em) === "admin" && !isSuper() ? "Méga admin" : roleSel(`class="possel" data-rolefor="${esc(em)}"`, roleOf(em))}</td>
-      <td><div class="row" style="justify-content:flex-end"><button class="btn small" data-act="invite-again" data-id="${esc(em)}">Renvoyer l'e-mail</button>
-      <button class="btn small ${S.ui.confirm === "ed-" + em ? "danger" : ""}" data-act="del-account" data-id="${esc(em)}">${S.ui.confirm === "ed-" + em ? "Confirmer" : "Retirer"}</button></div></td></tr>`; }).join("")}
+      <td>${em === me ? (AUTH.super ? "Administrateur principal" : "Méga admin (toi)") : roleOf(em) === "admin" && !isSuper() ? "Méga admin" : roleSel(`class="possel" data-rolefor="${esc(em)}"`, roleOf(em))}</td>
+      <td>${em === me ? "" : `<div class="row" style="justify-content:flex-end"><button class="btn small" data-act="invite-again" data-id="${esc(em)}">Renvoyer l'e-mail</button>
+      <button class="btn small ${S.ui.confirm === "ed-" + em ? "danger" : ""}" data-act="del-account" data-id="${esc(em)}">${S.ui.confirm === "ed-" + em ? "Confirmer" : "Retirer"}</button></div>`}</td></tr>`; }).join("")}
     </tbody></table></div>` : `<div class="empty">Personne d'autre que toi pour l'instant.</div>`}</div>`;
   return `<div class="eyebrow">Administration</div><h1>Accès</h1>
   <p class="muted" style="max-width:66ch">Tout le monde peut consulter les stats sans compte. Un <b>Utilisateur</b> modifie seulement sa propre fiche (photo, taille, poids, numéro, poste, date de naissance). Un <b>Liveur</b> saisit les matchs et gère l'effectif. Un <b>Méga admin</b> fait tout, y compris valider les comptes${isSuper() ? " ; toi seul peux nommer les méga admins" : ""}.</p>
@@ -1274,6 +1275,7 @@ async function savePhoto(pid, file){
 }
 function knownAccounts(){
   const m = {};
+  if (AUTH.user && AUTH.user.email){ const me = AUTH.user.email.toLowerCase(); m[me] = {email:me, name:"moi", pending:false}; }
   for (const r of AUTH.requests || []) m[r.id] = {email:r.id, name:r.name, pending:true};
   for (const x of [...(AUTH.admins || []), ...(AUTH.editors || []), ...(AUTH.links || [])]) m[x.id] = {...(m[x.id] || {}), email:x.id, name:(m[x.id] || {}).name || x.name, pending:false};
   return Object.values(m).sort((a, b) => a.email.localeCompare(b.email));
@@ -1696,15 +1698,17 @@ document.addEventListener("change", async ev => {
   if (t.dataset.photo && t.files && t.files[0]){ savePhoto(t.dataset.photo, t.files[0]); t.value = ""; return; }
   if (t.dataset.acctfor){ const pid = t.dataset.acctfor, em = t.value, cur = (AUTH.links || []).find(l => l.pid === pid);
     try {
-      if (!em){ if (cur) await setLink(cur.id, ""); toast("Fiche de " + esc(pl(pid).name) + " déliée"); return; }
+      if (!em){ if (cur) await setLink(cur.id, ""); if (cur && AUTH.user && cur.id === (AUTH.user.email || "").toLowerCase()) AUTH.pid = null; toast("Fiche de " + esc(pl(pid).name) + " déliée"); return; }
       if (cur && cur.id !== em) await setLink(cur.id, "");
       const req = (AUTH.requests || []).find(r => r.id === em);
       await setLink(em, pid, (req && req.name) || pl(pid).name);
+      if (AUTH.user && em === (AUTH.user.email || "").toLowerCase()) AUTH.pid = pid;
       if (req) await Store.fb.fs.deleteDoc(Store.fb.fs.doc(Store.fb.db, "requests", em));
       toast(`${esc(pl(pid).name)} ↔ ${esc(em)}${req ? " · demande validée (Utilisateur)" : ""}`);
     } catch(e2){ handleWriteError(e2); } return; }
   if (t.dataset.rolefor){ const em = t.dataset.rolefor, l = AUTH.links.find(x => x.id === em);
     try { await setRole(em, t.value, l && l.name); toast(em + " : " + ROLES[t.value].split(" :")[0]); } catch(e2){ handleWriteError(e2); } return; }
+  if (t.dataset.linkfor && AUTH.user && t.dataset.linkfor === (AUTH.user.email || "").toLowerCase()){ AUTH.pid = t.value || null; }
   if (t.dataset.linkfor){ const em = t.dataset.linkfor, e = AUTH.editors.find(x => x.id === em);
     try { await setLink(em, t.value, e && e.name); toast(t.value ? "Compte relié à la fiche de " + esc(pl(t.value).name) : "Compte délié"); } catch(e2){ handleWriteError(e2); } return; }
   if (t.id === "show-arch"){ S.ui.showArch = t.checked; render(); return; }
