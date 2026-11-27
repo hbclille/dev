@@ -1148,8 +1148,16 @@ function viewLogin(){
       <div><div class="eyebrow">Connecté avec</div><b style="font-size:18px">${esc(u.email)}</b><div class="muted" style="margin-top:4px">${roleTxt}</div></div>
       ${AUTH.role === "pending" ? `<p style="margin:0">Ouvre l'e-mail de validation (pense aux spams), clique sur le lien, puis touche « J'ai validé ».</p>
         <div class="row"><button class="btn primary" data-act="recheck">J'ai validé mon e-mail</button><button class="btn" data-act="resend-verif">Renvoyer l'e-mail</button></div>` : ""}
-      <div class="row">${AUTH.pid && S.players[AUTH.pid] ? `<a class="btn primary" href="#joueur-${AUTH.pid}">Ma fiche joueur</a>` : ""}${isAdmin() ? `<a class="btn" href="#acces">Gérer les accès</a>` : ""}${!PUB ? `<a class="btn" href="#accueil">Aller aux matchs</a>` : ""}<button class="btn sp" data-act="logout">Se déconnecter</button></div>
-    </div>`;
+      <div class="row">${AUTH.pid && S.players[AUTH.pid] ? `<a class="btn primary" href="#joueur-${AUTH.pid}">Voir mes stats</a>` : ""}${isAdmin() ? `<a class="btn" href="#acces">Gérer les accès</a>` : ""}${!PUB ? `<a class="btn" href="#accueil">Aller aux matchs</a>` : ""}<button class="btn sp" data-act="logout">Se déconnecter</button></div>
+    </div>
+    ${myProfileBlock()}
+    ${AUTH.role !== "pending" ? `<div class="section"><h3>Changer mon mot de passe</h3>
+      <form class="form" id="pwform" style="max-width:460px">
+        <label class="f">Mot de passe actuel<input id="pw-old" type="password" autocomplete="current-password" required></label>
+        <label class="f">Nouveau mot de passe<input id="pw-new" type="password" autocomplete="new-password" minlength="6" required></label>
+        <label class="f">Confirme le nouveau<input id="pw-new2" type="password" autocomplete="new-password" minlength="6" required></label>
+        <div class="row"><button class="btn primary" type="submit">Changer le mot de passe</button><button type="button" class="btn sp" data-act="forgot-me">Je l'ai oublié</button></div>
+      </form></div>` : ""}`;
   }
   const mode = S.ui.loginMode || "in";
   return `<div class="eyebrow">Saisie des stats</div><h1>${mode === "up" ? "Créer mon compte" : "Connexion"}</h1>
@@ -1162,6 +1170,40 @@ function viewLogin(){
       ${mode === "up" ? `<button type="button" class="btn sp" data-act="login-mode" data-mode="in">J'ai déjà un compte</button>` : `<button type="button" class="btn sp" data-act="forgot">Mot de passe oublié ?</button>`}</div>
     ${mode === "up" ? `<p class="muted" style="font-size:13px;margin:0">Après validation de ton e-mail, Jules reçoit ta demande et relie ton compte à ta fiche.</p>` : `<p class="muted" style="font-size:13px;margin:0">Pas encore de compte ? <button type="button" class="linkbtn" data-act="login-mode" data-mode="up">Demander un compte</button></p>`}
   </form>`;
+}
+function myProfileBlock(){
+  const p = AUTH.pid && S.players[AUTH.pid];
+  if (AUTH.role === "pending") return "";
+  if (!p) return `<div class="section"><h3>Ma fiche joueur</h3><div class="empty">${AUTH.request ? "Ta demande est en attente : dès que Jules relie ton compte à ta fiche, tu pourras la compléter ici." : "Ton compte n'est pas encore relié à une fiche de l'effectif."}</div></div>`;
+  return `<div class="section"><h3>Ma fiche joueur · ${esc(p.name)}</h3>
+    <div class="pcardx" style="margin-top:0">
+      <div class="photocol"><div class="photo" aria-label="Photo">${p.photo ? `<img src="${esc(p.photo)}" alt="Ma photo">` : `<span>${esc(initials(p.name))}</span><small>Ajoute ta photo</small>`}</div>
+        <div class="photobtns">
+          <label class="btn small primary">📷 Prendre une photo<input type="file" accept="image/*" capture="user" data-photo="${p.id}" hidden></label>
+          <label class="btn small">Choisir une image<input type="file" accept="image/*" data-photo="${p.id}" hidden></label>
+          ${p.photo ? `<button class="btn small ${S.ui.confirm === "ph-" + p.id ? "danger" : ""}" data-act="del-photo" data-id="${p.id}">${S.ui.confirm === "ph-" + p.id ? "Confirmer" : "Retirer la photo"}</button>` : ""}
+        </div></div>
+      <form class="form" id="meform" style="margin:0">
+        <div class="fgrid">
+          <label class="f">Numéro<input id="me-num" inputmode="numeric" value="${esc(p.num || "")}"></label>
+          <label class="f">Poste${posteSel('id="me-poste"', p.poste || "")}</label>
+          <label class="f">Date de naissance<input id="me-birth" type="date" value="${esc(p.birth || "")}"></label>
+          <label class="f">Taille (cm)<input id="me-height" inputmode="numeric" value="${esc(p.height || "")}"></label>
+          <label class="f">Poids (kg)<input id="me-weight" inputmode="numeric" value="${esc(p.weight || "")}"></label>
+        </div>
+        <div><button class="btn primary" type="submit">Enregistrer ma fiche</button></div>
+      </form>
+    </div></div>`;
+}
+async function changePwd(){
+  const FB = Store.fb, u = FB.auth.currentUser, o = $("#pw-old").value, n = $("#pw-new").value, n2 = $("#pw-new2").value;
+  if (n !== n2){ toast("Les deux nouveaux mots de passe ne sont pas identiques."); return; }
+  if (n.length < 6){ toast("6 caractères minimum."); return; }
+  try {
+    await FB.au.reauthenticateWithCredential(u, FB.au.EmailAuthProvider.credential(u.email, o));
+    await FB.au.updatePassword(u, n);
+    $("#pwform").reset(); toast("Mot de passe changé");
+  } catch(e){ toast(authMsg(e)); }
 }
 async function forgotPwd(){
   const email = ($("#lg-email") || {}).value?.trim();
@@ -1656,6 +1698,7 @@ document.addEventListener("click", async ev => {
     case "logout": await Store.fb.au.signOut(Store.fb.auth); location.hash = "#accueil"; toast("Déconnecté"); break;
     case "login-mode": S.ui.loginMode = t.dataset.mode; render(); break;
     case "forgot": await forgotPwd(); break;
+    case "forgot-me": try { await Store.fb.au.sendPasswordResetEmail(Store.fb.auth, AUTH.user.email); toast("E-mail envoyé pour choisir un nouveau mot de passe"); } catch(e){ toast(authMsg(e)); } break;
     case "resend-verif": try { await Store.fb.au.sendEmailVerification(Store.fb.auth.currentUser); toast("E-mail de validation renvoyé"); } catch(e){ toast(authMsg(e)); } break;
     case "recheck": await recheck(); break;
     case "del-editor": {
@@ -1745,6 +1788,12 @@ document.addEventListener("submit", async ev => {
         toast("Connecté");
       }
     } catch(e){ toast(authMsg(e)); }
+  } else if (ev.target.id === "meform"){
+    const id = AUTH.pid, p = {...strip(S.players[id])}, v = x => document.getElementById(x).value.trim();
+    Object.assign(p, {num:v("me-num"), poste:v("me-poste"), birth:v("me-birth"), height:v("me-height"), weight:v("me-weight")});
+    try { await Store.put("players", id, p, {self:PUB && isSelf(id)}); toast("Fiche enregistrée"); } catch(e){}
+  } else if (ev.target.id === "pwform"){
+    await changePwd();
   } else if (ev.target.id === "teamsform"){
     await saveTeamNames();
   } else if (ev.target.id === "invform"){
