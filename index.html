@@ -250,7 +250,16 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
 .pm-txt{display:flex;flex-direction:column;gap:2px}.pm-txt small{color:var(--muted);font-size:12px}
 .mcard.next{border-style:dashed}
 .convoc{font-size:13px;line-height:1.6}
+.addr{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:baseline;font-size:13px;color:var(--ink);text-decoration:none}
+.addr span{font-weight:700;text-decoration:underline}
 .conv{font-size:13px;font-weight:700;color:#1E7A3C}.conv.todo{color:#B4540A}
+.pcard-mini{position:relative}
+.pm-team{position:absolute;top:6px;right:6px;width:26px;height:26px;display:flex}
+.pm-team > *{width:100%;height:100%}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;border-radius:999px;padding:6px 12px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.seg-logo{width:20px;height:20px;display:inline-flex}.seg-logo > *{width:100%;height:100%}
 .pcard-mini.me{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand) inset}
 .req{gap:10px}
 .badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#E5322D;color:#fff;font-style:normal;font-size:11px;font-weight:800;line-height:1}
@@ -703,6 +712,16 @@ function updateBadges(){
   const acc = document.querySelector('[data-nav="acces"]'); if (acc) acc.innerHTML = "Accès" + (nReq ? ` <i class="badge">${nReq}</i>` : "");
   const nl = document.getElementById("navLogin"); if (nl){ let bd = nl.querySelector(".badge"); if (nReq){ if (!bd){ bd = document.createElement("i"); bd.className = "badge pb"; nl.appendChild(bd); } bd.textContent = nReq; } else if (bd) bd.remove(); }
 }
+/* re-render on live data without losing what is being typed */
+function safeRender(){
+  const ae = document.activeElement, typing = ae && ae.id && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && ae.type !== "checkbox" && ae.type !== "file";
+  if (S.ui.draft) document.querySelectorAll("#mform [data-k]").forEach(el => { S.ui.draft[el.dataset.k] = el.type === "checkbox" ? el.checked : el.type === "number" ? +el.value : el.value; });
+  const keep = typing ? {id:ae.id, v:ae.value, a:ae.selectionStart, b:ae.selectionEnd} : null, y = window.scrollY;
+  // never wipe a half-filled form other than the match sheet
+  if (typing && !ae.closest("#mform")) return;
+  render(); window.scrollTo(0, y);
+  if (keep){ const el = document.getElementById(keep.id); if (el){ el.value = keep.v; el.focus(); try { el.setSelectionRange(keep.a, keep.b); } catch(e){} } }
+}
 function render(){
   banner();
   updateMark();
@@ -740,6 +759,8 @@ function scoreLine(m, evs){
   const sc = evs ? scoreOf(m, evs) : (m.score || null);
   return sc;
 }
+const mapsUrl = a => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(a);
+const addrLine = m => m.address ? `<a class="addr" href="${mapsUrl(m.address)}" target="_blank" rel="noopener">📍 ${esc(m.address)} <span>Itinéraire</span></a>` : "";
 const isPlayed = m => m.status === "done" || (!notStarted(m) && (!m.date || m.date < todayIso()));
 function matchCard(m){
   const sc = m.score, played = isPlayed(m), upcoming = !played && notStarted(m), nConv = (m.lineup || []).length;
@@ -755,7 +776,7 @@ function matchCard(m){
   return `<article class="mcard${upcoming ? " next" : ""}">
     <div class="row"><span class="tlogo">${LOGO[m.team ? logoKey(m.team, seasonOf(m)) : "club"]}</span><span class="chip team">${esc(mTeamName(m))}</span>${res}<span class="sp muted" style="font-size:13px">${esc(upcoming ? fmtLongDate(m.date, m.time) : fmtDate(m.date))}${m.place ? " · " + esc(m.place) : ""}</span></div>
     <div class="mscore"><div class="t">${esc(mTeamName(m))}</div><div class="s num">${upcoming ? '<span style="font-size:22px">vs</span>' : sc ? sc.us + " – " + sc.them : "– –"}</div><div class="t">${esc(m.opponent || "Adversaire")}</div></div>
-    ${conv}<div class="row">${btns}</div>
+    ${upcoming || !played ? addrLine(m) : ""}${conv}<div class="row">${btns}</div>
   </article>`;
 }
 function viewHome(){
@@ -787,7 +808,7 @@ function draftFor(){
   if (S.ui.draft) return S.ui.draft;
   if (S.route.view === "edit"){
     const m = S.matches[S.route.id]; if (!m) return null;
-    S.ui.draft = {team:m.team || "", opponent:m.opponent || "", date:m.date || "", time:m.time || "", place:m.place || "", halfLen:m.halfLen || 30, femaleDouble:m.femaleDouble !== false, lineup:[...(m.lineup || [])], gks:[...matchGks(m)], season:seasonOf(m)};
+    S.ui.draft = {team:m.team || "", opponent:m.opponent || "", date:m.date || "", time:m.time || "", place:m.place || "", address:m.address || "", halfLen:m.halfLen || 30, femaleDouble:m.femaleDouble !== false, lineup:[...(m.lineup || [])], gks:[...matchGks(m)], season:seasonOf(m)};
   } else {
     const today = new Date(); const iso = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     S.ui.draft = {team:"lillicoptere", opponent:"", date:iso, place:"Domicile", halfLen:30, femaleDouble:true, lineup:[], gks:[], season:seasonFromDate(iso)};
@@ -808,6 +829,7 @@ function viewForm(){
       <label class="f">Heure du coup d'envoi<input id="f-time" type="time" data-k="time" value="${esc(d.time || "")}"></label>
       <label class="f">Saison<select id="f-season" data-k="season">${[...new Set([d.season, ...seasonsList(), (() => { const [a, b] = curSeason().split("-").map(Number); return `${a + 1}-${b + 1}`; })()])].filter(Boolean).sort().reverse().map(x => `<option value="${x}" ${d.season === x ? "selected" : ""}>${x.replace("-", "–")}</option>`).join("")}</select></label>
       <label class="f">Lieu<select id="f-place" data-k="place">${["Domicile","Extérieur","Terrain neutre"].map(x => `<option ${d.place === x ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+      <label class="f" style="grid-column:1/-1">Adresse de la salle<input id="f-addr" data-k="address" list="addr-list" value="${esc(d.address || "")}" placeholder="ex. Salle Jean Zay, 4 rue …, Lille"><datalist id="addr-list">${[...new Set(Object.values(S.matches).map(x => x.address).filter(Boolean))].map(a => `<option value="${esc(a)}">`).join("")}</datalist></label>
       <label class="f">Durée d'une mi-temps (min)<input id="f-half" type="number" min="5" max="45" data-k="halfLen" value="${d.halfLen}"></label>
     </div>
     <label class="toggle"><input id="f-dbl" type="checkbox" data-k="femaleDouble" ${d.femaleDouble ? "checked" : ""}> Les buts des filles comptent double au score</label>
@@ -827,17 +849,20 @@ function viewForm(){
 
 /* ---- roster ---- */
 function viewRosterPublic(){
-  const ps = playersArr().filter(p => p.active !== false);
+  const rt = S.ui.rosterTeam || "all";
+  const ps = playersArr().filter(p => p.active !== false && (rt === "all" || (rt === "none" ? !teamIdByName(p.team) : teamIdByName(p.team) === rt)));
   const card = p => { const tid = teamIdByName(p.team);
     return `<a class="pcard-mini${isSelf(p.id) ? " me" : ""}" href="#joueur-${p.id}">
+      ${tid ? `<span class="pm-team" title="${esc(teamName(tid, selSeason()))}">${LOGO[logoKey(tid, selSeason())]}</span>` : ""}
       <span class="pm-photo">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<b>${esc(initials(p.name))}</b>`}</span>
       <span class="pm-txt"><b>${esc(p.name)}${p.num ? ` <small class="num">#${esc(p.num)}</small>` : ""}</b>
-      <small>${esc(p.poste || (p.gk ? "Gardien" : "Poste à préciser"))}${p.hand ? " · " + esc(p.hand) : ""}${" · " + (tid ? esc(teamName(tid, selSeason())) : "Équipe à définir")}${p.sex === "F" ? " · Fille" : ""}</small></span></a>`; };
+      <small>${esc(p.poste || (p.gk ? "Gardien" : "Poste à préciser"))}${p.hand ? " · " + esc(p.hand) : ""}${tid ? "" : " · Équipe à définir"}</small></span></a>`; };
   const gks = ps.filter(p => p.gk), field = ps.filter(p => !p.gk);
   return `<div class="eyebrow">Club</div><h1>Effectif</h1>
   <p class="muted" style="max-width:60ch">Touche un nom pour voir sa fiche : buts, réussite, arrêts, saison par saison et match par match.</p>
-  ${ps.length ? `<div class="section"><h3>Gardiens · ${gks.length}</h3><div class="pgrid">${gks.map(card).join("")}</div></div>
-  <div class="section"><h3>Joueurs de champ · ${field.length}</h3><div class="pgrid">${field.map(card).join("")}</div></div>` : `<div class="empty" style="margin-top:16px">L'effectif n'est pas encore en ligne.</div>`}`;
+  <div class="row filters"><div class="seg">${[["all", "Tout le club"], ...TEAMS.map(t => [t.id, teamName(t.id, curSeason())])].map(([k, v]) => `<button class="${rt === k ? "on" : ""}" data-act="roster-team" data-v="${k}">${k !== "all" ? `<span class="seg-logo">${LOGO[logoKey(k, curSeason())]}</span>` : ""}${esc(v)}</button>`).join("")}</div></div>
+  ${ps.length ? `${gks.length ? `<div class="section"><h3>Gardiens · ${gks.length}</h3><div class="pgrid">${gks.map(card).join("")}</div></div>` : ""}
+  ${field.length ? `<div class="section"><h3>Joueurs de champ · ${field.length}</h3><div class="pgrid">${field.map(card).join("")}</div></div>` : ""}` : `<div class="empty" style="margin-top:16px">${rt === "all" ? "L'effectif n'est pas encore en ligne." : "Personne dans cette équipe pour l'instant."}</div>`}`;
 }
 function viewRoster(){
   if (PUB) return viewRosterPublic();
@@ -1490,7 +1515,7 @@ function upcomingBlock(list, title){
       <div class="row"><span class="tlogo">${LOGO[m.team ? logoKey(m.team, seasonOf(m)) : "club"]}</span><span class="chip team">${esc(mTeamName(m))}</span><span class="chip">${n === 1 ? "Demain" : "Dans " + n + " jours"}</span></div>
       <div class="mscore"><div class="t">${esc(mTeamName(m))}</div><div class="s num" style="font-size:22px">vs</div><div class="t">${esc(m.opponent || "Adversaire")}</div></div>
       <div class="muted" style="font-size:14px">${esc(fmtLongDate(m.date, m.time))}${m.place ? " · " + esc(m.place) : ""}${(m.lineup || []).length ? ` · ${(m.lineup || []).length} joueurs convoqués` : ""}</div>
-      <div class="row"><a class="btn small primary" href="#compo-${m.id}">Voir la compo</a></div>
+      ${addrLine(m)}<div class="row"><a class="btn small primary" href="#compo-${m.id}">Voir la compo</a></div>
     </article>`; }).join("")}</div></div>`;
 }
 function viewDirect(){
@@ -1572,6 +1597,7 @@ function viewCompo(){
       ${edit ? `<select class="possel" data-compoadd="${x.k}"><option value="">+ Ajouter</option>${(m.lineup || []).filter(id => !c[x.k].includes(id)).map(id => `<option value="${id}">${esc(pl(id).name)}${placed.has(id) ? " (actuellement " + SLOTS.find(x => c[x.k].includes(id)).k + ")" : ""}</option>`).join("")}</select>` : ""}</div></div>`;
   return `<div class="eyebrow">${esc(fmtLongDate(m.date, m.time))}${m.place ? " · " + esc(m.place) : ""}</div>
   <h1>Compo · ${esc(mTeamName(m))} – ${esc(m.opponent || "")}</h1>
+  ${addrLine(m)}
   ${edit ? `<div class="row" style="margin-top:8px"><a class="btn small" href="#edit-${m.id}">Modifier la convocation</a><button class="btn small" data-act="compo-reset">Repartir des postes de l'effectif</button><span class="muted sp" style="font-size:12px">${m.compo ? "Compo modifiée à la main" : "Compo proposée d'après les postes"}</span></div>` : ""}
   ${(m.lineup || []).length ? `<div class="compowrap"><div class="court">
     <svg viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
@@ -1841,6 +1867,7 @@ document.addEventListener("click", async ev => {
       S.ui.confirm = null; try { await Store.fb.fs.deleteDoc(Store.fb.fs.doc(Store.fb.db, "editors", t.dataset.id)); toast("Accès retiré"); } catch(e){ handleWriteError(e); } break; }
     case "invite-again": try { await Store.fb.au.sendPasswordResetEmail(Store.fb.auth, t.dataset.id); toast("E-mail renvoyé à " + t.dataset.id); } catch(e){ toast(authMsg(e)); } break;
     case "import-seed": await importSeed(); break;
+    case "roster-team": S.ui.rosterTeam = t.dataset.v; render(); break;
     case "compo-rm": { const m = S.matches[S.route.id], c = compoOf(m); c[t.dataset.slot] = c[t.dataset.slot].filter(x => x !== t.dataset.id); await saveCompo(m, c); break; }
     case "compo-reset": { const m = S.matches[S.route.id]; try { const d = strip(m); delete d.compo; await Store.put("matches", m.id, d); toast("Compo refaite d'après les postes"); } catch(e){} break; }
     case "req-ok": {
@@ -1920,7 +1947,7 @@ document.addEventListener("submit", async ev => {
     const d = S.ui.draft; if (!d.opponent.trim()){ toast("Indique le nom de l'adversaire."); return; }
     const edit = S.route.view === "edit"; const id = edit ? S.route.id : uid("m");
     const base = edit ? strip(S.matches[id]) : {status:"live", createdAt:Date.now(), clock:{half:1, base:0, running:false, startedAt:null}};
-    const data = {...base, team:d.team, opponent:d.opponent.trim(), date:d.date, time:d.time || "", place:d.place, halfLen:Math.max(5, Math.min(45, +d.halfLen || 30)), femaleDouble:!!d.femaleDouble, lineup:d.lineup, gks:d.lineup.filter(id => pl(id).gk), season:d.season || seasonFromDate(d.date) || curSeason()};
+    const data = {...base, team:d.team, opponent:d.opponent.trim(), date:d.date, time:d.time || "", place:d.place, address:(d.address || "").trim(), halfLen:Math.max(5, Math.min(45, +d.halfLen || 30)), femaleDouble:!!d.femaleDouble, lineup:d.lineup, gks:d.lineup.filter(id => pl(id).gk), season:d.season || seasonFromDate(d.date) || curSeason()};
     try { await Store.put("matches", id, data); S.ui.draft = null;
       if (!edit && data.date > todayIso()){ toast(`Match programmé : ${fmtLongDate(data.date, data.time)}`); location.hash = "#accueil"; } else location.hash = "#live-" + id; } catch(e){}
   } else if (ev.target.id === "loginform"){
@@ -1993,9 +2020,9 @@ async function exportCsv(){
   }
   const to = setTimeout(() => { S.stale = true; S.loaded.players = S.loaded.matches = true; render(); }, 10000);
   const fresh = meta => { if (meta && !meta.fromCache){ clearTimeout(to); if (S.stale){ S.stale = false; } } };
-  Store.sub("players", null, (docs, meta) => { S.players = Object.fromEntries(docs.map(d => [d.id, d])); S.loaded.players = true; fresh(meta); if (!["nouveau","edit"].includes(S.route.view) || !document.getElementById("mform")) render(); }, () => { S.loaded.players = true; render(); });
+  Store.sub("players", null, (docs, meta) => { S.players = Object.fromEntries(docs.map(d => [d.id, d])); S.loaded.players = true; fresh(meta); safeRender(); }, () => { S.loaded.players = true; render(); });
   Store.sub("config", null, docs => { const d = docs.find(x => x.id === "teams"); S.teamCfg = (d && d.seasons) || {}; render(); }, () => {});
-  Store.sub("matches", null, (docs, meta) => { S.matches = Object.fromEntries(docs.map(d => [d.id, d])); S.loaded.matches = true; fresh(meta); if (!["nouveau","edit"].includes(S.route.view) || !document.getElementById("mform")) render(); }, () => { S.loaded.matches = true; render(); });
+  Store.sub("matches", null, (docs, meta) => { S.matches = Object.fromEntries(docs.map(d => [d.id, d])); S.loaded.matches = true; fresh(meta); safeRender(); }, () => { S.loaded.matches = true; render(); });
   window.addEventListener("hashchange", () => {
     const hs = location.hash || "#accueil";
     if (!NAV.back && hs !== NAV.last){ NAV.stack.push(NAV.last); if (NAV.stack.length > 30) NAV.stack.shift(); }
@@ -2010,7 +2037,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261127112344";
+const HBCL_BUILD = "20261127124553";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
