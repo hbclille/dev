@@ -766,7 +766,7 @@ function viewRosterPublic(){
     return `<a class="pcard-mini${isSelf(p.id) ? " me" : ""}" href="#joueur-${p.id}">
       <span class="pm-photo">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<b>${esc(initials(p.name))}</b>`}</span>
       <span class="pm-txt"><b>${esc(p.name)}${p.num ? ` <small class="num">#${esc(p.num)}</small>` : ""}</b>
-      <small>${esc(p.poste || (p.gk ? "Gardien" : "Poste à préciser"))}${tid ? " · " + esc(teamName(tid, selSeason())) : ""}${p.sex === "F" ? " · Fille" : ""}</small></span></a>`; };
+      <small>${esc(p.poste || (p.gk ? "Gardien" : "Poste à préciser"))}${" · " + (tid ? esc(teamName(tid, selSeason())) : "Équipe à définir")}${p.sex === "F" ? " · Fille" : ""}</small></span></a>`; };
   const gks = ps.filter(p => p.gk), field = ps.filter(p => !p.gk);
   return `<div class="eyebrow">Club</div><h1>Effectif</h1>
   <p class="muted" style="max-width:60ch">Touche un nom pour voir sa fiche : buts, réussite, arrêts, saison par saison et match par match.</p>
