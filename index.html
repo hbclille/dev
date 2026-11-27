@@ -280,6 +280,7 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
 .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pchip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 4px}
 .pchip .av-c{width:24px;height:24px;font-size:10px;border-width:1px}
+.pchip.off{opacity:.7;border-style:dashed}
 .pchip .x{border:0;background:none;font-size:16px;line-height:1;cursor:pointer;color:var(--muted);padding:0 0 0 2px}
 @media (max-width:520px){.av-c{width:28px;height:28px;font-size:10px}.av-c.big{width:38px;height:38px}}
 .nm-av{display:inline-flex;align-items:center;gap:8px}.nm-av .av-c{width:28px;height:28px;font-size:10px;border-width:1px;border-color:var(--line)}
@@ -1589,17 +1590,19 @@ function viewCompo(){
   if (!m) return `<div class="empty"><b>Match introuvable</b><a class="btn" href="#direct">Retour</a></div>`;
   const c = compoOf(m), edit = canCompo(m), placed = new Set(Object.values(c).flat());
   const bench = (m.lineup || []).filter(id => !placed.has(id));
+  const lu = new Set(m.lineup || []);
+  const avail = playersArr().filter(p => p.active !== false && !lu.has(p.id) && inTeam(p, m.team)).map(p => p.id);
   const slotHtml = x => `<div class="slot" style="left:${x.x}%;top:${x.y}%">
       <div class="avs">${c[x.k].length ? c[x.k].slice(0, 4).map((id, i) => avatar(id, i === 0)).join("") : `<span class="av-c empty">?</span>`}</div>
       <div class="slot-n">${x.k}</div></div>`;
   const list = x => `<div class="slot-l"><b>${x.name}</b>
       <div class="chips">${c[x.k].map(id => `<span class="pchip"><a class="plink" href="#joueur-${id}">${esc(pl(id).name)}</a>${edit ? `<button class="x" data-act="compo-rm" data-slot="${x.k}" data-id="${id}" aria-label="Retirer ${esc(pl(id).name)}">×</button>` : ""}</span>`).join("") || `<span class="muted">—</span>`}
-      ${edit ? `<select class="possel" data-compoadd="${x.k}"><option value="">+ Ajouter</option>${(m.lineup || []).filter(id => !c[x.k].includes(id)).map(id => `<option value="${id}">${esc(pl(id).name)}${placed.has(id) ? " (actuellement " + SLOTS.find(x => c[x.k].includes(id)).k + ")" : ""}</option>`).join("")}</select>` : ""}</div></div>`;
+      ${edit ? `<select class="possel" data-compoadd="${x.k}"><option value="">+ Ajouter</option>${(m.lineup || []).filter(id => !c[x.k].includes(id)).map(id => `<option value="${id}">${esc(pl(id).name)}${placed.has(id) ? " (actuellement " + SLOTS.find(x => c[x.k].includes(id)).k + ")" : ""}</option>`).join("")}${avail.length ? `<optgroup label="Pas encore convoqués">${avail.map(id => `<option value="${id}">${esc(pl(id).name)}</option>`).join("")}</optgroup>` : ""}</select>` : ""}</div></div>`;
   return `<div class="eyebrow">${esc(fmtLongDate(m.date, m.time))}${m.place ? " · " + esc(m.place) : ""}</div>
   <h1>Compo · ${esc(mTeamName(m))} – ${esc(m.opponent || "")}</h1>
   ${addrLine(m)}
   ${edit ? `<div class="row" style="margin-top:8px"><a class="btn small" href="#edit-${m.id}">Modifier la convocation</a><button class="btn small" data-act="compo-reset">Repartir des postes de l'effectif</button><span class="muted sp" style="font-size:12px">${m.compo ? "Compo modifiée à la main" : "Compo proposée d'après les postes"}</span></div>` : ""}
-  ${(m.lineup || []).length ? `<div class="compowrap"><div class="court">
+  ${(m.lineup || []).length || avail.length ? `<div class="compowrap"><div class="court">
     <svg viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
       <rect x="1" y="1" width="398" height="298" rx="6" fill="#2F6FB0" stroke="#fff" stroke-width="2"/>
       <path d="M90 1 A110 110 0 0 0 200 111 A110 110 0 0 0 310 1" fill="#3E86CC" stroke="#fff" stroke-width="2"/>
@@ -1610,7 +1613,10 @@ function viewCompo(){
     ${SLOTS.map(slotHtml).join("")}
   </div>
   <div class="slotgrid">${SLOTS.map(list).join("")}</div></div>
-  <div class="section"><h3>Remplaçants / sans poste · ${bench.length}</h3><div class="chips">${bench.map(id => `<span class="pchip">${avatar(id)}<a class="plink" href="#joueur-${id}">${esc(pl(id).name)}</a></span>`).join("") || `<span class="muted">Tout le monde est placé.</span>`}</div></div>`
+  <div class="section"><h3>Remplaçants / sans poste · ${bench.length}</h3><div class="chips">${bench.map(id => `<span class="pchip">${avatar(id)}<a class="plink" href="#joueur-${id}">${esc(pl(id).name)}</a></span>`).join("") || `<span class="muted">Tout le monde est placé.</span>`}</div></div>
+  ${avail.length ? `<div class="section"><h3>Pas encore convoqués · ${esc(mTeamName(m))} · ${avail.length}</h3>
+    ${edit ? `<p class="muted" style="margin:0 0 6px;font-size:13px">Touche « + » pour convoquer, ou place-les directement sur un poste avec « + Ajouter ».</p>` : ""}
+    <div class="chips">${avail.map(id => `<span class="pchip off">${avatar(id)}<a class="plink" href="#joueur-${id}">${esc(pl(id).name)}</a>${edit ? `<button class="x" data-act="compo-conv" data-id="${id}" aria-label="Convoquer ${esc(pl(id).name)}">+</button>` : ""}</span>`).join("")}</div></div>` : ""}`
   : `<div class="empty" style="margin-top:16px"><b>Pas encore de joueurs convoqués</b>${edit ? `<a class="btn" href="#edit-${m.id}">Choisir les joueurs</a>` : `<span>Les capitaines n'ont pas encore fait la compo.</span>`}</div>`}`;
 }
 async function saveCompo(m, c){ try { await Store.put("matches", m.id, {...strip(m), compo:c}); } catch(e){} }
@@ -1868,6 +1874,8 @@ document.addEventListener("click", async ev => {
     case "invite-again": try { await Store.fb.au.sendPasswordResetEmail(Store.fb.auth, t.dataset.id); toast("E-mail renvoyé à " + t.dataset.id); } catch(e){ toast(authMsg(e)); } break;
     case "import-seed": await importSeed(); break;
     case "roster-team": S.ui.rosterTeam = t.dataset.v; render(); break;
+    case "compo-conv": { const m = S.matches[S.route.id], lineup = [...new Set([...(m.lineup || []), t.dataset.id])];
+      try { await Store.put("matches", m.id, {...strip(m), lineup, gks:lineup.filter(x => pl(x).gk)}); toast(esc(pl(t.dataset.id).name) + " convoqué·e"); } catch(e){} break; }
     case "compo-rm": { const m = S.matches[S.route.id], c = compoOf(m); c[t.dataset.slot] = c[t.dataset.slot].filter(x => x !== t.dataset.id); await saveCompo(m, c); break; }
     case "compo-reset": { const m = S.matches[S.route.id]; try { const d = strip(m); delete d.compo; await Store.put("matches", m.id, d); toast("Compo refaite d'après les postes"); } catch(e){} break; }
     case "req-ok": {
@@ -1910,7 +1918,9 @@ document.addEventListener("change", async ev => {
   if (t.dataset.photo && t.files && t.files[0]){ savePhoto(t.dataset.photo, t.files[0]); t.value = ""; return; }
   if (t.dataset.compoadd && t.value){ const m = S.matches[S.route.id], c = compoOf(m), id = t.value;
     for (const k in c) c[k] = c[k].filter(x => x !== id);   // a player holds one position only
-    c[t.dataset.compoadd].push(id); await saveCompo(m, c); return; }
+    c[t.dataset.compoadd].push(id);
+    const lineup = (m.lineup || []).includes(id) ? m.lineup : [...(m.lineup || []), id];   // placing someone convokes him
+    await saveCompo({...m, lineup, gks:lineup.filter(x => pl(x).gk)}, c); return; }
   if (t.dataset.acctfor){ const pid = t.dataset.acctfor, em = t.value, cur = (AUTH.links || []).find(l => l.pid === pid);
     try {
       if (!em){ if (cur) await setLink(cur.id, ""); if (cur && AUTH.user && cur.id === (AUTH.user.email || "").toLowerCase()) AUTH.pid = null; toast("Fiche de " + esc(pl(pid).name) + " déliée"); return; }
@@ -2037,7 +2047,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261127124553";
+const HBCL_BUILD = "20261127124905";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
