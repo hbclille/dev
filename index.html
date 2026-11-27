@@ -594,7 +594,7 @@ function viewHome(){
   return `<div class="row" style="align-items:flex-end"><div><div class="eyebrow">Handball Club de Lille</div><h1>Matchs</h1></div>
     ${PUB ? "" : `<div class="row sp"><a class="btn primary" href="#nouveau">+ Nouveau match</a></div>`}</div>
     <div class="section">${ms.length ? `<div class="mlist">${cards}</div>` :
-      `<div class="empty"><b>Aucun match pour l'instant</b><span>Crée le premier match, coche les joueurs présents, puis saisis les tirs pendant la rencontre.</span><a class="btn primary" href="#nouveau">Créer un match</a></div>`}</div>
+      (PUB ? `<div class="empty"><b>Aucun match pour l'instant</b><span>Les stats apparaîtront ici dès le premier match saisi.</span></div>` : `<div class="empty"><b>Aucun match pour l'instant</b><span>Crée le premier match, coche les joueurs présents, puis saisis les tirs pendant la rencontre.</span><a class="btn primary" href="#nouveau">Créer un match</a></div>`)}</div>
     ${PUB ? "" : `<div class="section"><h3>Comment ça marche</h3>
       <div class="kpis">
         <div class="kpi"><div class="l">1 · Avant le match</div><div class="d">Crée le match et coche les joueurs présents. Les filles comptent double au score si l'option est active.</div></div>
