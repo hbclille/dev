@@ -536,7 +536,7 @@ const seasonsList = () => [...new Set([curSeason(), ...Object.values(S.matches).
 function selSeason(){
   if (S.ui.season) return S.ui.season;
   const cur = curSeason();
-  return Object.values(S.matches).some(m => seasonOf(m) === cur && isPlayed(m)) || !Object.keys(S.matches).length ? cur : "all";
+  return cur;   // current season by default (2026–2027); "Toutes les saisons" stays one click away
 }
 const seasonLabel = v => v === "all" ? "toutes saisons" : v.replace("-", "–");
 const inFilter = (m, team = S.ui.seasonTeam) => (selSeason() === "all" || seasonOf(m) === selSeason()) && (team === "all" || m.team === team);
@@ -2010,7 +2010,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261127112236";
+const HBCL_BUILD = "20261127112344";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
