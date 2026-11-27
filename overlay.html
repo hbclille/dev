@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HBCL · Incrustation score</title>
+<!--
+  Incrustation du score en direct pour OBS / PRISM Live / Streamlabs (source « page web » / « Web widget »).
+  Fond transparent. Taille conseillée de la source : 1920 x 1080.
+  URL : https://julesletombe.github.io/hbcl-stats/overlay.html            -> suit le match en cours
+        https://julesletombe.github.io/hbcl-stats/overlay.html?m=ID_MATCH -> un match précis
+  Options : &pos=tr (haut droite) | bl (bas gauche) | br ; &scale=1.3 ; &bg=1 (fond vert pour tester)
+-->
+<style>
+  :root{--y:#F5C400;--k:#111;--w:#fff}
+  html,body{margin:0;background:transparent;overflow:hidden;font-family:"Inter","Segoe UI",system-ui,sans-serif}
+  body.test{background:#1a7f37}
+  .wrap{position:fixed;top:40px;left:48px;transform-origin:top left}
+  .wrap.tr{left:auto;right:48px;transform-origin:top right}
+  .wrap.bl{top:auto;bottom:48px}.wrap.br{top:auto;bottom:48px;left:auto;right:48px;transform-origin:bottom right}
+  .bug{display:flex;align-items:stretch;border-radius:10px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.35);font-weight:800}
+  .crest{background:var(--k);display:flex;align-items:center;padding:0 10px}
+  .crest img{width:46px;height:46px}
+  .team{background:var(--k);color:var(--w);display:flex;align-items:center;padding:0 16px;font-size:24px;letter-spacing:.02em;text-transform:uppercase;max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .score{background:var(--y);color:var(--k);display:flex;align-items:center;gap:10px;padding:0 18px;font-size:40px;font-variant-numeric:tabular-nums;min-width:120px;justify-content:center}
+  .score .sep{opacity:.5;font-size:30px}
+  .clock{background:#222;color:var(--w);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:4px 16px;font-variant-numeric:tabular-nums}
+  .clock b{font-size:28px}.clock small{font-size:13px;opacity:.75;letter-spacing:.06em;text-transform:uppercase}
+  .flash{margin-top:10px;display:inline-flex;align-items:center;gap:12px;background:var(--y);color:var(--k);border-radius:10px;padding:10px 18px;font-size:30px;font-weight:900;text-transform:uppercase;box-shadow:0 6px 24px rgba(0,0,0,.35);
+    transform:translateY(-12px);opacity:0;transition:all .35s ease}
+  .flash.on{transform:none;opacity:1}
+  .flash small{font-size:18px;font-weight:800;opacity:.75}
+  .flash.them{background:var(--k);color:var(--w)}
+  .idle{color:#fff;background:rgba(0,0,0,.6);padding:8px 14px;border-radius:8px;font-size:18px;display:none}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <div class="bug" id="bug" hidden>
+    <div class="crest"><img src="img/hbcl.png" alt=""></div>
+    <div class="team" id="tUs">HBCL</div>
+    <div class="score"><span id="sUs">0</span><span class="sep">–</span><span id="sThem">0</span></div>
+    <div class="team" id="tThem">ADV</div>
+    <div class="clock"><b id="clk">00:00</b><small id="half">1re MT</small></div>
+  </div>
+  <div><div class="flash" id="flash"></div></div>
+  <div class="idle" id="idle">En attente du match…</div>
+</div>
+<script type="module">
+const q = new URLSearchParams(location.search);
+if (q.get("bg")) document.body.classList.add("test");
+const wrap = document.getElementById("wrap");
+if (q.get("pos")) wrap.classList.add(q.get("pos"));
+wrap.style.transform = `scale(${+(q.get("scale") || 1)})`;
+if (q.get("pos") === "tr" || q.get("pos") === "br") wrap.style.transform = `scale(${+(q.get("scale") || 1)})`;
+
+const V = "10.12.2";
+const { firebaseConfig } = await import("./firebase-config.js");
+const appMod = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+const fs = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+const db = fs.getFirestore(appMod.initializeApp(firebaseConfig));
+
+const DEF = {vaselille:"Vaselille", lillicoptere:"Lill'icoptère"};
+let cfg = {}, players = {}, matches = {}, cur = null, unsubEv = null, lastGoal = null, firstEv = true;
+const $ = id => document.getElementById(id);
+const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const season = m => { if (m.season) return m.season; const d = m.date || today(); const [y, mo] = d.split("-").map(Number); return mo >= 7 ? `${y}-${y + 1}` : `${y - 1}-${y}`; };
+const teamName = m => { const s = cfg[season(m)] || {}; return s[m.team] || DEF[m.team] || "HBCL"; };
+const clockOf = m => m.clock || {half:1, base:0, running:false};
+const elapsed = m => { const c = clockOf(m); return Math.max(0, (c.base || 0) + (c.running && c.startedAt ? (Date.now() - c.startedAt) / 1000 : 0)); };
+const mmss = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+function pick(){
+  if (q.get("m")) return matches[q.get("m")] ? q.get("m") : null;
+  const live = Object.entries(matches).filter(([, m]) => m.status !== "done" && (clockOf(m).running || m.date === today() || (m.clock && m.clock.startedAt && Date.now() - m.clock.startedAt < 4 * 3600e3)));
+  live.sort((a, b) => (clockOf(b[1]).running - clockOf(a[1]).running) || ((b[1].clock || {}).startedAt || 0) - ((a[1].clock || {}).startedAt || 0));
+  return live.length ? live[0][0] : null;
+}
+function draw(){
+  const id = pick();
+  if (id !== cur){ cur = id; lastGoal = null; firstEv = true; if (unsubEv) unsubEv(); unsubEv = id ? fs.onSnapshot(fs.query(fs.collection(db, "events"), fs.where("matchId", "==", id)), onEvents) : null; }
+  const m = cur && matches[cur];
+  $("bug").hidden = !m; $("idle").style.display = m || !q.get("bg") ? "none" : "block";
+  if (!m) return;
+  const sc = m.score || {us:0, them:0};
+  $("tUs").textContent = teamName(m); $("tThem").textContent = m.opponent || "Adversaire";
+  $("sUs").textContent = sc.us; $("sThem").textContent = sc.them;
+  const c = clockOf(m);
+  $("half").textContent = m.status === "done" ? "Fin" : (c.half === 2 ? "2e MT" : "1re MT") + (c.running ? "" : " · pause");
+}
+function tick(){ const m = cur && matches[cur]; if (m) $("clk").textContent = mmss(elapsed(m)); }
+function onEvents(snap){
+  const goals = snap.docs.map(d => d.data()).filter(e => (e.kind === "tir" && e.res === "but") || (e.kind === "gb" && e.res === "butF")).sort((a, b) => (a.at || 0) - (b.at || 0));
+  const g = goals[goals.length - 1];
+  if (firstEv){ firstEv = false; lastGoal = g ? g.at : null; return; }
+  if (g && g.at !== lastGoal){
+    lastGoal = g.at;
+    const f = $("flash"), us = g.kind === "tir";
+    f.className = "flash" + (us ? "" : " them");
+    f.innerHTML = us ? `But ! ${(players[g.pid] || {}).name || ""} ${g.seven ? "<small>7 m</small>" : ""}` : `But ${(matches[cur] || {}).opponent || "adverse"}`;
+    requestAnimationFrame(() => f.classList.add("on"));
+    clearTimeout(f._t); f._t = setTimeout(() => f.classList.remove("on"), 6000);
+  }
+}
+fs.onSnapshot(fs.collection(db, "matches"), s => { matches = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); draw(); });
+fs.onSnapshot(fs.collection(db, "players"), s => { players = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); });
+fs.onSnapshot(fs.doc(db, "config", "teams"), d => { cfg = (d.exists() && d.data().seasons) || {}; draw(); });
+setInterval(tick, 500); setInterval(draw, 30000);
+</script>
+</body>
+</html>

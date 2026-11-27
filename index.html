@@ -1565,6 +1565,7 @@ function viewDirect(){
     </div>
   </div>
   <p class="muted" style="font-size:12px">La page se met à jour toute seule à chaque action saisie au bord du terrain.</p>
+  ${PUB ? "" : `<p class="muted" style="font-size:12px">Incrustation du score pour le live (OBS / PRISM, source « page web » 1920×1080) : <a href="overlay.html?m=${m.id}&bg=1" target="_blank">${esc(location.origin + location.pathname.replace(/index\.html$/, ""))}overlay.html</a></p>`}
   ${upcomingBlock(upcomingMatches(), "Ensuite")}`;
 }
 
@@ -2047,7 +2048,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261127124905";
+const HBCL_BUILD = "20261127145031";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
