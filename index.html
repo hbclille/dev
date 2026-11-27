@@ -1512,7 +1512,7 @@ function viewCompo(){
       <div class="slot-n">${x.k}</div></div>`;
   const list = x => `<div class="slot-l"><b>${x.name}</b>
       <div class="chips">${c[x.k].map(id => `<span class="pchip"><a class="plink" href="#joueur-${id}">${esc(pl(id).name)}</a>${edit ? `<button class="x" data-act="compo-rm" data-slot="${x.k}" data-id="${id}" aria-label="Retirer ${esc(pl(id).name)}">×</button>` : ""}</span>`).join("") || `<span class="muted">—</span>`}
-      ${edit ? `<select class="possel" data-compoadd="${x.k}"><option value="">+ Ajouter</option>${(m.lineup || []).filter(id => !c[x.k].includes(id)).map(id => `<option value="${id}">${esc(pl(id).name)}${placed.has(id) ? " (déjà placé)" : ""}</option>`).join("")}</select>` : ""}</div></div>`;
+      ${edit ? `<select class="possel" data-compoadd="${x.k}"><option value="">+ Ajouter</option>${(m.lineup || []).filter(id => !c[x.k].includes(id)).map(id => `<option value="${id}">${esc(pl(id).name)}${placed.has(id) ? " (actuellement " + SLOTS.find(x => c[x.k].includes(id)).k + ")" : ""}</option>`).join("")}</select>` : ""}</div></div>`;
   return `<div class="eyebrow">${esc(fmtLongDate(m.date, m.time))}${m.place ? " · " + esc(m.place) : ""}</div>
   <h1>Compo · ${esc(mTeamName(m))} – ${esc(m.opponent || "")}</h1>
   ${edit ? `<div class="row" style="margin-top:8px"><a class="btn small" href="#edit-${m.id}">Modifier la convocation</a><button class="btn small" data-act="compo-reset">Repartir des postes de l'effectif</button><span class="muted sp" style="font-size:12px">${m.compo ? "Compo modifiée à la main" : "Compo proposée d'après les postes"}</span></div>` : ""}
@@ -1819,7 +1819,9 @@ document.addEventListener("change", async ev => {
     try { await Store.put("players", id, pp); toast(`${esc(pp.name)} : ${t.value || "poste retiré"}`); } catch(e){} return; }
   if (t.id === "p-poste" && t.value === "Gardien"){ $("#p-gk").value = "1"; return; }
   if (t.dataset.photo && t.files && t.files[0]){ savePhoto(t.dataset.photo, t.files[0]); t.value = ""; return; }
-  if (t.dataset.compoadd && t.value){ const m = S.matches[S.route.id], c = compoOf(m); c[t.dataset.compoadd].push(t.value); await saveCompo(m, c); return; }
+  if (t.dataset.compoadd && t.value){ const m = S.matches[S.route.id], c = compoOf(m), id = t.value;
+    for (const k in c) c[k] = c[k].filter(x => x !== id);   // a player holds one position only
+    c[t.dataset.compoadd].push(id); await saveCompo(m, c); return; }
   if (t.dataset.acctfor){ const pid = t.dataset.acctfor, em = t.value, cur = (AUTH.links || []).find(l => l.pid === pid);
     try {
       if (!em){ if (cur) await setLink(cur.id, ""); if (cur && AUTH.user && cur.id === (AUTH.user.email || "").toLowerCase()) AUTH.pid = null; toast("Fiche de " + esc(pl(pid).name) + " déliée"); return; }
@@ -1944,7 +1946,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261127110818";
+const HBCL_BUILD = "20261127111015";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
