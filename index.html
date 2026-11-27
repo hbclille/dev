@@ -1942,6 +1942,18 @@ async function exportCsv(){
 })();
 </script>
 
+<script>
+/* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
+const HBCL_BUILD = "20261127110818";
+(async () => { try {
+  const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
+  const m = t.match(/HBCL_BUILD = "([^"]+)"/);
+  if (m && m[1] !== HBCL_BUILD && !sessionStorage.getItem("hbcl-reload-" + m[1])){
+    sessionStorage.setItem("hbcl-reload-" + m[1], "1");
+    location.replace(location.pathname + "?v=" + m[1] + location.hash);
+  }
+} catch(e){} })();
+</script>
 <script type="module">
 /* Firebase: config in firebase-config.js. Without config the site runs in demo mode. */
 const V = "10.12.2";
