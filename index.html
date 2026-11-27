@@ -731,10 +731,10 @@ function viewForm(){
     </div>
     <label class="toggle"><input id="f-dbl" type="checkbox" data-k="femaleDouble" ${d.femaleDouble ? "checked" : ""}> Les buts des filles comptent double au score</label>
     <div class="stack" style="gap:8px">
-      <div class="row"><h3>Joueurs présents · ${d.lineup.length} · gardiens · ${(d.gks || []).filter(id => d.lineup.includes(id)).length}</h3><button type="button" class="btn small sp" data-act="lineup-all">Tout cocher</button><button type="button" class="btn small" data-act="lineup-none">Tout décocher</button></div>
-      <p class="muted" style="font-size:13px;margin:0">Coche les présents, puis touche « G » sur les gardiens du match : ils auront leurs boutons à part pendant la saisie.</p>
-      ${ps.length ? `<div class="lineup">${ps.map(p => { const inL = d.lineup.includes(p.id), isG = (d.gks || []).includes(p.id);
-        return `<div class="lu ${inL ? "on" : ""}"><label><input type="checkbox" data-lineup="${p.id}" ${inL ? "checked" : ""}>${esc(p.name)} ${p.sex === "F" ? '<span class="chip f">F</span>' : ""}</label>${inL ? `<button type="button" class="gkt" data-act="gk-toggle" data-id="${p.id}" aria-pressed="${isG}" title="Gardien pour ce match">G</button>` : ""}</div>`; }).join("")}</div>` :
+      <div class="row"><h3>Joueurs présents · ${d.lineup.length} · dont ${d.lineup.filter(id => pl(id).gk).length} gardien${d.lineup.filter(id => pl(id).gk).length > 1 ? "s" : ""}</h3><button type="button" class="btn small sp" data-act="lineup-all">Tout cocher</button><button type="button" class="btn small" data-act="lineup-none">Tout décocher</button></div>
+      <p class="muted" style="font-size:13px;margin:0">Coche les présents. Les gardiens (marqués G, d'après l'effectif) auront leurs boutons à part pendant la saisie.</p>
+      ${ps.length ? `<div class="lineup">${ps.map(p => { const inL = d.lineup.includes(p.id);
+        return `<div class="lu ${inL ? "on" : ""}"><label><input type="checkbox" data-lineup="${p.id}" ${inL ? "checked" : ""}>${esc(p.name)} ${p.sex === "F" ? '<span class="chip f">F</span>' : ""}</label>${p.gk ? `<span class="gkt" aria-pressed="${inL}" title="Gardien (défini dans l'effectif)">G</span>` : ""}</div>`; }).join("")}</div>` :
       `<div class="empty"><span>L'effectif est vide.</span><a class="btn" href="#effectif">Ajouter des joueurs</a></div>`}
       <a href="#effectif" class="muted" style="font-size:13px">Un joueur manque ? Ajoute-le dans l'effectif.</a>
     </div>
@@ -1584,7 +1584,7 @@ document.addEventListener("submit", async ev => {
     const d = S.ui.draft; if (!d.opponent.trim()){ toast("Indique le nom de l'adversaire."); return; }
     const edit = S.route.view === "edit"; const id = edit ? S.route.id : uid("m");
     const base = edit ? strip(S.matches[id]) : {status:"live", createdAt:Date.now(), clock:{half:1, base:0, running:false, startedAt:null}};
-    const data = {...base, team:d.team, opponent:d.opponent.trim(), date:d.date, time:d.time || "", place:d.place, halfLen:Math.max(5, Math.min(45, +d.halfLen || 30)), femaleDouble:!!d.femaleDouble, lineup:d.lineup, gks:(d.gks || []).filter(id => d.lineup.includes(id)), season:d.season || seasonFromDate(d.date) || curSeason()};
+    const data = {...base, team:d.team, opponent:d.opponent.trim(), date:d.date, time:d.time || "", place:d.place, halfLen:Math.max(5, Math.min(45, +d.halfLen || 30)), femaleDouble:!!d.femaleDouble, lineup:d.lineup, gks:d.lineup.filter(id => pl(id).gk), season:d.season || seasonFromDate(d.date) || curSeason()};
     try { await Store.put("matches", id, data); S.ui.draft = null;
       if (!edit && data.date > todayIso()){ toast(`Match programmé : ${fmtLongDate(data.date, data.time)}`); location.hash = "#accueil"; } else location.hash = "#live-" + id; } catch(e){}
   } else if (ev.target.id === "loginform"){
