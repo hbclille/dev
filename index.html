@@ -235,6 +235,8 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
 .nav a[hidden]{display:none}
 .linkbtn{background:none;border:0;padding:0;color:var(--ink);font-weight:700;text-decoration:underline;cursor:pointer}
 .banner a{color:inherit}
+.filters{gap:10px;flex-wrap:wrap;margin-top:12px}
+.sgroup{margin:18px 0 10px}
 .backbar{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:8px 14px 8px 10px;font-weight:600;font-size:14px;margin-bottom:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .backbar span{font-size:18px;line-height:1}
 .backbar:hover{border-color:var(--muted)}
@@ -404,6 +406,25 @@ function randomPwd(){ const a = new Uint8Array(18); crypto.getRandomValues(a); r
 /* ---------------- helpers on data ---------------- */
 const playersArr = () => Object.values(S.players).sort((a, b) => a.name.localeCompare(b.name, "fr"));
 const pl = id => S.players[id] || {name:"Joueur supprimé", sex:"H"};
+/* ---- seasons (1 July -> 30 June) ---- */
+const seasonFromDate = d => { if (!d) return null; const [y, mo] = d.split("-").map(Number); return mo >= 7 ? `${y}-${y + 1}` : `${y - 1}-${y}`; };
+const curSeason = () => { const n = new Date(); return seasonFromDate(`${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-01`); };
+const seasonOf = m => m.season || seasonFromDate(m.date) || "2025-2026";
+const seasonsList = () => [...new Set([curSeason(), ...Object.values(S.matches).map(seasonOf)])].sort().reverse();
+function selSeason(){
+  if (S.ui.season) return S.ui.season;
+  const cur = curSeason();
+  return Object.values(S.matches).some(m => seasonOf(m) === cur) || !Object.keys(S.matches).length ? cur : "all";
+}
+const seasonLabel = v => v === "all" ? "toutes saisons" : v.replace("-", "–");
+const inFilter = (m, team = S.ui.seasonTeam) => (selSeason() === "all" || seasonOf(m) === selSeason()) && (team === "all" || m.team === team);
+function filterBar(withTeam = true){
+  const ss = selSeason(), team = S.ui.seasonTeam, st = 'style="border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px"';
+  return `<div class="row filters">
+    <label class="f" style="flex-direction:row;align-items:center;gap:8px">Saison <select id="season-sel" ${st}>${seasonsList().map(x => `<option value="${x}" ${ss === x ? "selected" : ""}>${x.replace("-", "–")}</option>`).join("")}<option value="all" ${ss === "all" ? "selected" : ""}>Toutes les saisons</option></select></label>
+    ${withTeam ? `<label class="f" style="flex-direction:row;align-items:center;gap:8px">Équipe <select id="season-team" ${st}><option value="all" ${team === "all" ? "selected" : ""}>Tout le club</option>${TEAMS.map(t => `<option value="${t.id}" ${team === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>` : ""}
+  </div>`;
+}
 const matchesArr = () => Object.values(S.matches).sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0));
 const clockOf = m => m.clock || {half:1, base:0, running:false, startedAt:null};
 const elapsed = m => { const c = clockOf(m); return Math.max(0, (c.base || 0) + (c.running && c.startedAt ? (Date.now() - c.startedAt) / 1000 : 0)); };
@@ -580,8 +601,8 @@ function scoreLine(m, evs){
   return sc;
 }
 function viewHome(){
-  const ms = matchesArr();
-  const cards = ms.map(m => {
+  const all = matchesArr(), ms = all.filter(m => inFilter(m));
+  const card = m => {
     const sc = m.score;
     const res = sc && m.status === "done" ? (sc.us > sc.them ? '<span class="chip w">Victoire</span>' : sc.us < sc.them ? '<span class="chip l">Défaite</span>' : '<span class="chip">Nul</span>') : (m.status !== "done" ? '<span class="chip" style="background:var(--brand);color:var(--on-brand)">En cours</span>' : "");
     return `<article class="mcard">
@@ -590,10 +611,13 @@ function viewHome(){
       <div class="row">${PUB ? `<a class="btn small primary" href="#stats-${m.id}">Voir les stats du match</a>` : `<a class="btn small primary" href="#live-${m.id}">Saisir</a><a class="btn small" href="#stats-${m.id}">Stats du match</a>
         <button class="btn small ${S.ui.confirm === "del-" + m.id ? "danger" : ""} sp" data-act="del-card" data-id="${m.id}">${S.ui.confirm === "del-" + m.id ? "Confirmer la suppression" : "Supprimer"}</button>`}</div>
     </article>`;
-  }).join("");
+  };
+  const groups = {}; for (const m of ms) (groups[seasonOf(m)] ||= []).push(m);
+  const cards = Object.keys(groups).sort().reverse().map(k => `<h3 class="sgroup">Saison ${k.replace("-", "–")} · ${groups[k].length} match${groups[k].length > 1 ? "s" : ""}</h3><div class="mlist">${groups[k].map(card).join("")}</div>`).join("");
   return `<div class="row" style="align-items:flex-end"><div><div class="eyebrow">Handball Club de Lille</div><h1>Matchs</h1></div>
     ${PUB ? "" : `<div class="row sp"><a class="btn primary" href="#nouveau">+ Nouveau match</a></div>`}</div>
-    <div class="section">${ms.length ? `<div class="mlist">${cards}</div>` :
+    ${all.length ? filterBar() : ""}
+    <div class="section">${ms.length ? cards : all.length ? `<div class="empty"><b>Aucun match pour cette sélection</b><span>Change la saison ou l'équipe ci-dessus.</span></div>` :
       (PUB ? `<div class="empty"><b>Aucun match pour l'instant</b><span>Les stats apparaîtront ici dès le premier match saisi.</span></div>` : `<div class="empty"><b>Aucun match pour l'instant</b><span>Crée le premier match, coche les joueurs présents, puis saisis les tirs pendant la rencontre.</span><a class="btn primary" href="#nouveau">Créer un match</a></div>`)}</div>
     ${PUB ? "" : `<div class="section"><h3>Comment ça marche</h3>
       <div class="kpis">
@@ -609,10 +633,10 @@ function draftFor(){
   if (S.ui.draft) return S.ui.draft;
   if (S.route.view === "edit"){
     const m = S.matches[S.route.id]; if (!m) return null;
-    S.ui.draft = {team:m.team || "", opponent:m.opponent || "", date:m.date || "", place:m.place || "", halfLen:m.halfLen || 30, femaleDouble:m.femaleDouble !== false, lineup:[...(m.lineup || [])], gks:[...matchGks(m)]};
+    S.ui.draft = {team:m.team || "", opponent:m.opponent || "", date:m.date || "", place:m.place || "", halfLen:m.halfLen || 30, femaleDouble:m.femaleDouble !== false, lineup:[...(m.lineup || [])], gks:[...matchGks(m)], season:seasonOf(m)};
   } else {
     const today = new Date(); const iso = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-    S.ui.draft = {team:"lillicoptere", opponent:"", date:iso, place:"Domicile", halfLen:30, femaleDouble:true, lineup:[], gks:[]};
+    S.ui.draft = {team:"lillicoptere", opponent:"", date:iso, place:"Domicile", halfLen:30, femaleDouble:true, lineup:[], gks:[], season:seasonFromDate(iso)};
   }
   return S.ui.draft;
 }
@@ -626,6 +650,7 @@ function viewForm(){
       <label class="f">Notre équipe<select id="f-team" data-k="team">${TEAMS.map(t => `<option value="${t.id}" ${d.team === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}<option value="" ${!d.team ? "selected" : ""}>À préciser</option></select></label>
       <label class="f">Adversaire<input id="f-opp" data-k="opponent" value="${esc(d.opponent)}" placeholder="ex. Hazebrouck" required></label>
       <label class="f">Date<input id="f-date" type="date" data-k="date" value="${esc(d.date)}"></label>
+      <label class="f">Saison<select id="f-season" data-k="season">${[...new Set([d.season, ...seasonsList(), (() => { const [a, b] = curSeason().split("-").map(Number); return `${a + 1}-${b + 1}`; })()])].filter(Boolean).sort().reverse().map(x => `<option value="${x}" ${d.season === x ? "selected" : ""}>${x.replace("-", "–")}</option>`).join("")}</select></label>
       <label class="f">Lieu<select id="f-place" data-k="place">${["Domicile","Extérieur","Terrain neutre"].map(x => `<option ${d.place === x ? "selected" : ""}>${x}</option>`).join("")}</select></label>
       <label class="f">Durée d'une mi-temps (min)<input id="f-half" type="number" min="5" max="45" data-k="halfLen" value="${d.halfLen}"></label>
     </div>
@@ -866,6 +891,7 @@ function playerRows(pid){
   const byM = {}; for (const e of (S.allEvents || [])) (byM[e.matchId] ||= []).push(e);
   const rows = [];
   for (const m of matchesArr().slice().reverse()){
+    if (!inFilter(m, "all")) continue;
     const evs = (byM[m.id] || []).sort(evSort);
     if (!evs.length) continue;
     const present = (m.lineup || []).includes(pid) || evs.some(e => e.pid === pid);
@@ -886,7 +912,8 @@ function viewPlayer(){
     for (const k of ["tirs","buts","arret","cote","rate","pts","st","sb","deux","jaune","rouge"]) a[k] += P[k] || 0;
     a.cad += G.cadres || 0; a.sav += G.arrets || 0; a.enc += G.buts || 0; a.gcote += G.cote || 0; return a; },
     {tirs:0,buts:0,arret:0,cote:0,rate:0,pts:0,st:0,sb:0,deux:0,jaune:0,rouge:0,cad:0,sav:0,enc:0,gcote:0});
-  const gk7 = (S.allEvents || []).filter(e => e.kind === "gb" && e.pid === pid && e.seven);
+  const rowIds = new Set(rows.map(r => r.m.id));
+  const gk7 = (S.allEvents || []).filter(e => e.kind === "gb" && e.pid === pid && e.seven && rowIds.has(e.matchId));
   const gk7s = gk7.filter(e => e.res === "arret").length, gk7c = gk7.filter(e => e.res !== "cote").length;
   // team ranking (goals)
   const tally = {}; for (const e of (S.allEvents || [])) if (e.kind === "tir" && e.res === "but") tally[e.pid] = (tally[e.pid] || 0) + 1;
@@ -942,11 +969,11 @@ function viewPlayer(){
     </div>
     <div><button class="btn primary" type="submit">Enregistrer la fiche</button></div>
   </form>` : ""}
-  ${!rows.length ? `<div class="empty" style="margin-top:16px"><b>Pas encore de match saisi pour ${esc(p.name)}</b><span>Ses statistiques apparaîtront après son premier match.</span></div>` : `
+  ${!rows.length ? `<div class="section">${filterBar(false)}<div class="empty" style="margin-top:12px"><b>Pas de match saisi pour ${esc(p.name)} ${selSeason() === "all" ? "" : "en " + selSeason().replace("-", "–")}</b><span>Choisis une autre saison ci-dessus ou attends son prochain match.</span></div></div>` : `
   <div class="section"><h2>Dernier match · ${esc(teamName(last.m.team))} – ${esc(last.m.opponent || "")}</h2>
     <div class="muted" style="margin-top:-6px;font-size:13px">${esc(fmtDate(last.m.date))} · score ${last.st.T.us} – ${last.st.T.them} · <a href="#stats-${last.m.id}">stats du match</a></div>
     <div class="kpis">${lastBlock}</div></div>
-  <div class="section"><h2>Saison</h2>
+  <div class="section"><div class="row" style="align-items:center"><h2>${selSeason() === "all" ? "Toutes les saisons" : "Saison " + selSeason().replace("-", "–")}</h2><div class="sp">${filterBar(false)}</div></div>
     <div class="kpis">${isGK ? `
       <div class="kpi"><div class="l">Matchs</div><div class="v num">${mj}</div></div>
       <div class="kpi"><div class="l">% d'arrêts</div><div class="v num">${fmtPct(pct(sum.sav, sum.cad))}</div><div class="d">${sum.sav} arrêts sur ${sum.cad} tirs cadrés</div></div>
@@ -1071,7 +1098,7 @@ function viewSeason(){
   CHARTS.length = 0;
   if (!S.allEvents) return `<div class="eyebrow">Cumul</div><h1>Saison</h1><div class="empty" style="margin-top:16px">Calcul des statistiques de la saison…</div>`;
   const team = S.ui.seasonTeam;
-  const ms = matchesArr().filter(m => team === "all" || m.team === team).reverse();
+  const ms = matchesArr().filter(m => inFilter(m)).reverse();
   const byM = {}; for (const e of S.allEvents) (byM[e.matchId] ||= []).push(e);
   const agg = {}, gk = {}; const per = [];
   for (const m of ms){
@@ -1103,11 +1130,10 @@ function viewSeason(){
     .filter(r => !(r.p.gk && !r.a.tirs))
     .sort((x, y) => { const vx = k === "name" ? x.p.name : k === "pc" ? x.pc : k === "bpm" ? x.bpm : x.a[k]; const vy = k === "name" ? y.p.name : k === "pc" ? y.pc : k === "bpm" ? y.bpm : y.a[k]; return (typeof vx === "string" ? vx.localeCompare(vy, "fr") : vx - vy) * d; });
   const th = (key, label) => `<th class="sortable" data-act="sort" data-k="${key}" aria-sort="${k === key ? (d > 0 ? "ascending" : "descending") : "none"}">${label}${k === key ? (d > 0 ? " ↑" : " ↓") : ""}</th>`;
-  return `<div class="row" style="align-items:flex-end"><div><div class="eyebrow">Cumul</div><h1>Saison</h1></div>
-    <label class="f sp" style="flex-direction:row;align-items:center;gap:8px">Équipe <select id="season-team" style="border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px">
-      <option value="all" ${team === "all" ? "selected" : ""}>Tout le club</option>${TEAMS.map(t => `<option value="${t.id}" ${team === t.id ? "selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>
-    <button class="btn small" data-act="season-refresh">Actualiser</button></div>
-  ${!played.length ? `<div class="empty" style="margin-top:16px"><b>Pas encore de match saisi${team !== "all" ? " pour cette équipe" : ""}</b><span>Le cumul de la saison se remplit à chaque match saisi.</span></div>` : `
+  return `<div class="row" style="align-items:flex-end"><div><div class="eyebrow">Cumul${team !== "all" ? " · " + esc(teamName(team)) : ""}</div><h1>${selSeason() === "all" ? "Toutes les saisons" : "Saison " + selSeason().replace("-", "–")}</h1></div>
+    <button class="btn small sp" data-act="season-refresh">Actualiser</button></div>
+    ${filterBar()}
+  ${!played.length ? `<div class="empty" style="margin-top:16px"><b>Pas encore de match saisi pour cette sélection</b><span>Le cumul de la saison se remplit à chaque match saisi.</span></div>` : `
   <div class="section"><div class="kpis">
     <div class="kpi"><div class="l">Bilan</div><div class="v num">${W}V · ${D}N · ${L}D</div><div class="d">${played.length} matchs saisis</div></div>
     <div class="kpi"><div class="l">Points par match</div><div class="v num">${(tot.us / played.length).toFixed(1)}</div><div class="d">${(tot.them / played.length).toFixed(1)} encaissés en moyenne</div></div>
@@ -1326,11 +1352,13 @@ document.addEventListener("change", ev => {
   if (t.id === "seven"){ S.ui.seven = t.checked; return; }
   if (t.id === "gk7"){ S.ui.gk7 = t.checked; render(); return; }
   if (t.id === "season-team"){ S.ui.seasonTeam = t.value; render(); return; }
+  if (t.id === "season-sel"){ S.ui.season = t.value; render(); return; }
   if (t.dataset.lineup && S.ui.draft){ const d = S.ui.draft, id = t.dataset.lineup; d.gks = d.gks || [];
     if (t.checked){ if (!d.lineup.includes(id)) d.lineup.push(id); if (pl(id).gk && !d.gks.includes(id)) d.gks.push(id); }
     else { d.lineup = d.lineup.filter(x => x !== id); d.gks = d.gks.filter(x => x !== id); }
     render(); return; }
-  if (t.dataset.k && S.ui.draft){ S.ui.draft[t.dataset.k] = t.type === "checkbox" ? t.checked : t.type === "number" ? +t.value : t.value; }
+  if (t.dataset.k && S.ui.draft){ S.ui.draft[t.dataset.k] = t.type === "checkbox" ? t.checked : t.type === "number" ? +t.value : t.value;
+    if (t.id === "f-date" && seasonFromDate(t.value)){ S.ui.draft.season = seasonFromDate(t.value); const fs = document.getElementById("f-season"); if (fs){ if (![...fs.options].some(o => o.value === S.ui.draft.season)) fs.add(new Option(S.ui.draft.season.replace("-", "–"), S.ui.draft.season)); fs.value = S.ui.draft.season; } } }
 });
 document.addEventListener("input", ev => { const t = ev.target; if (t.dataset.k && S.ui.draft && t.type !== "checkbox") S.ui.draft[t.dataset.k] = t.type === "number" ? +t.value : t.value; });
 document.addEventListener("submit", async ev => {
@@ -1339,7 +1367,7 @@ document.addEventListener("submit", async ev => {
     const d = S.ui.draft; if (!d.opponent.trim()){ toast("Indique le nom de l'adversaire."); return; }
     const edit = S.route.view === "edit"; const id = edit ? S.route.id : uid("m");
     const base = edit ? strip(S.matches[id]) : {status:"live", createdAt:Date.now(), clock:{half:1, base:0, running:false, startedAt:null}};
-    const data = {...base, team:d.team, opponent:d.opponent.trim(), date:d.date, place:d.place, halfLen:Math.max(5, Math.min(45, +d.halfLen || 30)), femaleDouble:!!d.femaleDouble, lineup:d.lineup, gks:(d.gks || []).filter(id => d.lineup.includes(id))};
+    const data = {...base, team:d.team, opponent:d.opponent.trim(), date:d.date, place:d.place, halfLen:Math.max(5, Math.min(45, +d.halfLen || 30)), femaleDouble:!!d.femaleDouble, lineup:d.lineup, gks:(d.gks || []).filter(id => d.lineup.includes(id)), season:d.season || seasonFromDate(d.date) || curSeason()};
     try { await Store.put("matches", id, data); S.ui.draft = null; location.hash = "#live-" + id; } catch(e){}
   } else if (ev.target.id === "loginform"){
     const FB = Store.fb; const email = $("#lg-email").value.trim(), pwd = $("#lg-pwd").value;
