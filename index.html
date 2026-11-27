@@ -541,6 +541,8 @@ function filterBar(withTeam = true){
   </div>`;
 }
 const POSTES = ["Gardien", "Ailier gauche", "Ailier droit", "Arrière gauche", "Arrière droit", "Pivot", "Demi-centre"];
+const inTeam = (p, team) => !team || teamIdByName(p.team) === team;
+const lineupPool = d => playersArr().filter(p => (p.active !== false || d.lineup.includes(p.id)) && (S.ui.allPlayers || inTeam(p, d.team) || d.lineup.includes(p.id)));
 const posteSel = (attrs, cur) => `<select ${attrs}><option value="">—</option>${POSTES.map(x => `<option ${cur === x ? "selected" : ""}>${x}</option>`).join("")}</select>`;
 const matchesArr = () => Object.values(S.matches).sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0));
 const clockOf = m => m.clock || {half:1, base:0, running:false, startedAt:null};
@@ -774,7 +776,8 @@ function draftFor(){
 function viewForm(){
   const d = draftFor(); const edit = S.route.view === "edit";
   if (!d) return `<div class="empty"><b>Match introuvable</b><a class="btn" href="#accueil">Retour aux matchs</a></div>`;
-  const ps = playersArr().filter(p => p.active !== false || d.lineup.includes(p.id));
+  const ps = lineupPool(d);
+  const others = playersArr().filter(p => p.active !== false && !inTeam(p, d.team)).length;
   return `<div class="eyebrow">${edit ? "Modifier" : "Nouveau match"}</div><h1>${edit ? "Réglages du match" : "Avant le coup d'envoi"}</h1>
   <form class="form" id="mform" style="margin-top:16px">
     <div class="fgrid">
@@ -792,8 +795,9 @@ function viewForm(){
       <p class="muted" style="font-size:13px;margin:0">Coche les présents. Les gardiens (marqués G, d'après l'effectif) auront leurs boutons à part pendant la saisie.</p>
       ${ps.length ? `<div class="lineup">${ps.map(p => { const inL = d.lineup.includes(p.id);
         return `<div class="lu ${inL ? "on" : ""}"><label><input type="checkbox" data-lineup="${p.id}" ${inL ? "checked" : ""}>${esc(p.name)} ${p.sex === "F" ? '<span class="chip f">F</span>' : ""}</label>${p.gk ? `<span class="gkt" aria-pressed="${inL}" title="Gardien (défini dans l'effectif)">G</span>` : ""}</div>`; }).join("")}</div>` :
-      `<div class="empty"><span>L'effectif est vide.</span><a class="btn" href="#effectif">Ajouter des joueurs</a></div>`}
-      <a href="#effectif" class="muted" style="font-size:13px">Un joueur manque ? Ajoute-le dans l'effectif.</a>
+      `<div class="empty"><span>${playersArr().length ? `Aucun joueur rattaché à ${esc(teamName(d.team, d.season))}. Indique l'équipe de chacun dans l'Effectif, ou coche la case ci-dessous pour voir tout le monde.` : "L'effectif est vide."}</span><a class="btn" href="#effectif">Aller à l'effectif</a></div>`}
+      ${d.team && others ? `<label class="toggle" style="margin:0"><input type="checkbox" id="all-players" ${S.ui.allPlayers ? "checked" : ""}> Afficher aussi les ${others} joueurs des autres équipes ou sans équipe (renforts)</label>` : ""}
+      <a href="#effectif" class="muted" style="font-size:13px">Un joueur manque ? Ajoute-le dans l'effectif, avec son équipe.</a>
     </div>
     <div class="row"><button class="btn primary" type="submit">${edit ? "Enregistrer" : d.date > todayIso() ? "Programmer le match" : "Créer et commencer la saisie"}</button><a class="btn" href="${edit ? "#live-" + S.route.id : "#accueil"}">Annuler</a>
     ${edit ? `<button type="button" class="btn danger sp" data-act="del-match">${S.ui.confirm === "del-match" ? "Confirmer : supprimer le match et ses stats" : "Supprimer le match"}</button>` : ""}</div>
@@ -817,11 +821,13 @@ function viewRosterPublic(){
 function viewRoster(){
   if (PUB) return viewRosterPublic();
   const all = playersArr(), nArch = all.filter(p => p.active === false).length;
-  const ps = S.ui.showArch ? all : all.filter(p => p.active !== false);
+  const rt = S.ui.rosterTeam || "all";
+  const ps = (S.ui.showArch ? all : all.filter(p => p.active !== false)).filter(p => rt === "all" || (rt === "none" ? !teamIdByName(p.team) : teamIdByName(p.team) === rt));
   const row = p => `<tr style="${p.active === false ? "opacity:.5" : ""}"><td class="name"><a class="plink" href="#joueur-${p.id}">${esc(p.name)}</a></td>
     <td><button class="btn small" data-act="toggle-sex" data-id="${p.id}">${p.sex === "F" ? "Fille" : "Garçon"}</button></td>
     <td><button class="btn small" data-act="toggle-gk" data-id="${p.id}">${p.gk ? "Gardien·ne" : "Joueur·se de champ"}</button></td>
     <td>${posteSel(`data-poste="${p.id}" class="possel" aria-label="Poste de ${esc(p.name)}"`, p.poste || "")}</td>
+    <td><select class="possel" data-teamfor="${p.id}" aria-label="Équipe de ${esc(p.name)}"><option value="">Équipe à définir</option>${TEAMS.map(t => `<option value="${t.id}" ${teamIdByName(p.team) === t.id ? "selected" : ""}>${esc(teamName(t.id, curSeason()))}</option>`).join("")}</select></td>
     ${isAdmin() ? `<td>${accountSel(p.id)}</td>` : ""}
     <td><button class="btn small" data-act="toggle-active" data-id="${p.id}">${p.active === false ? "Réactiver" : "Archiver"}</button></td></tr>`;
   return `<div class="eyebrow">Club</div><h1>Effectif</h1>
@@ -831,12 +837,14 @@ function viewRoster(){
       <label class="f">Catégorie<select id="p-sex"><option value="H">Garçon</option><option value="F">Fille (but ×2)</option></select></label>
       <label class="f">Rôle<select id="p-gk"><option value="0">Joueur·se de champ</option><option value="1">Gardien·ne</option></select></label>
       <label class="f">Poste${posteSel('id="p-poste"', "")}</label>
+      <label class="f">Équipe<select id="p-team"><option value="">Équipe à définir</option>${TEAMS.map(t => `<option value="${t.id}">${esc(teamName(t.id, curSeason()))}</option>`).join("")}</select></label>
     </div>
     <div><button class="btn primary" type="submit">Ajouter à l'effectif</button></div>
   </form>
   <div class="section"><div class="row" style="align-items:center"><h3 style="margin:0">${all.length - nArch} joueurs actifs</h3>
-    <label class="toggle sp" style="margin:0"><input type="checkbox" id="show-arch" ${S.ui.showArch ? "checked" : ""} ${nArch ? "" : "disabled"}> Afficher les archivés (${nArch})</label></div>
-  ${ps.length ? `<div class="tablewrap"><table><thead><tr><th>Nom</th><th>Catégorie</th><th>Rôle</th><th>Poste</th>${isAdmin() ? "<th>Compte</th>" : ""}<th>Statut</th></tr></thead><tbody>${ps.map(row).join("")}</tbody></table></div>` : `<div class="empty">Ajoute les joueurs du club ci-dessus. Ils seront proposés à chaque nouveau match.</div>`}
+    <select id="roster-team" class="possel sp"><option value="all">Toutes les équipes</option>${TEAMS.map(t => `<option value="${t.id}" ${rt === t.id ? "selected" : ""}>${esc(teamName(t.id, curSeason()))}</option>`).join("")}<option value="none" ${rt === "none" ? "selected" : ""}>Équipe à définir</option></select>
+    <label class="toggle" style="margin:0"><input type="checkbox" id="show-arch" ${S.ui.showArch ? "checked" : ""} ${nArch ? "" : "disabled"}> Afficher les archivés (${nArch})</label></div>
+  ${ps.length ? `<div class="tablewrap"><table><thead><tr><th>Nom</th><th>Catégorie</th><th>Rôle</th><th>Poste</th><th>Équipe</th>${isAdmin() ? "<th>Compte</th>" : ""}<th>Statut</th></tr></thead><tbody>${ps.map(row).join("")}</tbody></table></div>` : `<div class="empty">Ajoute les joueurs du club ci-dessus. Ils seront proposés à chaque nouveau match.</div>`}
   <p class="muted" style="font-size:13px">Archiver retire un joueur des listes de présence sans effacer ses stats passées.</p></div>`;
 }
 
@@ -1742,7 +1750,7 @@ document.addEventListener("click", async ev => {
     case "finish": { const c = {...clockOf(m)}; if (c.running){ c.base = elapsed(m); c.running = false; c.startedAt = null; }
       await patchMatch(m, {status:"done", clock:c, score:scoreOf(m, S.events)}); location.hash = "#stats-" + m.id; break; }
     case "reopen": await patchMatch(m, {status:"live"}); break;
-    case "lineup-all": S.ui.draft.lineup = playersArr().filter(p => p.active !== false).map(p => p.id); S.ui.draft.gks = S.ui.draft.lineup.filter(id => pl(id).gk); render(); break;
+    case "lineup-all": S.ui.draft.lineup = lineupPool(S.ui.draft).filter(p => p.active !== false).map(p => p.id); S.ui.draft.gks = S.ui.draft.lineup.filter(id => pl(id).gk); render(); break;
     case "lineup-none": S.ui.draft.lineup = []; S.ui.draft.gks = []; render(); break;
     case "gk-toggle": { const d = S.ui.draft; d.gks = d.gks || []; const id = t.dataset.id; d.gks = d.gks.includes(id) ? d.gks.filter(x => x !== id) : [...d.gks, id]; render(); break; }
     case "del-match": {
@@ -1805,6 +1813,8 @@ document.addEventListener("change", async ev => {
   if (t.id === "seven"){ S.ui.seven = t.checked; return; }
   if (t.id === "gk7"){ S.ui.gk7 = t.checked; render(); return; }
   if (t.id === "season-team"){ S.ui.seasonTeam = t.value; render(); return; }
+  if (t.dataset.teamfor){ const id = t.dataset.teamfor, pp = {...strip(S.players[id]), team:t.value};
+    try { await Store.put("players", id, pp); toast(`${esc(pp.name)} : ${t.value ? esc(teamName(t.value, curSeason())) : "équipe à définir"}`); } catch(e){} return; }
   if (t.dataset.poste){ const id = t.dataset.poste, pp = {...strip(S.players[id]), poste:t.value}; if (t.value === "Gardien") pp.gk = true;
     try { await Store.put("players", id, pp); toast(`${esc(pp.name)} : ${t.value || "poste retiré"}`); } catch(e){} return; }
   if (t.id === "p-poste" && t.value === "Gardien"){ $("#p-gk").value = "1"; return; }
@@ -1825,6 +1835,9 @@ document.addEventListener("change", async ev => {
   if (t.dataset.linkfor && AUTH.user && t.dataset.linkfor === (AUTH.user.email || "").toLowerCase()){ AUTH.pid = t.value || null; }
   if (t.dataset.linkfor){ const em = t.dataset.linkfor, e = AUTH.editors.find(x => x.id === em);
     try { await setLink(em, t.value, e && e.name); toast(t.value ? "Compte relié à la fiche de " + esc(pl(t.value).name) : "Compte délié"); } catch(e2){ handleWriteError(e2); } return; }
+  if (t.id === "roster-team"){ S.ui.rosterTeam = t.value; render(); return; }
+  if (t.id === "all-players"){ S.ui.allPlayers = t.checked; render(); return; }
+  if (t.id === "f-team" && S.ui.draft){ S.ui.draft.team = t.value; render(); return; }
   if (t.id === "show-arch"){ S.ui.showArch = t.checked; render(); return; }
   if (t.id === "season-sel"){ S.ui.season = t.value; render(); return; }
   if (t.id === "tn-season"){ S.ui.tnSeason = t.value; render(); return; }
@@ -1878,7 +1891,7 @@ document.addEventListener("submit", async ev => {
     try { await Store.put("players", id, p, {self}); S.ui.editP = null; toast("Fiche enregistrée"); render(); } catch(e){}
   } else if (ev.target.id === "pform"){
     const name = $("#p-name").value.trim(); if (!name) return;
-    try { await Store.put("players", uid("p"), {name, sex:$("#p-sex").value, gk:$("#p-gk").value === "1" || $("#p-poste").value === "Gardien", poste:$("#p-poste").value, active:true}); toast(esc(name) + " ajouté·e à l'effectif"); ev.target.reset(); $("#p-name").focus(); } catch(e){}
+    try { await Store.put("players", uid("p"), {name, sex:$("#p-sex").value, gk:$("#p-gk").value === "1" || $("#p-poste").value === "Gardien", poste:$("#p-poste").value, team:$("#p-team").value, active:true}); toast(esc(name) + " ajouté·e à l'effectif"); ev.target.reset(); $("#p-name").focus(); } catch(e){}
   }
 });
 async function deleteMatch(id){
