@@ -248,13 +248,17 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
 .photo span{font-family:var(--f-display);font-weight:900;font-size:48px;line-height:1}
 .photo small{font-size:11px;color:var(--board-soft);text-transform:uppercase;letter-spacing:.08em}
 .photo img{width:100%;height:100%;object-fit:cover}
+.possel{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px}
+.photocol{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.photobtns{display:flex;flex-direction:column;gap:6px;max-width:160px}
+.photobtns .btn{justify-content:center;text-align:center;cursor:pointer}
 .pinfo{min-width:0}
 .pnum{font-family:var(--f-display);font-weight:900;font-size:22px;color:var(--ink)}
 .pmeta{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px 16px;margin-top:10px}
 .pmeta span{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 .pmeta b{font-size:16px}
 .ph{color:var(--muted);font-weight:500;font-style:italic;font-size:14px}
-@media (max-width:520px){.pcardx{grid-template-columns:1fr}.photo{width:100%;height:180px}}
+@media (max-width:520px){.pcardx{grid-template-columns:1fr}.photo{width:100%;height:260px}.photobtns{max-width:none;flex-direction:row;flex-wrap:wrap}.photobtns .btn{flex:1}}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;z-index:60;font-weight:600;box-shadow:0 8px 24px rgb(0 0 0/.25);max-width:calc(100% - 32px)}
 .toast button{background:var(--brand);color:var(--on-brand);border:0;border-radius:8px;padding:6px 10px;font-weight:700}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
@@ -437,6 +441,8 @@ function filterBar(withTeam = true){
     ${withTeam ? `<label class="f" style="flex-direction:row;align-items:center;gap:8px">Équipe <select id="season-team" ${st}><option value="all" ${team === "all" ? "selected" : ""}>Tout le club</option>${TEAMS.map(t => `<option value="${t.id}" ${team === t.id ? "selected" : ""}>${esc(teamOpt(t.id, ss))}</option>`).join("")}</select></label>` : ""}
   </div>`;
 }
+const POSTES = ["Gardien", "Ailier gauche", "Ailier droit", "Arrière gauche", "Arrière droit", "Pivot", "Demi-centre"];
+const posteSel = (attrs, cur) => `<select ${attrs}><option value="">—</option>${POSTES.map(x => `<option ${cur === x ? "selected" : ""}>${x}</option>`).join("")}</select>`;
 const matchesArr = () => Object.values(S.matches).sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0));
 const clockOf = m => m.clock || {half:1, base:0, running:false, startedAt:null};
 const elapsed = m => { const c = clockOf(m); return Math.max(0, (c.base || 0) + (c.running && c.startedAt ? (Date.now() - c.startedAt) / 1000 : 0)); };
@@ -687,18 +693,20 @@ function viewRoster(){
   const row = p => `<tr style="${p.active === false ? "opacity:.5" : ""}"><td class="name"><a class="plink" href="#joueur-${p.id}">${esc(p.name)}</a></td>
     <td><button class="btn small" data-act="toggle-sex" data-id="${p.id}">${p.sex === "F" ? "Fille" : "Garçon"}</button></td>
     <td><button class="btn small" data-act="toggle-gk" data-id="${p.id}">${p.gk ? "Gardien·ne" : "Joueur·se de champ"}</button></td>
+    <td>${posteSel(`data-poste="${p.id}" class="possel" aria-label="Poste de ${esc(p.name)}"`, p.poste || "")}</td>
     <td><button class="btn small" data-act="toggle-active" data-id="${p.id}">${p.active === false ? "Réactiver" : "Archiver"}</button></td></tr>`;
   return `<div class="eyebrow">Club</div><h1>Effectif</h1>
   <form class="form" id="pform" style="margin-top:16px">
     <div class="fgrid">
       <label class="f">Prénom ou surnom<input id="p-name" required placeholder="ex. Saucisse"></label>
       <label class="f">Catégorie<select id="p-sex"><option value="H">Garçon</option><option value="F">Fille (but ×2)</option></select></label>
-      <label class="f">Poste<select id="p-gk"><option value="0">Joueur·se de champ</option><option value="1">Gardien·ne</option></select></label>
+      <label class="f">Rôle<select id="p-gk"><option value="0">Joueur·se de champ</option><option value="1">Gardien·ne</option></select></label>
+      <label class="f">Poste${posteSel('id="p-poste"', "")}</label>
     </div>
     <div><button class="btn primary" type="submit">Ajouter à l'effectif</button></div>
   </form>
   <div class="section"><h3>${ps.length} joueurs</h3>
-  ${ps.length ? `<div class="tablewrap"><table><thead><tr><th>Nom</th><th>Catégorie</th><th>Poste</th><th>Statut</th></tr></thead><tbody>${ps.map(row).join("")}</tbody></table></div>` : `<div class="empty">Ajoute les joueurs du club ci-dessus. Ils seront proposés à chaque nouveau match.</div>`}
+  ${ps.length ? `<div class="tablewrap"><table><thead><tr><th>Nom</th><th>Catégorie</th><th>Rôle</th><th>Poste</th><th>Statut</th></tr></thead><tbody>${ps.map(row).join("")}</tbody></table></div>` : `<div class="empty">Ajoute les joueurs du club ci-dessus. Ils seront proposés à chaque nouveau match.</div>`}
   <p class="muted" style="font-size:13px">Archiver retire un joueur des listes de présence sans effacer ses stats passées.</p></div>`;
 }
 
@@ -897,7 +905,7 @@ function chartBox(id, title, sub){
 }
 
 /* ---- player card ---- */
-const POSTES = ["Gardien", "Ailier gauche", "Ailier droit", "Arrière gauche", "Arrière droit", "Demi-centre", "Pivot", "Polyvalent"];
+
 function ageOf(b){ if (!b) return null; const d = new Date(b), n = new Date(); let a = n.getFullYear() - d.getFullYear(); if (n < new Date(n.getFullYear(), d.getMonth(), d.getDate())) a--; return a >= 0 && a < 100 ? a : null; }
 function initials(n){ return String(n || "?").split(/\s+/).map(x => x[0] || "").join("").slice(0, 2).toUpperCase(); }
 function playerRows(pid){
@@ -957,7 +965,12 @@ function viewPlayer(){
       <div class="kpi"><div class="l">Par mi-temps</div><div class="v num" style="font-size:26px">${last.P ? `${last.P.h[0].buts}/${last.P.h[0].tirs} · ${last.P.h[1].buts}/${last.P.h[1].tirs}` : "–"}</div><div class="d">buts / tirs, 1re puis 2e MT</div></div>
       <div class="kpi"><div class="l">Discipline</div><div class="v num">${last.P ? last.P.deux : 0}<span style="font-size:18px"> × 2'</span></div><div class="d">${last.P ? last.P.jaune : 0} jaune · ${last.P ? last.P.rouge : 0} rouge</div></div>`) : "";
   return `<section class="pcardx">
-    <div class="photo" aria-label="Photo">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<span>${esc(initials(p.name))}</span><small>Photo à venir</small>`}</div>
+    <div class="photocol"><div class="photo" aria-label="Photo">${p.photo ? `<img src="${esc(p.photo)}" alt="Photo de ${esc(p.name)}">` : `<span>${esc(initials(p.name))}</span><small>Photo à venir</small>`}</div>
+      ${PUB ? "" : `<div class="photobtns">
+        <label class="btn small primary">📷 Prendre une photo<input type="file" accept="image/*" capture="environment" data-photo="${p.id}" hidden></label>
+        <label class="btn small">Choisir une image<input type="file" accept="image/*" data-photo="${p.id}" hidden></label>
+        ${p.photo ? `<button class="btn small ${S.ui.confirm === "ph-" + p.id ? "danger" : ""}" data-act="del-photo" data-id="${p.id}">${S.ui.confirm === "ph-" + p.id ? "Confirmer" : "Retirer la photo"}</button>` : ""}
+      </div>`}</div>
     <div class="pinfo">
       <div class="row" style="gap:8px">${p.num ? `<span class="pnum num">#${esc(p.num)}</span>` : ""}<span class="chip team">${esc(teamIdByName(p.team) ? teamName(teamIdByName(p.team), selSeason()) : p.team || "Les deux équipes")}</span>${p.sex === "F" ? '<span class="chip f">Fille · but ×2</span>' : '<span class="chip">Garçon</span>'}</div>
       <h1 style="margin-top:6px">${esc(p.name)}</h1>
@@ -1088,6 +1101,23 @@ async function saveTeamNames(){
   for (const t of TEAMS){ const v = (document.getElementById("tn-" + t.id).value || "").trim(); if (v) names[t.id] = v; }
   const all = {...(S.teamCfg || {}), [sn]:names};
   try { await Store.put("config", "teams", {seasons:all}); toast("Noms enregistrés pour " + sn.replace("-", "–")); } catch(e){}
+}
+/* Player photo: shrunk in the browser (portrait 360x450 JPEG, ~30 KB) and stored in the player's sheet. */
+async function savePhoto(pid, file){
+  try {
+    toast("Préparation de la photo…");
+    const bmp = await createImageBitmap(file, {imageOrientation:"from-image"}).catch(() => null);
+    const src = bmp || await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
+    const W = 360, H = 450, sw = src.width, sh = src.height, r = Math.max(W / sw, H / sh);
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d"); g.fillStyle = "#16150F"; g.fillRect(0, 0, W, H);
+    // crop to portrait, keep the top of the frame (faces)
+    const dw = sw * r, dh = sh * r; g.drawImage(src, (W - dw) / 2, Math.min(0, (H - dh) * 0.25), dw, dh);
+    let q = 0.82, url = c.toDataURL("image/jpeg", q);
+    while (url.length > 120000 && q > 0.4){ q -= 0.1; url = c.toDataURL("image/jpeg", q); }
+    const pp = {...strip(S.players[pid]), photo:url};
+    await Store.put("players", pid, pp); toast("Photo enregistrée");
+  } catch(e){ if (!(e && e.message === "ro")) toast("Impossible de lire cette image. Essaie une autre photo."); }
 }
 async function inviteEditor(name, email){
   const FB = Store.fb; email = email.trim().toLowerCase();
@@ -1373,14 +1403,23 @@ document.addEventListener("click", async ev => {
     case "invite-again": try { await Store.fb.au.sendPasswordResetEmail(Store.fb.auth, t.dataset.id); toast("E-mail renvoyé à " + t.dataset.id); } catch(e){ toast(authMsg(e)); } break;
     case "import-seed": await importSeed(); break;
     case "nav-back": { const prev = NAV.stack.length ? NAV.stack.pop() : parentHash(); NAV.back = true; location.hash = prev; break; }
+    case "del-photo": {
+      const key = "ph-" + t.dataset.id;
+      if (S.ui.confirm !== key){ S.ui.confirm = key; render(); break; }
+      S.ui.confirm = null; const pp = strip(S.players[t.dataset.id]); delete pp.photo;
+      try { await Store.put("players", t.dataset.id, pp); toast("Photo retirée"); } catch(e){} break; }
     case "edit-player": S.ui.editP = S.ui.editP ? null : S.route.id; render(); break;
   }
 });
-document.addEventListener("change", ev => {
+document.addEventListener("change", async ev => {
   const t = ev.target;
   if (t.id === "seven"){ S.ui.seven = t.checked; return; }
   if (t.id === "gk7"){ S.ui.gk7 = t.checked; render(); return; }
   if (t.id === "season-team"){ S.ui.seasonTeam = t.value; render(); return; }
+  if (t.dataset.poste){ const id = t.dataset.poste, pp = {...strip(S.players[id]), poste:t.value}; if (t.value === "Gardien") pp.gk = true;
+    try { await Store.put("players", id, pp); toast(`${esc(pp.name)} : ${t.value || "poste retiré"}`); } catch(e){} return; }
+  if (t.id === "p-poste" && t.value === "Gardien"){ $("#p-gk").value = "1"; return; }
+  if (t.dataset.photo && t.files && t.files[0]){ savePhoto(t.dataset.photo, t.files[0]); t.value = ""; return; }
   if (t.id === "season-sel"){ S.ui.season = t.value; render(); return; }
   if (t.id === "tn-season"){ S.ui.tnSeason = t.value; render(); return; }
   if (t.id === "f-season" && S.ui.draft){ S.ui.draft.season = t.value; render(); return; }
@@ -1424,7 +1463,7 @@ document.addEventListener("submit", async ev => {
     try { await Store.put("players", id, p); S.ui.editP = null; toast("Fiche enregistrée"); render(); } catch(e){}
   } else if (ev.target.id === "pform"){
     const name = $("#p-name").value.trim(); if (!name) return;
-    try { await Store.put("players", uid("p"), {name, sex:$("#p-sex").value, gk:$("#p-gk").value === "1", active:true}); toast(esc(name) + " ajouté·e à l'effectif"); ev.target.reset(); $("#p-name").focus(); } catch(e){}
+    try { await Store.put("players", uid("p"), {name, sex:$("#p-sex").value, gk:$("#p-gk").value === "1" || $("#p-poste").value === "Gardien", poste:$("#p-poste").value, active:true}); toast(esc(name) + " ajouté·e à l'effectif"); ev.target.reset(); $("#p-name").focus(); } catch(e){}
   }
 });
 async function deleteMatch(id){
