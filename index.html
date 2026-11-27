@@ -450,6 +450,9 @@ function handleWriteError(e){
 
 /* ---------------- accounts (Firebase Auth) ---------------- */
 const AUTH = {user:null, role:"viewer", super:false, pid:null, request:false, admins:[], editors:[], unsubEditors:null, links:[], requests:[], unsubs:[]};
+const SEXL = {H:"Garçon", F:"Fille", X:"Non précisé"};
+const sexLabel = x => SEXL[x] || "Non précisé";
+const sexOpts = cur => Object.entries(SEXL).map(([k, v]) => `<option value="${k}" ${cur === k ? "selected" : ""}>${k === "X" ? "Ne se prononce pas" : v}</option>`).join("");
 const PERSO = ["photo", "height", "weight", "birth", "num", "poste", "hand"];
 const HANDS = ["Droitier", "Gaucher", "Ambidextre"];
 const handSel = (attrs, cur) => `<select ${attrs}><option value="">—</option>${HANDS.map(x => `<option ${cur === x ? "selected" : ""}>${x}</option>`).join("")}</select>`;
@@ -842,7 +845,7 @@ function viewRoster(){
   const rt = S.ui.rosterTeam || "all";
   const ps = (S.ui.showArch ? all : all.filter(p => p.active !== false)).filter(p => rt === "all" || (rt === "none" ? !teamIdByName(p.team) : teamIdByName(p.team) === rt));
   const row = p => `<tr style="${p.active === false ? "opacity:.5" : ""}"><td class="name"><span class="nm-av">${avatar(p.id)}<a class="plink" href="#joueur-${p.id}">${esc(p.name)}</a></span></td>
-    <td><button class="btn small" data-act="toggle-sex" data-id="${p.id}">${p.sex === "F" ? "Fille" : "Garçon"}</button></td>
+    <td><button class="btn small" data-act="toggle-sex" data-id="${p.id}">${sexLabel(p.sex || "H")}</button></td>
     <td><button class="btn small" data-act="toggle-gk" data-id="${p.id}">${p.gk ? "Gardien·ne" : "Joueur·se de champ"}</button></td>
     <td>${posteSel(`data-poste="${p.id}" class="possel" aria-label="Poste de ${esc(p.name)}"`, p.poste || "")}</td>
     <td><select class="possel" data-teamfor="${p.id}" aria-label="Équipe de ${esc(p.name)}"><option value="">Équipe à définir</option>${TEAMS.map(t => `<option value="${t.id}" ${teamIdByName(p.team) === t.id ? "selected" : ""}>${esc(teamName(t.id, curSeason()))}</option>`).join("")}</select></td>
@@ -852,7 +855,7 @@ function viewRoster(){
   <form class="form" id="pform" style="margin-top:16px">
     <div class="fgrid">
       <label class="f">Prénom ou surnom<input id="p-name" required placeholder="ex. Saucisse"></label>
-      <label class="f">Catégorie<select id="p-sex"><option value="H">Garçon</option><option value="F">Fille (but ×2)</option></select></label>
+      <label class="f">Catégorie<select id="p-sex">${sexOpts("H")}</select></label>
       <label class="f">Rôle<select id="p-gk"><option value="0">Joueur·se de champ</option><option value="1">Gardien·ne</option></select></label>
       <label class="f">Poste${posteSel('id="p-poste"', "")}</label>
       <label class="f">Équipe<select id="p-team"><option value="">Équipe à définir</option>${TEAMS.map(t => `<option value="${t.id}">${esc(teamName(t.id, curSeason()))}</option>`).join("")}</select></label>
@@ -1128,7 +1131,7 @@ function viewPlayer(){
         ${p.photo ? `<button class="btn small ${S.ui.confirm === "ph-" + p.id ? "danger" : ""}" data-act="del-photo" data-id="${p.id}">${S.ui.confirm === "ph-" + p.id ? "Confirmer" : "Retirer la photo"}</button>` : ""}
       </div>`}</div>
     <div class="pinfo">
-      <div class="row" style="gap:8px">${p.num ? `<span class="pnum num">#${esc(p.num)}</span>` : ""}<span class="chip team">${esc(teamIdByName(p.team) ? teamName(teamIdByName(p.team), selSeason()) : p.team || "Équipe à définir")}</span>${p.sex === "F" ? '<span class="chip f">Fille · but ×2</span>' : '<span class="chip">Garçon</span>'}</div>
+      <div class="row" style="gap:8px">${p.num ? `<span class="pnum num">#${esc(p.num)}</span>` : ""}<span class="chip team">${esc(teamIdByName(p.team) ? teamName(teamIdByName(p.team), selSeason()) : p.team || "Équipe à définir")}</span>${p.sex === "F" ? '<span class="chip f">Fille</span>' : `<span class="chip">${sexLabel(p.sex || "H")}</span>`}</div>
       <h1 style="margin-top:6px">${esc(p.name)}</h1>
       <div class="pmeta">
         <div><span>Poste</span><b>${ph(p.poste || (p.gk ? "Gardien" : ""))}</b></div>
@@ -1269,7 +1272,7 @@ function reqFields(pre){
   const st = (k, v) => pre[k] === v ? "selected" : "";
   return `<div class="fgrid">
     <label class="f">Mon équipe<select id="rq-team"><option value="">Je ne sais pas encore</option>${TEAMS.map(t => `<option value="${t.id}" ${st("team", t.id)}>${esc(teamName(t.id, curSeason()))}</option>`).join("")}</select></label>
-    <label class="f">Catégorie<select id="rq-sex"><option value="H" ${st("sex", "H")}>Garçon</option><option value="F" ${st("sex", "F")}>Fille</option></select></label>
+    <label class="f">Catégorie<select id="rq-sex">${sexOpts(pre.sex || "H")}</select></label>
     <label class="f">Mon poste${posteSel('id="rq-poste"', pre.poste || "")}</label>
     <label class="f">Déjà dans l'effectif ?<select id="rq-claim"><option value="">Non : créer ma fiche</option>${playersArr().filter(p => p.active !== false).map(p => `<option value="${p.id}" ${st("claim", p.id)}>Oui, je suis « ${esc(p.name)} »</option>`).join("")}</select></label>
   </div>`;
@@ -1308,7 +1311,7 @@ function viewAccess(){
   const reqBlock = `<div class="section"><h3>Demandes de compte${reqs.length ? ` · <span style="color:#E5322D">${reqs.length}</span>` : ""}</h3>
     ${reqs.length ? `<div class="stack" style="gap:10px">${reqs.map(r => `<div class="form req" data-email="${esc(r.id)}">
       <div class="row"><b>${esc(r.name || "Sans nom")}</b><span class="muted">${esc(r.id)}</span><span class="sp muted" style="font-size:12px">${r.at ? new Date(r.at).toLocaleDateString("fr-FR") : ""}</span></div>
-      <div class="muted" style="font-size:13px">${r.team ? esc(teamName(r.team, curSeason())) : "Équipe à définir"} · ${r.sex === "F" ? "Fille" : "Garçon"}${r.poste ? " · " + esc(r.poste) : ""}${r.claim ? ` · dit être <b>${esc(pl(r.claim).name)}</b> dans l'effectif` : " · nouvelle fiche demandée"}</div>
+      <div class="muted" style="font-size:13px">${r.team ? esc(teamName(r.team, curSeason())) : "Équipe à définir"} · ${sexLabel(r.sex || "H")}${r.poste ? " · " + esc(r.poste) : ""}${r.claim ? ` · dit être <b>${esc(pl(r.claim).name)}</b> dans l'effectif` : " · nouvelle fiche demandée"}</div>
       <div class="fgrid"><label class="f">Sa fiche joueur<select data-reqpid><option value="__new" ${r.claim || guessPid(r.name) ? "" : "selected"}>➕ Créer sa fiche « ${esc(r.name || r.id)} »</option>${playerOpts(r.claim || guessPid(r.name), true).replace('<option value="">— aucune fiche —</option>', '<option value="">— aucune fiche —</option>')}</select></label>
         <label class="f">Rôle${roleSel("data-reqrole", "player")}</label></div>
       <div class="row"><button class="btn primary small" data-act="req-ok" data-id="${esc(r.id)}">Valider</button><button class="btn small ${S.ui.confirm === "rq-" + r.id ? "danger" : ""}" data-act="req-no" data-id="${esc(r.id)}">${S.ui.confirm === "rq-" + r.id ? "Confirmer le refus" : "Refuser"}</button></div>
@@ -1819,7 +1822,7 @@ document.addEventListener("click", async ev => {
       break; }
     case "toggle-sex": case "toggle-gk": case "toggle-active": {
       const p = {...S.players[t.dataset.id]}; delete p.id;
-      if (act === "toggle-sex") p.sex = p.sex === "F" ? "H" : "F";
+      if (act === "toggle-sex") p.sex = ({H:"F", F:"X", X:"H"})[p.sex || "H"] || "H";
       if (act === "toggle-gk") p.gk = !p.gk;
       if (act === "toggle-active") p.active = p.active === false;
       try { await Store.put("players", t.dataset.id, p); if (act === "toggle-active") toast(p.active === false ? `${esc(p.name)} archivé·e${S.ui.showArch ? "" : " (masqué·e)"}` : `${esc(p.name)} réactivé·e`); } catch(e){} break; }
@@ -1846,7 +1849,7 @@ document.addEventListener("click", async ev => {
       if (role === "player" && !pid){ toast("Choisis sa fiche joueur avant de valider."); break; }
       try {
         let lp = pid;
-        if (pid === "__new"){ lp = uid("p"); await Store.put("players", lp, {name:(r.name || em.split("@")[0]).trim(), sex:r.sex === "F" ? "F" : "H", team:r.team || "", poste:r.poste || "", gk:r.poste === "Gardien", active:true}); }
+        if (pid === "__new"){ lp = uid("p"); await Store.put("players", lp, {name:(r.name || em.split("@")[0]).trim(), sex:["F", "X"].includes(r.sex) ? r.sex : "H", team:r.team || "", poste:r.poste || "", gk:r.poste === "Gardien", active:true}); }
         else if (pid && (r.team || r.poste)){ const ex = S.players[pid]; if (ex){ const up = {...strip(ex)}; if (r.team && !teamIdByName(ex.team)) up.team = r.team; if (r.poste && !ex.poste) up.poste = r.poste; await Store.put("players", pid, up); } }
         if (lp) await setLink(em, lp, r.name); await setRole(em, role, r.name);
         await Store.fb.fs.deleteDoc(Store.fb.fs.doc(Store.fb.db, "requests", em)); toast("Compte validé : " + esc(r.name || em)); } catch(e){ handleWriteError(e); } break; }
@@ -2007,7 +2010,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261127112058";
+const HBCL_BUILD = "20261127112236";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
