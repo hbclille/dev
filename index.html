@@ -282,6 +282,12 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
 .pchip .av-c{width:24px;height:24px;font-size:10px;border-width:1px}
 .gkadd{margin-left:auto;max-width:100%}
 .possel.mini{padding:2px 4px;font-size:12px;border-radius:6px}
+.kit-l{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.kit-l .l{min-width:170px;font-weight:700;font-size:14px}
+.kit-l code{flex:1 1 240px;min-width:0;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:13px}
+.kit-list{margin:0;padding-left:20px;line-height:1.6;max-width:80ch}.kit-list li{margin:4px 0}
+.kit-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.kit-card p{margin:0 0 8px}
 .board-tmo{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.board-tmo .bbtn b{margin-left:4px}.board-tmo .bbtn[disabled]{opacity:.4}
 .tmrun{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--brand);color:var(--on-brand);font-size:16px}
 .tmrun [data-tmo]{font-size:26px}.tmrun .bbtn{margin-left:auto}.tmrun.over{background:#D7261E;color:#fff}
@@ -730,7 +736,7 @@ function parseHash(){
   }
   if (PUB && h === "nouveau") return {view:"accueil", id:null};
   if (h === "acces" && !isAdmin()) return {view:"connexion", id:null};
-  if (["accueil","saison","effectif","nouveau","connexion","acces"].includes(h)) return {view:h, id:null};
+  if (["accueil","saison","effectif","nouveau","connexion","acces","kit"].includes(h)) return {view:h, id:null};
   return {view:"accueil", id:null};
 }
 let evUnsub = null;
@@ -816,7 +822,7 @@ function render(){
   if (S.route.view === "direct" && S.route.directAuto){ const lm = liveMatches()[0]; if ((lm ? lm.id : null) !== (S.route.id || null)){ onRoute(); return; } }
   document.querySelectorAll("[data-nav]").forEach(a => {
     const v = S.route.view, k = a.dataset.nav;
-    const on = k === v || (k === "accueil" && ["live","stats","edit","nouveau","compo"].includes(v)) || (k === "saison" && v === "debrief") || (k === "saison" && v === "joueur");
+    const on = k === v || (k === "accueil" && ["live","stats","edit","nouveau","compo"].includes(v)) || (k === "saison" && v === "debrief") || (k === "direct" && v === "kit") || (k === "saison" && v === "joueur");
     on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   });
   const app = $("#app"); const v = S.route.view;
@@ -833,6 +839,7 @@ function render(){
   else if (v === "direct") html = viewDirect();
   else if (v === "compo") html = viewCompo();
   else if (v === "debrief") html = viewDebrief();
+  else if (v === "kit") html = viewKit();
   else if (v === "acces") html = viewAccess();
   app.innerHTML = backBar() + html;
   renderLayer();
@@ -1321,7 +1328,7 @@ function viewLogin(){
       <div><div class="eyebrow">Connecté avec</div><b style="font-size:18px">${esc(u.email)}</b><div class="muted" style="margin-top:4px">${roleTxt}</div></div>
       ${AUTH.role === "pending" ? `<p style="margin:0">Ouvre l'e-mail de validation (pense aux spams), clique sur le lien, puis touche « J'ai validé ».</p>
         <div class="row"><button class="btn primary" data-act="recheck">J'ai validé mon e-mail</button><button class="btn" data-act="resend-verif">Renvoyer l'e-mail</button></div>` : ""}
-      <div class="row">${AUTH.pid && S.players[AUTH.pid] ? `<a class="btn primary" href="#joueur-${AUTH.pid}">Voir mes stats</a>` : ""}${isAdmin() ? `<a class="btn" href="#acces">Gérer les accès</a>` : ""}${!PUB ? `<a class="btn" href="#accueil">Aller aux matchs</a>` : ""}<button class="btn sp" data-act="logout">Se déconnecter</button></div>
+      <div class="row">${AUTH.pid && S.players[AUTH.pid] ? `<a class="btn primary" href="#joueur-${AUTH.pid}">Voir mes stats</a>` : ""}${isAdmin() ? `<a class="btn" href="#acces">Gérer les accès</a>` : ""}${!PUB ? `<a class="btn" href="#accueil">Aller aux matchs</a><a class="btn" href="#kit">🎥 Kit live</a>` : ""}<button class="btn sp" data-act="logout">Se déconnecter</button></div>
     </div>
     ${myProfileBlock()}
     ${AUTH.role !== "pending" ? `<div class="section"><h3>Changer mon mot de passe</h3>
@@ -1634,6 +1641,7 @@ function viewDirect(){
     const up = upcomingMatches();
     return `<div class="eyebrow">En direct</div><h1>Direct</h1>
       ${upcomingBlock(up, up.length > 1 ? "Prochains matchs" : "Prochain match")}
+      ${PUB ? "" : `<div class="row" style="margin-top:12px"><a class="btn" href="#kit">🎥 Kit live : tout pour lancer le stream</a></div>`}
       <div class="empty" style="margin-top:16px"><b>Pas de match en cours</b><span>Dès qu'un match commence, le score s'affiche ici en direct, sans recharger la page.</span>
       ${last && !last.summary ? `<a class="btn" href="#stats-${last.id}">Voir le dernier match : ${esc(mTeamName(last))} – ${esc(last.opponent || "")}</a>` : ""}</div>
       ${last && last.summary ? postMatchBox(last, "Dernier match") : ""}
@@ -1677,6 +1685,7 @@ function viewDirect(){
     </div>
   </div>
   <p class="muted" style="font-size:12px">La page se met à jour toute seule à chaque action saisie au bord du terrain.</p>
+  ${PUB ? "" : `<p style="margin:8px 0 0"><a class="btn small" href="#kit">🎥 Kit live : tout pour lancer le stream</a></p>`}
   ${PUB ? "" : `<p class="muted" style="font-size:12px">Incrustation du score pour le live (OBS / PRISM, source « page web » 1920×1080) : <a href="overlay.html?m=${m.id}&bg=1" target="_blank">${esc(location.origin + location.pathname.replace(/index\.html$/, ""))}overlay.html</a></p>`}
   ${upcomingBlock(upcomingMatches(), "Ensuite")}`;
 }
@@ -1731,6 +1740,99 @@ function viewCompo(){
     ${edit ? `<p class="muted" style="margin:0 0 6px;font-size:13px">Sont convoqués les joueurs placés sur un poste (${placed.size}). Pour convoquer quelqu'un, choisis son poste dans le menu à côté de son nom ; pour le retirer, touche × sur son poste.</p>` : ""}
     <div class="chips">${avail.map(id => `<span class="pchip off">${avatar(id)}<a class="plink" href="#joueur-${id}">${esc(pl(id).name)}</a>${edit ? `<select class="possel mini" data-placeid="${id}" aria-label="Convoquer ${esc(pl(id).name)} à un poste"><option value="">+ poste</option>${SLOTS.map(x => `<option value="${x.k}">${x.k} · ${x.name}${(pl(id).gk || pl(id).poste === "Gardien" ? "GB" : (SLOTS.find(y => y.poste === pl(id).poste) || {}).k) === x.k ? " ★" : ""}</option>`).join("")}</select>` : ""}</span>`).join("") || `<span class="muted">Toute l'équipe est convoquée.</span>`}</div></div>`
   : `<div class="empty" style="margin-top:16px"><b>Aucun joueur dans cette équipe</b>${edit ? `<a class="btn" href="#edit-${m.id}">Choisir les joueurs</a>` : `<span>Les capitaines n'ont pas encore fait la compo.</span>`}</div>`}`;
+}
+/* ---- kit live : tout ce qu'il faut pour lancer un stream (liveurs, capitaines, admins) ---- */
+const SITE_URL = () => location.origin + location.pathname.replace(/index\.html$/, "");
+async function loadKit(force){
+  if (PUB || (S.kit && !force)) return;
+  S.kit = {loading:true};
+  try {
+    if (Store.fb){ const {fs, db} = Store.fb; const d = await fs.getDoc(fs.doc(db, "private", "live")); S.kit = d.exists() ? d.data() : {}; }
+    else S.kit = (Store.local.private || {}).live || {};
+  } catch(e){ S.kit = {err:true}; }
+  safeRender();
+}
+const copyBtn = (v, lab) => `<button type="button" class="btn small" data-act="copy" data-v="${esc(v)}">${lab || "Copier"}</button>`;
+const kitLine = (label, v, extra) => `<div class="kit-l"><span class="l">${label}</span><code>${esc(v)}</code>${copyBtn(v)}${extra || ""}</div>`;
+function viewKit(){
+  if (PUB) return `<div class="eyebrow">Kit live</div><h1>Kit live</h1><div class="empty" style="margin-top:16px"><b>Réservé aux liveurs, capitaines et admins</b><span>Connecte-toi avec un compte qui a les droits de saisie.</span><a class="btn primary" href="#connexion">Connexion</a></div>`;
+  loadKit();
+  const K = S.kit || {}, ch = twitchChan() || "hbclille", ov = SITE_URL() + "overlay.html";
+  const next = [...liveMatches(), ...upcomingMatches()][0];
+  const edit = isAdmin() && S.ui.kitEdit;
+  const key = K.streamKey || "";
+  return `<div class="eyebrow">Réservé aux liveurs, capitaines et admins</div><h1>Kit live</h1>
+  <p class="muted" style="max-width:70ch">Tout ce qu'il faut pour lancer le direct d'un match sans avoir besoin de Jules. Garde cette page pour toi : la clé de stream permet de diffuser sur la chaîne du club.</p>
+
+  ${next ? `<div class="section"><h3>Le prochain match</h3>
+    <div class="kit-card"><b>${esc(mTeamName(next))} – ${esc(next.opponent || "?")}</b><span class="muted"> · ${esc(fmtDate(next.date))}${next.time ? " · " + esc(next.time.replace(":", "h")) : ""}${next.place ? " · " + esc(next.place) : ""}</span>
+    <div class="row" style="margin-top:10px"><a class="btn small primary" href="#live-${next.id}">Ouvrir la saisie</a><a class="btn small" href="#compo-${next.id}">Compo</a><a class="btn small" href="#direct-${next.id}">Page Direct</a>${copyBtn(ov + "?m=" + next.id, "Copier l'overlay de ce match")}</div></div></div>` : ""}
+
+  <div class="section"><h3>1 · Le matériel</h3>
+    <ul class="kit-list">
+      <li>Un téléphone pour filmer (chargé à 100 %), sur un trépied en hauteur, à l'horizontale, centré sur le terrain.</li>
+      <li>Une batterie externe et un câble : un live d'une heure vide vite la batterie.</li>
+      <li>De la 4G/5G ou le Wi-Fi de la salle (voir les infos pratiques plus bas).</li>
+      <li>Un 2ᵉ téléphone pour la saisie des stats (ou une 2ᵉ personne) : on ne peut pas filmer et saisir sur le même.</li>
+      <li>L'appli <b>PRISM Live Studio</b> installée sur le téléphone qui filme (gratuite, iPhone et Android).</li>
+    </ul></div>
+
+  <div class="section"><h3>2 · Twitch : où on diffuse</h3>
+    ${kitLine("Chaîne", "https://www.twitch.tv/" + ch)}
+    ${kitLine("Serveur (URL RTMP)", K.server || "rtmp://live.twitch.tv/app")}
+    <div class="kit-l"><span class="l">Clé de stream</span>${K.loading ? `<span class="muted">chargement…</span>` : K.err ? `<span class="muted">Illisible : la règle de sécurité « private » n'est pas encore publiée dans Firebase.</span>` : key ? `<code>${S.ui.showKey ? esc(key) : "••••••••••••••••"}</code><button type="button" class="btn small" data-act="kit-show">${S.ui.showKey ? "Masquer" : "Afficher"}</button>${copyBtn(key)}` : `<span class="muted">Pas encore renseignée${isAdmin() ? " : clique sur « Modifier » en bas de page." : " : demande à un admin."}</span>`}</div>
+    <p class="muted" style="font-size:13px">La clé se trouve sur Twitch : tableau de bord créateur → Paramètres → Stream → « Clé de stream principale ». Ne la partage jamais en dehors de cette page. Si elle a fuité, réinitialise-la sur Twitch et colle la nouvelle ici.</p></div>
+
+  <div class="section"><h3>3 · Lancer le live dans PRISM</h3>
+    <ol class="kit-list">
+      <li>Ouvre PRISM → <b>Live</b> (ou « Diffuser »).</li>
+      <li>Dans les plateformes, ajoute une destination <b>RTMP personnalisé</b> (« Custom RTMP »). Colle le <b>serveur</b> et la <b>clé de stream</b> ci-dessus. Titre conseillé : <code>${esc(next ? `${mTeamName(next)} – ${next.opponent || ""} · ${fmtDate(next.date)}` : "HBCL – Adversaire · date")}</code>.</li>
+      <li>Ajoute l'incrustation du score : bouton <b>Widget</b> → <b>Web</b> (« Web widget ») → colle l'adresse de l'overlay (étape 4) → étire-le sur tout l'écran.</li>
+      <li>Passe le téléphone à l'horizontale, vérifie le cadrage, puis appuie sur <b>Démarrer</b>.</li>
+      <li>Vérifie sur <a href="https://www.twitch.tv/${ch}" target="_blank" rel="noopener">twitch.tv/${ch}</a> (ou sur la page Direct du site) que l'image arrive : 10 à 20 s de décalage, c'est normal.</li>
+    </ol>
+    <p class="muted" style="font-size:13px">Sur ordinateur (OBS ou PRISM PC) : Paramètres → Stream → Service « Personnalisé », même serveur et même clé. L'overlay s'ajoute en source « Navigateur », 1920 × 1080.</p></div>
+
+  <div class="section"><h3>4 · L'incrustation du score (overlay)</h3>
+    ${kitLine("Adresse", ov)}
+    <p class="muted" style="font-size:13px">Elle suit toute seule le match en cours. Fond transparent : score, chrono, buts, cartons, 2 minutes, temps morts, puis l'écran de fin du match.</p>
+    <div class="kit-opts">
+      ${kitLine("Score en haut à droite", ov + "?pos=tr")}
+      ${kitLine("Score plus gros", ov + "?scale=1.3")}
+      ${kitLine("Sans écran de fin", ov + "?end=0")}
+      ${kitLine("Test (fond vert)", ov + "?bg=1", `<a class="btn small" href="overlay.html?bg=1" target="_blank">Ouvrir</a>`)}
+    </div>
+    <p class="muted" style="font-size:13px">Les options se combinent avec « & » : <code>${esc(ov)}?pos=tr&amp;scale=1.3</code></p></div>
+
+  <div class="section"><h3>5 · Pendant le match</h3>
+    <ol class="kit-list">
+      <li>Sur le 2ᵉ téléphone : <a href="#accueil">Calendrier</a> → le match → <b>Saisir</b>. Vérifie la feuille de match (présents, gardiens).</li>
+      <li>Au coup d'envoi : <b>Démarrer</b> le chrono. À chaque arrêt de jeu long, <b>Pause</b> / <b>Reprendre</b>.</li>
+      <li>Touche un joueur pour un but, un tir raté ou une sanction. Défense : Arrêt / But encaissé.</li>
+      <li>Temps mort : bouton <b>Temps mort</b> (le chrono se met en pause, décompte d'1 min), puis <b>Reprise du jeu</b>.</li>
+      <li>À la pause : <b>Mi-temps</b>. À la fin : <b>Fin du match</b>, cela crée le résumé et l'écran de fin du stream.</li>
+      <li>Après : coupe le live dans PRISM, puis colle le <b>débrief</b> depuis la page du match.</li>
+    </ol></div>
+
+  <div class="section"><h3>6 · Si ça coince</h3>
+    <ul class="kit-list">
+      <li><b>L'overlay n'affiche rien</b> : le chrono du match n'est pas démarré, ou le match n'est pas daté d'aujourd'hui. Utilise l'adresse « overlay de ce match » en haut de page.</li>
+      <li><b>Le site semble figé</b> : recharge la page, rien n'est perdu (tout est enregistré à chaque action).</li>
+      <li><b>« Clé de stream invalide »</b> sur PRISM : la clé a changé, demande à un admin de mettre la nouvelle ici.</li>
+      <li><b>Image saccadée</b> : baisse la qualité dans PRISM (720p, 30 i/s), coupe le Wi-Fi s'il est faible et passe en 4G.</li>
+      <li><b>Erreur de saisie</b> : onglet Journal de la saisie → Supprimer.</li>
+    </ul></div>
+
+  <div class="section"><h3>Infos pratiques</h3>
+    ${edit ? `<form class="form" id="kitform" style="max-width:720px">
+      <label class="f">Clé de stream Twitch<input id="kit-key" value="${esc(key)}" autocomplete="off" placeholder="live_xxxxxxxx…"></label>
+      <label class="f">Serveur RTMP<input id="kit-server" value="${esc(K.server || "rtmp://live.twitch.tv/app")}"></label>
+      <label class="f">Infos pratiques (Wi-Fi de la salle, où se placer, contacts…)<textarea id="kit-notes" rows="7" style="font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)">${esc(K.notes || "")}</textarea></label>
+      <div class="row"><button class="btn primary" type="submit">Enregistrer</button><button type="button" class="btn" data-act="kit-cancel">Annuler</button></div>
+    </form>` : `${K.notes ? `<div class="kit-card">${debriefHtml(K.notes)}</div>` : `<p class="muted">Rien pour l'instant.</p>`}
+    <p class="muted" style="font-size:13px">Une question : ${esc((Store.fb && Store.fb.ADMIN_EMAIL) || "Jules")}</p>
+    ${isAdmin() ? `<button class="btn" data-act="kit-edit">Modifier la clé et les infos pratiques</button>` : ""}`}
+  </div>`;
 }
 /* ---- match debrief (long text, written by a liveur, captain or admin) ---- */
 const canDebrief = m => !PUB && (isAdmin() || AUTH.role === "editor" || S.mode === "local");
@@ -2016,6 +2118,10 @@ document.addEventListener("click", async ev => {
       S.ui.confirm = null; try { await Store.fb.fs.deleteDoc(Store.fb.fs.doc(Store.fb.db, "editors", t.dataset.id)); toast("Accès retiré"); } catch(e){ handleWriteError(e); } break; }
     case "invite-again": try { await Store.fb.au.sendPasswordResetEmail(Store.fb.auth, t.dataset.id); toast("E-mail renvoyé à " + t.dataset.id); } catch(e){ toast(authMsg(e)); } break;
     case "import-seed": await importSeed(); break;
+    case "kit-edit": S.ui.kitEdit = true; render(); break;
+    case "kit-cancel": S.ui.kitEdit = false; render(); break;
+    case "kit-show": S.ui.showKey = !S.ui.showKey; render(); break;
+    case "copy": { const v = t.dataset.v; try { await navigator.clipboard.writeText(v); toast("Copié"); } catch(e){ prompt("Copie :", v); } break; }
     case "debrief-edit": S.ui.editDebrief = S.route.id; render(); break;
     case "debrief-cancel": S.ui.editDebrief = null; render(); break;
     case "debrief-del": { if (S.ui.confirm !== "dbdel"){ S.ui.confirm = "dbdel"; render(); break; } S.ui.confirm = null;
@@ -2141,6 +2247,9 @@ document.addEventListener("submit", async ev => {
     try { await sendRequest((AUTH.user.email || "").toLowerCase(), {name:$("#rq-name").value, ...readReqFields()}); toast("Demande envoyée à Jules"); render(); } catch(e){ handleWriteError(e); }
   } else if (ev.target.id === "pwform"){
     await changePwd();
+  } else if (ev.target.id === "kitform"){
+    const d = {streamKey:$("#kit-key").value.trim(), server:$("#kit-server").value.trim() || "rtmp://live.twitch.tv/app", notes:$("#kit-notes").value.trim(), at:Date.now()};
+    try { await Store.put("private", "live", d); S.kit = d; S.ui.kitEdit = false; toast("Kit live enregistré"); render(); } catch(e){}
   } else if (ev.target.id === "debriefform"){
     const m = S.matches[S.route.id], txt = $("#db-text").value.trim();
     try { await Store.put("matches", m.id, {...strip(m), debrief:txt, debriefBy:$("#db-by").value.trim(), debriefAt:Date.now()}); S.ui.editDebrief = null; toast("Débrief enregistré"); render(); } catch(e){}
@@ -2212,7 +2321,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261129150731";
+const HBCL_BUILD = "20261129151923";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);

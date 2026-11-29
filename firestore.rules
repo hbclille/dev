@@ -36,6 +36,8 @@ service cloud.firestore {
       allow read: if isAdmin() || (verified() && request.auth.token.email == email);
       allow write: if isSuper();
     }
+    // kit live : clé de stream Twitch et infos pratiques, lisibles seulement par les liveurs, capitaines et admins
+    match /private/{id} { allow read: if isEditor(); allow write: if isAdmin(); }
     match /editors/{email} {
       allow read: if isAdmin() || (verified() && request.auth.token.email == email);
       allow write: if isAdmin();
