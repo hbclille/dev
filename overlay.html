@@ -9,7 +9,7 @@
   Fond transparent. Taille conseillée de la source : 1920 x 1080.
   URL : https://julesletombe.github.io/hbcl-stats/overlay.html            -> suit le match en cours
         https://julesletombe.github.io/hbcl-stats/overlay.html?m=ID_MATCH -> un match précis
-  Options : &pos=tr (haut droite) | bl (bas gauche) | br ; &scale=1.3 ; &bg=1 (fond vert pour tester)
+  Options : &end=0 (pas d'écran de fin) ; &pos=tr (haut droite) | bl (bas gauche) | br ; &scale=1.3 ; &bg=1 (fond vert pour tester)
 -->
 <style>
   :root{--y:#F5C400;--k:#111;--w:#fff}
@@ -36,6 +36,18 @@
   .excl{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
   .excl span{background:#fff;color:#111;font-weight:800;font-size:18px;padding:4px 10px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.3);font-variant-numeric:tabular-nums}
   .excl span b{color:#D7261E;margin-right:6px}
+  .tmo{margin-top:10px;display:none;align-items:center;gap:14px;background:#fff;color:#111;border-radius:10px;padding:8px 18px;font-size:26px;font-weight:900;text-transform:uppercase;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+  .tmo.on{display:inline-flex}.tmo b{font-variant-numeric:tabular-nums;background:var(--y);border-radius:6px;padding:0 10px}.tmo.over b{background:#D7261E;color:#fff}
+  .end{margin-top:12px;display:none;width:560px;background:rgba(17,17,17,.94);color:#fff;border-radius:14px;overflow:hidden;box-shadow:0 10px 34px rgba(0,0,0,.45)}
+  .end.on{display:block}
+  .end .hd{background:var(--y);color:#111;font-weight:900;font-size:22px;letter-spacing:.12em;text-transform:uppercase;padding:8px 18px;display:flex;justify-content:space-between}
+  .end .sc{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;padding:16px 18px 4px;font-weight:800;font-size:22px;text-transform:uppercase}
+  .end .sc span:last-child{text-align:right}.end .sc b{font-size:56px;font-variant-numeric:tabular-nums}
+  .end .mt{text-align:center;opacity:.7;font-size:16px;font-weight:700}
+  .end .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:14px 18px 18px}
+  .end .l{font-size:13px;text-transform:uppercase;letter-spacing:.1em;opacity:.65;font-weight:800;margin-bottom:6px}
+  .end .r{display:flex;justify-content:space-between;font-size:20px;font-weight:800;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+  .end .r b{color:var(--y);font-variant-numeric:tabular-nums}
   .idle{color:#fff;background:rgba(0,0,0,.6);padding:8px 14px;border-radius:8px;font-size:18px;display:none}
 </style>
 </head>
@@ -49,7 +61,9 @@
     <div class="clock"><b id="clk">00:00</b><small id="half">1re MT</small></div>
   </div>
   <div class="excl" id="excl"></div>
+  <div><div class="tmo" id="tmo">⏸ Temps mort <span id="tmoT"></span> <b id="tmoC">1:00</b></div></div>
   <div><div class="flash" id="flash"></div></div>
+  <div class="end" id="end"></div>
   <div class="idle" id="idle">En attente du match…</div>
 </div>
 <script type="module">
@@ -74,13 +88,17 @@ const season = m => { if (m.season) return m.season; const d = m.date || today()
 const teamName = m => { const s = cfg[season(m)] || {}; return s[m.team] || DEF[m.team] || "HBCL"; };
 const clockOf = m => m.clock || {half:1, base:0, running:false};
 const elapsed = m => { const c = clockOf(m); return Math.max(0, (c.base || 0) + (c.running && c.startedAt ? (Date.now() - c.startedAt) / 1000 : 0)); };
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const mmss = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 function pick(){
   if (q.get("m")) return matches[q.get("m")] ? q.get("m") : null;
   const live = Object.entries(matches).filter(([, m]) => m.status !== "done" && (clockOf(m).running || m.date === today() || (m.clock && m.clock.startedAt && Date.now() - m.clock.startedAt < 4 * 3600e3)));
   live.sort((a, b) => (clockOf(b[1]).running - clockOf(a[1]).running) || ((b[1].clock || {}).startedAt || 0) - ((a[1].clock || {}).startedAt || 0));
-  return live.length ? live[0][0] : null;
+  if (live.length) return live[0][0];
+  // pas de match en cours : on garde l'écran de fin du dernier match pendant 2 h
+  const ended = Object.entries(matches).filter(([, m]) => m.status === "done" && m.endedAt && Date.now() - m.endedAt < 2 * 3600e3).sort((a, b) => b[1].endedAt - a[1].endedAt);
+  return ended.length ? ended[0][0] : null;
 }
 function draw(){
   const id = pick();
@@ -93,12 +111,25 @@ function draw(){
   $("sUs").textContent = sc.us; $("sThem").textContent = sc.them;
   const c = clockOf(m);
   $("half").textContent = m.status === "done" ? "Fin" : (c.half === 2 ? "2e MT" : "1re MT") + (c.running ? "" : " · pause");
+  const e = $("end"), sm = m.summary;
+  if (m.status === "done" && q.get("end") !== "0"){
+    const res = sc.us > sc.them ? "Victoire" : sc.us < sc.them ? "Défaite" : "Match nul";
+    e.innerHTML = `<div class="hd"><span>Fin du match</span><span>${res}</span></div>
+      <div class="sc"><span>${esc(teamName(m))}</span><b>${sc.us} – ${sc.them}</b><span>${esc(m.opponent || "Adversaire")}</span></div>
+      ${sm ? `<div class="mt">Mi-temps ${sm.mt.us} – ${sm.mt.them}</div>
+      <div class="cols"><div><div class="l">Meilleurs buteurs</div>${sm.top.map(x => `<div class="r"><span>${esc(x.name)}</span><b>${x.buts}</b></div>`).join("") || "–"}</div>
+        <div><div class="l">Gardien</div>${sm.gk ? `<div class="r"><span>${esc(sm.gk.name)}</span><b>${sm.gk.arrets} arrêts</b></div><div style="opacity:.7;font-size:16px;margin-top:4px">${sm.gk.cadres ? Math.round(100 * sm.gk.arrets / sm.gk.cadres) : 0} % des tirs cadrés</div>` : "–"}</div></div>` : `<div style="height:16px"></div>`}`;
+    e.classList.add("on");
+  } else e.classList.remove("on");
 }
 let excl = [];   // active 2-minute suspensions
 function tick(){
   const m = cur && matches[cur]; if (!m) return;
   const now = elapsed(m), half = clockOf(m).half || 1;
   $("clk").textContent = mmss(now);
+  const t = $("tmo"), left = m.tmo && m.tmo.at && m.status !== "done" ? 60 - (Date.now() - m.tmo.at) / 1000 : -99;
+  t.classList.toggle("on", left > -20); t.classList.toggle("over", left <= 0);
+  if (left > -20){ $("tmoT").textContent = m.tmo.side === "us" ? teamName(m) : (m.opponent || "Adversaire"); $("tmoC").textContent = left > 0 ? Math.floor(Math.ceil(left) / 60) + ":" + String(Math.ceil(left) % 60).padStart(2, "0") : "Reprise"; }
   const act = excl.filter(e => (e.half || 1) === half && typeof e.sec === "number" && now - e.sec < 120 && now >= e.sec);
   $("excl").innerHTML = act.map(e => `<span><b>2'</b>${(players[e.pid] || {}).name || ""} ${mmss(120 - (now - e.sec))}</span>`).join("");
 }
