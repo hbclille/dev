@@ -14,6 +14,7 @@
         post (fin du match) · recap (résumé plein écran, fenêtre vidéo en bas à droite) · none (rien)
   Tout est dessiné en 1920×1080 puis mis à l'échelle de la fenêtre du widget.
   Fin : &face=0 (sans rond caméra) ; &face=Texte (légende du rond).
+  Animations rigolotes (ballon, confettis, frigo…) : &fun=0 pour les couper.
   Options : &end=0 (pas d'écran de fin) ; &pos=tr (haut droite) | bl (bas gauche) | br ; &scale=1.3 ; &bg=1 (fond vert pour tester)
 -->
 <style>
@@ -124,6 +125,21 @@
   .tband{position:absolute;left:0;right:0;top:0;height:120px;background:var(--y);color:#111;display:none;align-items:center;justify-content:space-between;padding:0 64px;font-weight:900;text-transform:uppercase;font-size:40px;letter-spacing:.04em;box-shadow:0 8px 30px rgba(0,0,0,.4);z-index:5}
   .tband.on{display:flex}.tband .cd{font-size:84px;font-variant-numeric:tabular-nums;background:#111;color:var(--y);border-radius:12px;padding:0 26px;line-height:1.1}
   .tband.over .cd{background:#D7261E;color:#fff}.tband .sc{font-size:44px;font-variant-numeric:tabular-nums}
+  /* --- petites animations rigolotes (désactivables : &fun=0) --- */
+  #fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:9}
+  #fx .ball{position:absolute;left:-200px;top:520px;width:150px;height:150px;animation:fly 1.6s cubic-bezier(.3,.1,.4,1) forwards}
+  @keyframes fly{0%{transform:translate(0,0) rotate(0)}45%{transform:translate(1050px,-380px) rotate(540deg)}100%{transform:translate(2300px,60px) rotate(1260deg)}}
+  #fx .conf{position:absolute;width:16px;height:26px;border-radius:3px;top:-40px;animation:fall linear forwards}
+  @keyframes fall{to{transform:translate(var(--dx),1180px) rotate(var(--r))}}
+  #fx .big{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.2);font-size:120px;font-weight:900;text-transform:uppercase;color:#F5C400;-webkit-text-stroke:5px #111;paint-order:stroke;text-shadow:0 10px 30px rgba(0,0,0,.5);white-space:nowrap;animation:pop 2.6s ease forwards;font-style:italic;letter-spacing:.02em}
+  #fx .big small{display:block;font-size:46px;text-align:center;-webkit-text-stroke:3px #111;color:#fff;font-style:normal}
+  @keyframes pop{0%{transform:translate(-50%,-50%) scale(.2) rotate(-12deg);opacity:0}14%{transform:translate(-50%,-50%) scale(1.15) rotate(3deg);opacity:1}24%{transform:translate(-50%,-50%) scale(1) rotate(-2deg)}80%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-60%) scale(.9)}}
+  #fx .emo{position:absolute;font-size:150px;animation:emo 2.4s ease forwards}
+  @keyframes emo{0%{transform:translateY(80px) scale(.3);opacity:0}20%{transform:translateY(0) scale(1.1);opacity:1}35%{transform:scale(1) rotate(-8deg)}50%{transform:rotate(8deg)}65%{transform:rotate(-5deg)}85%{opacity:1}100%{opacity:0;transform:translateY(-60px)}}
+  #fx .ice{position:absolute;font-size:110px;animation:slide 2.8s cubic-bezier(.2,.8,.3,1) forwards}
+  @keyframes slide{0%{transform:translateX(-300px) rotate(-30deg);opacity:0}30%{transform:translateX(0) rotate(8deg);opacity:1}40%{transform:rotate(-4deg)}85%{opacity:1}100%{opacity:0}}
+  #fx .shake{animation:pop 2.6s ease forwards,sh .12s linear 6 .3s}
+  @keyframes sh{0%,100%{margin-left:0}25%{margin-left:-14px}75%{margin-left:14px}}
   .idle{color:#fff;background:rgba(0,0,0,.6);padding:8px 14px;border-radius:8px;font-size:18px;display:none}
 </style>
 </head>
@@ -148,11 +164,12 @@
 <div class="full" id="wait"></div>
 <div class="full" id="recap"></div>
 <div class="full" id="fin"></div>
+<div id="fx"></div>
 <div class="tband" id="tband"><span>⏸ Temps mort <b id="tbT"></b></span><b class="cd" id="tbC">1:00</b><span class="sc" id="tbS"></span></div>
 </div>
 <script type="module">
 // tout est dessiné sur une scène 1920×1080, mise à l'échelle de la fenêtre du widget (rien n'est coupé, quelle que soit sa taille)
-const OV_BUILD = "20261129181331";
+const OV_BUILD = "20261129182128";
 // mise à jour automatique : si une nouvelle version de l'overlay est en ligne, la page se recharge toute seule
 setInterval(async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
@@ -360,15 +377,48 @@ function tick(){
   const act = excl.filter(e => (e.half || 1) === half && typeof e.sec === "number" && now - e.sec < 120 && now >= e.sec);
   $("excl").innerHTML = act.map(e => `<span><b>2'</b>${(players[e.pid] || {}).name || ""} ${mmss(120 - (now - e.sec))}</span>`).join("");
 }
+/* ---- animations rigolotes ---- */
+const FUN = q.get("fun") !== "0";
+const pick1 = a => a[Math.floor(Math.random() * a.length)];
+const BALL = `<svg class="ball" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#F5C400" stroke="#111" stroke-width="5"/><path d="M50 4v92M4 50h92M18 18c18 14 18 50 0 64M82 18c-18 14-18 50 0 64" fill="none" stroke="#111" stroke-width="4"/></svg>`;
+function fx(kind, nm, opt = {}){
+  if (!FUN) return;
+  const L = $("fx"); L.innerHTML = "";
+  const add = h => L.insertAdjacentHTML("beforeend", h);
+  const confetti = (cols, n) => { for (let i = 0; i < n; i++) add(`<i class="conf" style="left:${Math.random() * 1920}px;background:${pick1(cols)};--dx:${(Math.random() - .5) * 400}px;--r:${Math.random() * 900}deg;animation-duration:${1.6 + Math.random() * 1.6}s;animation-delay:${Math.random() * .5}s"></i>`); };
+  if (kind === "but"){
+    add(BALL); confetti(["#F5C400", "#111", "#fff", "#F5C400"], 90);
+    add(`<div class="big">${opt.double ? "Ça compte double !" : opt.seven ? "Penalty !" : pick1(["Golazo !", "Dans la lucarne !", "Filet tremblé !", "Quelle praline !", "Et c'est au fond !", "Boum !"])}<small>${opt.double ? "👑 " : opt.seven ? "🎯 " : "🤾 "}${esc(nm)}</small></div>`);
+  } else if (kind === "butAdv"){
+    add(`<div class="emo" style="left:860px;top:330px">😬</div>`);
+  } else if (kind === "arret"){
+    add(`<div class="emo" style="left:860px;top:300px">🧤</div><div class="big" style="top:64%;font-size:90px">${pick1(["Le mur !", "Quelle parade !", "Sortie de la boîte !", "Pas ce soir !", "Arrêt de classe !"])}<small>${esc(nm)}</small></div>`);
+  } else if (kind === "deux"){
+    add(`<div class="ice" style="left:780px;top:300px">⏱️🧊</div><div class="big" style="top:66%;font-size:86px">Au frigo 2 minutes !<small>${esc(nm)}</small></div>`);
+  } else if (kind === "jaune"){
+    add(`<div class="emo" style="left:860px;top:300px">🟨</div><div class="big" style="top:66%;font-size:86px">Attention…<small>${esc(nm)}</small></div>`);
+  } else if (kind === "rouge"){
+    add(`<div class="emo" style="left:860px;top:300px">🟥</div><div class="big shake" style="top:66%;font-size:96px">Dehors !<small>${esc(nm)}</small></div>`);
+  } else if (kind === "tm"){
+    add(`<div class="emo" style="left:860px;top:330px">☕</div>`);
+  }
+  clearTimeout(L._t); L._t = setTimeout(() => { L.innerHTML = ""; }, 4200);
+}
 function onEvents(snap){
   const all = snap.docs.map(d => d.data()); evs = all; draw();
   excl = all.filter(e => e.kind === "sanc" && e.res === "deux");
-  const goals = all.filter(e => (e.kind === "tir" && e.res === "but") || (e.kind === "gb" && (e.res === "butF" || e.res === "but")) || e.kind === "sanc").sort((a, b) => (a.at || 0) - (b.at || 0));
+  const goals = all.filter(e => (e.kind === "tir" && e.res === "but") || (e.kind === "gb" && (e.res === "butF" || e.res === "but" || e.res === "arret")) || e.kind === "sanc" || e.kind === "tm").sort((a, b) => (a.at || 0) - (b.at || 0));
   const g = goals[goals.length - 1];
   if (firstEv){ firstEv = false; lastGoal = g ? g.at : null; return; }
   if (g && g.at !== lastGoal){
     lastGoal = g.at;
     const f = $("flash"), us = g.kind === "tir", nm = (players[g.pid] || {}).name || "";
+    const m = matches[cur] || {};
+    if (g.kind === "tm"){ fx("tm"); return; }
+    if (g.kind === "gb" && g.res === "arret"){ fx("arret", nm || "Le gardien"); return; }
+    if (g.kind === "sanc") fx(g.res, nm);
+    else if (us) fx("but", nm, {seven:!!g.seven, double:m.femaleDouble !== false && (players[g.pid] || {}).sex === "F" && !g.seven});
+    else fx("butAdv");
     if (g.kind === "sanc"){
       const k = {deux:["two", "<b style='color:#D7261E'>2 min</b>"], jaune:["y", "<span class='card' style='background:#F5C400;outline:2px solid #111'></span> Carton jaune"], rouge:["r", "<span class='card' style='background:#fff'></span> Carton rouge"]}[g.res] || ["two", "Sanction"];
       f.className = "flash " + k[0]; f.innerHTML = `${k[1]} · ${nm}`;

@@ -1852,7 +1852,7 @@ function viewKit(){
     <p style="max-width:80ch"><b>Un seul widget suffit</b> : avec cette adresse, l'écran change tout seul (avant-match → score → mi-temps → fin). Pour forcer un écran (attente, résumé stats…), utilise les boutons <b>« Écran du stream »</b> sur la page de saisie du match.</p>
     <h4 class="kit-h">Les écrans</h4>
     <div class="kit-scenes">${[
-      ["live", "Score (direct)", "Bandeau en haut à gauche : score, chrono, mi-temps. S'animent tout seuls : buts, arrêts, cartons, 2 minutes avec décompte, temps morts avec décompte. Fond transparent, la caméra reste visible.", "Pendant tout le jeu."],
+      ["live", "Score (direct)", "Bandeau en haut à gauche : score, chrono, mi-temps. S'animent tout seuls : buts, arrêts, cartons, 2 minutes avec décompte, temps morts avec décompte. Petites animations rigolotes en plus (ballon et confettis sur nos buts, « Au frigo 2 minutes ! », gant sur les arrêts, cartons…) : ajoute <code>&amp;fun=0</code> à l'adresse pour les couper. Fond transparent, la caméra reste visible.", "Pendant tout le jeu."],
       ["wait", "Attente", "Écran plein et opaque qui <b>cache la caméra</b> : logo, les deux équipes, le score s'il y en a un (sinon la date et l'heure) et un message (« Le match commence bientôt », « Le direct reprend dans un instant », « Merci d'avoir suivi le match ! »). Message personnalisé : ajouter <code>&amp;msg=ton texte</code> à l'adresse.", "Avant le début du live, pendant un problème technique, quand on ne veut pas diffuser l'image."],
       ["pre", "Avant-match", "Encadré en bas de l'écran : les deux équipes, l'heure du coup d'envoi, le lieu, les arbitres (à domicile) et la liste des convoqués.", "Pendant l'échauffement, avant le coup d'envoi."],
       ["half", "Mi-temps", "Encadré en bas de l'écran avec le bandeau du score : score de la 1re mi-temps, réussite au tir, arrêts, meilleur buteur, exclusions.", "Pendant la pause."],
@@ -2455,7 +2455,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261129181331";
+const HBCL_BUILD = "20261129182128";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
