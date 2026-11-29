@@ -1708,11 +1708,30 @@ const SLOTS = [
   {k:"ARD", name:"Arrière droit",  poste:"Arrière droit",  x:75, y:45},
   {k:"AD",  name:"Ailier droit",   poste:"Ailier droit",   x:91, y:16},
   {k:"GB",  name:"Gardien",        poste:"Gardien",        x:50, y:86}];
-function autoCompo(m){
-  const c = Object.fromEntries(SLOTS.map(x => [x.k, []]));
-  for (const id of m.lineup || []){ const p = pl(id); const sl = p.gk || p.poste === "Gardien" ? "GB" : (SLOTS.find(x => x.poste === p.poste) || {}).k; if (sl) c[sl].push(id); }
+/* mise en place automatique : chacun à son poste, puis on remplit les postes vides
+   (joueurs sans poste d'abord, puis le surplus d'un poste voisin ; gauchers de préférence à droite) */
+const FIELD = ["AG","ARG","DC","ARD","AD","PIV"];
+const NEAR = {AD:["AG","ARD"], AG:["AD","ARG"], ARD:["ARG","DC","AD"], ARG:["ARD","DC","AG"], DC:["ARG","ARD","PIV"], PIV:["DC","ARG","ARD"]};
+const slotOf = id => { const p = pl(id); return p.gk || p.poste === "Gardien" ? "GB" : (SLOTS.find(x => x.poste === p.poste) || {}).k; };
+function placeIds(c, ids, movable){
+  const free = [], mv = movable || new Set(ids);
+  for (const i of ids){ const k = slotOf(i); if (k) c[k].push(i); else free.push(i); }
+  const right = k => k === "AD" || k === "ARD";
+  for (const k of FIELD){
+    if (c[k].length) continue;
+    if (free.length){ c[k].push(free.shift()); continue; }
+    for (const src of NEAR[k]){
+      const cand = c[src].filter(i => mv.has(i));
+      if (c[src].length > 1 && cand.length){
+        const pick = cand.find(i => right(k) === (pl(i).hand === "Gaucher")) || cand[cand.length - 1];
+        c[src] = c[src].filter(i => i !== pick); c[k].push(pick); break;
+      }
+    }
+  }
+  for (const i of free){ const k = [...FIELD].sort((a, b) => c[a].length - c[b].length)[0]; c[k].push(i); }
   return c;
 }
+function autoCompo(m){ return placeIds(Object.fromEntries(SLOTS.map(x => [x.k, []])), m.lineup || []); }
 const convIds = m => m.compo ? [...new Set(Object.values(compoOf(m)).flat())] : (m.lineup || []);
 const refsLine = m => m.place === "Domicile" && (m.refs || []).filter(Boolean).length ? `<div class="muted" style="font-size:13px">🟨 Arbitres : ${(m.refs || []).filter(Boolean).map(esc).join(" · ")}</div>` : "";
 const compoOf = m => { const base = m.compo || autoCompo(m); return Object.fromEntries(SLOTS.map(x => [x.k, [...(base[x.k] || [])]])); };
@@ -2098,7 +2117,10 @@ document.addEventListener("click", async ev => {
     case "open-sheet": S.ui.sheet = {pid:t.dataset.id}; S.ui.seven = false; renderLayer(); break;
     case "close-sheet": S.ui.sheet = null; renderLayer(); break;
     case "shot": { const pid = S.ui.sheet.pid; S.ui.sheet = null; renderLayer(); await addEvent("tir", t.dataset.res, pid); break; }
-    case "sanc": { const pid = S.ui.sheet.pid; S.ui.sheet = null; renderLayer(); await addEvent("sanc", t.dataset.res, pid); break; }
+    case "sanc": { const pid = S.ui.sheet.pid; S.ui.sheet = null; renderLayer(); let res = t.dataset.res;
+      // 2e avertissement pour le même joueur → 2 minutes
+      if (res === "jaune" && S.events.some(e => e.kind === "sanc" && e.res === "jaune" && e.pid === pid)){ res = "deux"; toast(`2e avertissement pour ${pl(pid).name} : 2 minutes`); }
+      await addEvent("sanc", res, pid); break; }
     case "gb": { const g = matchGks(m); const on = (m.gkOn && g.includes(m.gkOn)) ? m.gkOn : (g[0] || null); await addEvent("gb", t.dataset.res, on); break; }
     case "gk-on": { const g = matchGks(m); const cur = (m.gkOn && g.includes(m.gkOn)) ? m.gkOn : g[0];
       if (t.dataset.id === cur){ S.ui.sheet = {pid:t.dataset.id}; S.ui.seven = false; renderLayer(); }
@@ -2260,10 +2282,8 @@ document.addEventListener("submit", async ev => {
     const data = {...base, team:d.team, opponent:d.opponent.trim(), date:d.date, time:d.time || "", place:d.place, address:(d.address || "").trim(), refs:d.place === "Domicile" ? [(d.ref1 || "").trim(), (d.ref2 || "").trim()].filter(Boolean) : [], halfLen:Math.max(5, Math.min(45, +d.halfLen || 30)), femaleDouble:!!d.femaleDouble, lineup:d.lineup, gks:d.lineup.filter(id => pl(id).gk), season:d.season || seasonFromDate(d.date) || curSeason()};
     if (data.compo){   // keep the court in step with the convocation
       const keep = new Set(data.lineup), c = Object.fromEntries(SLOTS.map(x => [x.k, (data.compo[x.k] || []).filter(i => keep.has(i))]));
-      const placed = new Set(Object.values(c).flat()), lost = [];
-      for (const i of data.lineup) if (!placed.has(i)){ const p = pl(i), k = p.gk || p.poste === "Gardien" ? "GB" : (SLOTS.find(x => x.poste === p.poste) || {}).k; if (k) c[k].push(i); else lost.push(p.name); }
-      data.compo = c; data.lineup = [...new Set(Object.values(c).flat())];
-      if (lost.length) toast(`${lost.join(", ")} sans poste : place-les dans la Compo pour les convoquer.`);
+      const placed = new Set(Object.values(c).flat()), add = data.lineup.filter(i => !placed.has(i));
+      data.compo = placeIds(c, add, new Set(add)); data.lineup = [...new Set(Object.values(data.compo).flat())];
     }
     try { await Store.put("matches", id, data); S.ui.draft = null;
       if (!edit && data.date > todayIso()){ toast(`Match programmé : ${fmtLongDate(data.date, data.time)}`); location.hash = "#accueil"; } else location.hash = "#live-" + id; } catch(e){}
@@ -2362,7 +2382,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261129172518";
+const HBCL_BUILD = "20261129174554";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);

@@ -12,15 +12,20 @@
   Écrans (&scene=) : auto (défaut : suit la régie du site puis avant-match / direct / mi-temps / fin)
         live · wait (écran d'attente plein, cache la caméra) · pre (avant-match) · half (mi-temps)
         post (fin du match) · recap (résumé plein écran, fenêtre vidéo en bas à droite) · none (rien)
+  Tout est dessiné en 1920×1080 puis mis à l'échelle de la fenêtre du widget.
+  Fin : &face=0 (sans rond caméra) ; &face=Texte (légende du rond).
   Options : &end=0 (pas d'écran de fin) ; &pos=tr (haut droite) | bl (bas gauche) | br ; &scale=1.3 ; &bg=1 (fond vert pour tester)
 -->
 <style>
   :root{--y:#F5C400;--k:#111;--w:#fff}
-  html,body{margin:0;background:transparent;overflow:hidden;font-family:"Inter","Segoe UI",system-ui,sans-serif}
+  html,body{margin:0;background:transparent;overflow:hidden;font-family:"Inter","Segoe UI",system-ui,sans-serif;width:100%;height:100%}
+  #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+  #stage .full{position:absolute}
+  #waitbg{background:#111}
   body.test{background:#1a7f37}
-  .wrap{position:fixed;top:40px;left:48px;transform-origin:top left}
-  .wrap.tr{left:auto;right:48px;transform-origin:top right}
-  .wrap.bl{top:auto;bottom:48px}.wrap.br{top:auto;bottom:48px;left:auto;right:48px;transform-origin:bottom right}
+  .wrap{position:absolute;top:36px;left:44px;transform-origin:top left}
+  .wrap.tr{left:auto;right:44px;transform-origin:top right}
+  .wrap.bl{top:auto;bottom:44px;transform-origin:bottom left}.wrap.br{top:auto;bottom:44px;left:auto;right:44px;transform-origin:bottom right}
   .bug{display:flex;align-items:stretch;border-radius:10px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.35);font-weight:800}
   .crest{background:var(--k);display:flex;align-items:center;padding:0 10px}
   .crest img{width:46px;height:46px}
@@ -52,7 +57,7 @@
   .end .r{display:flex;justify-content:space-between;font-size:20px;font-weight:800;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.12)}
   .end .r b{color:var(--y);font-variant-numeric:tabular-nums}
   /* --- cartes avant-match / mi-temps (bas de l'écran) --- */
-  .card3{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);width:1100px;background:rgba(17,17,17,.95);color:#fff;border-radius:16px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.5);display:none}
+  .card3{position:absolute;left:50%;bottom:60px;transform:translateX(-50%);width:1100px;background:rgba(17,17,17,.95);color:#fff;border-radius:16px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.5);display:none}
   .card3.on{display:block;animation:up .5s ease}
   @keyframes up{from{opacity:0;transform:translate(-50%,30px)}to{opacity:1;transform:translate(-50%,0)}}
   .card3 .hd{background:var(--y);color:#111;font-weight:900;font-size:24px;letter-spacing:.14em;text-transform:uppercase;padding:10px 24px;display:flex;justify-content:space-between}
@@ -110,10 +115,35 @@
   #recap .r{display:grid;grid-template-columns:1fr auto auto;gap:18px;font-size:26px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.12)}
   #recap .r b{color:var(--y);font-variant-numeric:tabular-nums;min-width:40px;text-align:right}#recap .r em{font-style:normal;opacity:.6;font-size:20px;align-self:center}
   #recap svg{width:100%;height:220px}
+  /* --- écran de fin plein écran : fenêtre terrain + rond pour la caméra du liveur --- */
+  #fin svg.mask{position:absolute;inset:0;width:1920px;height:1080px}
+  #fin .win{position:absolute;outline:6px solid var(--y);border-radius:6px}
+  #fin .win span,#fin .face span{position:absolute;left:0;top:-44px;background:var(--y);color:#111;font-size:19px;letter-spacing:.12em;text-transform:uppercase;padding:6px 14px;white-space:nowrap}
+  #fin .face{position:absolute;border-radius:50%;outline:6px solid var(--y)}
+  #fin .face span{top:auto;bottom:-52px;left:50%;transform:translateX(-50%);border-radius:4px}
+  #fin .hdr{position:absolute;left:64px;top:44px;right:64px;display:flex;align-items:center;gap:26px}
+  #fin .hdr img{width:92px;height:92px}
+  #fin .tt{font-size:22px;letter-spacing:.24em;color:var(--y);text-transform:uppercase}
+  #fin h1{margin:4px 0 0;font-size:50px;text-transform:uppercase;line-height:1}
+  #fin .res{margin-left:auto;text-align:right}
+  #fin .res b{display:block;font-size:110px;line-height:1;color:var(--y);font-variant-numeric:tabular-nums}
+  #fin .res em{font-style:normal;font-size:24px;opacity:.75}
+  #fin .chip{display:inline-block;background:var(--y);color:#111;font-size:20px;letter-spacing:.12em;text-transform:uppercase;padding:4px 12px;border-radius:6px;margin-right:10px}
+  #fin .left{position:absolute;left:64px;top:250px;width:820px}
+  #fin .tiles{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  #fin .tile{background:#1d1d1d;border-radius:12px;padding:16px 20px}
+  #fin .tile small{display:block;font-size:15px;letter-spacing:.1em;text-transform:uppercase;opacity:.6}
+  #fin .tile b{display:block;font-size:50px;color:var(--y);font-variant-numeric:tabular-nums;line-height:1.1}
+  #fin .tile em{font-style:normal;font-size:18px;opacity:.7}
+  #fin .l{font-size:15px;letter-spacing:.12em;text-transform:uppercase;opacity:.6;margin:26px 0 8px}
+  #fin .r{display:grid;grid-template-columns:1fr auto;gap:18px;font-size:26px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+  #fin .r b{color:var(--y);font-variant-numeric:tabular-nums}
   .idle{color:#fff;background:rgba(0,0,0,.6);padding:8px 14px;border-radius:8px;font-size:18px;display:none}
 </style>
 </head>
 <body>
+<div class="full" id="waitbg"></div>
+<div id="stage">
 <div class="wrap" id="wrap">
   <div class="bug" id="bug" hidden>
     <div class="crest"><img src="img/hbcl.png" alt=""></div>
@@ -131,13 +161,18 @@
 <div class="card3" id="card"></div>
 <div class="full" id="wait"></div>
 <div class="full" id="recap"></div>
+<div class="full" id="fin"></div>
+</div>
 <script type="module">
+// tout est dessiné sur une scène 1920×1080, mise à l'échelle de la fenêtre du widget (rien n'est coupé, quelle que soit sa taille)
+const stage = document.getElementById("stage");
+function fit(){ const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px,${(innerHeight - 1080 * s) / 2}px) scale(${s})`; }
+addEventListener("resize", fit); fit();
 const q = new URLSearchParams(location.search);
 if (q.get("bg")) document.body.classList.add("test");
 const wrap = document.getElementById("wrap");
 if (q.get("pos")) wrap.classList.add(q.get("pos"));
-wrap.style.transform = `scale(${+(q.get("scale") || 1)})`;
-if (q.get("pos") === "tr" || q.get("pos") === "br") wrap.style.transform = `scale(${+(q.get("scale") || 1)})`;
+wrap.style.transform = `scale(${1.5 * +(q.get("scale") || 1)})`;   // le bandeau du score, un peu plus grand que la base 1920
 
 const V = "10.12.2";
 const { firebaseConfig } = await import("./firebase-config.js");
@@ -201,9 +236,9 @@ function renderScene(m){
   const sc = sceneOf(m), card = $("card"), w = $("wait"), r = $("recap");
   const show = (el, on) => el.classList.toggle("on", on);
   // bandeau score : visible en direct, mi-temps, fin
-  $("wrap").style.display = ["live", "half", "post"].includes(sc) ? "" : "none";
+  $("wrap").style.display = ["live", "half"].includes(sc) ? "" : "none";
   show($("end"), false);
-  if (!m){ show(card, false); show(r, false);
+  if (!m){ show(card, false); show(r, false); show($("fin"), false); show($("waitbg"), sc === "wait");
     if (sc === "wait"){ w.innerHTML = `<div class="in">${crest.replace("<img", '<img class="bigcrest"')}<div class="ttl">Handball Club de Lille</div><div class="msg">${esc(q.get("msg") || "Le direct commence bientôt")}</div><div class="dots"><i></i><i></i><i></i></div></div><div class="bar"></div>`; show(w, true); } else show(w, false);
     return; }
   const s = m.score || {us:0, them:0}, started = evs.length || (m.clock && (m.clock.base || m.clock.running));
@@ -233,8 +268,33 @@ function renderScene(m){
   }
   if (card.dataset.k !== html){ card.dataset.k = html; card.innerHTML = html; }
   show(card, !!html);
-  // écran de fin (carte existante)
-  if (sc === "post") show($("end"), true);
+  // écran de fin plein écran (&face=0 : sans rond caméra ; &face=Nom : légende du rond)
+  const fin = $("fin");
+  if (sc === "post"){
+    const a = stats(m), h1 = stats(m, 1), faceOn = q.get("face") !== "0";
+    const res = s.us > s.them ? "Victoire" : s.us < s.them ? "Défaite" : "Match nul";
+    const W = {x:960, y:262, w:896, h:504}, F = {cx:1120, cy:900, r:120};
+    const key = JSON.stringify([s, a.us, a.tirs, a.cadres, a.deux, faceOn, players && Object.keys(players).length]);
+    if (fin.dataset.k !== key){ fin.dataset.k = key;
+      fin.innerHTML = `<svg class="mask" viewBox="0 0 1920 1080"><path fill="#111" fill-rule="evenodd" d="M0 0H1920V1080H0Z M${W.x} ${W.y}h${W.w}v${W.h}h-${W.w}Z${faceOn ? ` M${F.cx - F.r} ${F.cy}a${F.r} ${F.r} 0 1 0 ${2 * F.r} 0a${F.r} ${F.r} 0 1 0 -${2 * F.r} 0Z` : ""}"/></svg>
+      <div class="win" style="left:${W.x}px;top:${W.y}px;width:${W.w}px;height:${W.h}px"><span>● Le terrain</span></div>
+      ${faceOn ? `<div class="face" style="left:${F.cx - F.r}px;top:${F.cy - F.r}px;width:${2 * F.r}px;height:${2 * F.r}px"><span>🎙 ${esc(q.get("face") || "Le mot de la fin")}</span></div>
+        <div style="position:absolute;left:${F.cx + F.r + 40}px;top:${F.cy - 70}px;width:${1856 - F.cx - F.r - 40}px;font-size:24px;line-height:1.4;opacity:.8">Merci d'avoir suivi le match !<br><span style="color:var(--y)">Débrief et stats complètes sur le site du club.</span></div>` : ""}
+      <div class="hdr">${crest}<div><div class="tt">Fin du match · ${esc(fmtDate(m.date))}</div><h1>${esc(teamName(m))} – ${esc(m.opponent || "")}</h1></div>
+        <div class="res"><b>${s.us} – ${s.them}</b><em><span class="chip">${res}</span>Mi-temps ${h1.us} – ${h1.them}</em></div></div>
+      <div class="left">
+        <div class="tiles">
+          <div class="tile"><small>Réussite au tir</small><b>${pct(a.buts, a.tirs)}</b><em>${a.buts} buts / ${a.tirs} tirs</em></div>
+          <div class="tile"><small>Arrêts</small><b>${pct(a.arrets, a.cadres)}</b><em>${a.arrets} sur ${a.cadres} tirs cadrés</em></div>
+          <div class="tile"><small>Jets de 7 m</small><b>${a.sevB}/${a.sev}</b><em>${pct(a.sevB, a.sev)}</em></div>
+          <div class="tile"><small>Exclusions</small><b>${a.deux}</b><em>${a.cartons} carton${a.cartons > 1 ? "s" : ""}</em></div>
+        </div>
+        <div class="l">Meilleurs buteurs</div>${a.top.slice(0, 3).map((x, i) => `<div class="r"><span>${["🥇","🥈","🥉"][i]} ${esc(x.name)}</span><b>${x.buts}</b></div>`).join("") || "–"}
+        ${a.gk[0] ? `<div class="l">Gardien</div><div class="r"><span>🧤 ${esc(a.gk[0].name)}</span><b>${a.gk[0].arrets} arrêts · ${pct(a.gk[0].arrets, a.gk[0].cadres)}</b></div>` : ""}
+      </div>`; }
+  }
+  show(fin, sc === "post");
+  show($("waitbg"), sc === "wait");
   // résumé plein écran
   if (sc === "recap"){
     const a = stats(m), h1 = stats(m, 1), done = m.status === "done";
@@ -298,7 +358,7 @@ function draw(){
       ${sm ? `<div class="mt">Mi-temps ${sm.mt.us} – ${sm.mt.them}</div>
       <div class="cols"><div><div class="l">Meilleurs buteurs</div>${sm.top.map(x => `<div class="r"><span>${esc(x.name)}</span><b>${x.buts}</b></div>`).join("") || "–"}</div>
         <div><div class="l">Gardien</div>${sm.gk ? `<div class="r"><span>${esc(sm.gk.name)}</span><b>${sm.gk.arrets} arrêts</b></div><div style="opacity:.7;font-size:16px;margin-top:4px">${sm.gk.cadres ? Math.round(100 * sm.gk.arrets / sm.gk.cadres) : 0} % des tirs cadrés</div>` : "–"}</div></div>` : `<div style="height:16px"></div>`}`;
-    e.classList.toggle("on", sceneOf(m) === "post");
+    e.classList.remove("on");
   } else e.classList.remove("on");
 }
 let excl = [];   // active 2-minute suspensions
