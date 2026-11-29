@@ -1503,7 +1503,7 @@ function legacyAccess(){
     <p class="muted" style="margin:0 0 10px">Nom de la chaîne Twitch : pendant un match, le lecteur vidéo apparaît en haut de l'onglet Direct. Laisse vide pour ne rien afficher.</p>
     <form class="form" id="siteform"><div class="row"><label class="f" style="flex:1 1 220px">Chaîne Twitch<input id="tw-chan" value="${esc((S.site || {}).twitch || "")}" placeholder="ex. hbcl_lille"></label>
       <button class="btn primary" type="submit" style="align-self:flex-end">Enregistrer</button></div>
-      <p class="muted" style="font-size:12px;margin:0">Score incrusté dans la vidéo : ajoute dans PRISM Live ou OBS une source « page web » avec <a href="overlay.html?bg=1" target="_blank">overlay.html</a> (1920×1080).</p></form>
+      <p class="muted" style="font-size:12px;margin:0">Score incrusté dans la vidéo : ajoute dans Streamlabs ou OBS une source « page web » avec <a href="overlay.html?bg=1" target="_blank">overlay.html</a> (1920×1080).</p></form>
   </div>
   <div class="section"><h3>Noms des équipes par saison</h3>
     <p class="muted" style="margin:0 0 10px">Les deux équipes du club gardent leur place (Lille 1 et Lille 2) d'une saison à l'autre, avec leurs stats. Seul le nom affiché change. Une saison sans nom reprend celui de la saison d'avant.</p>
@@ -1694,7 +1694,7 @@ function viewDirect(){
   </div>
   <p class="muted" style="font-size:12px">La page se met à jour toute seule à chaque action saisie au bord du terrain.</p>
   ${PUB ? "" : `<p style="margin:8px 0 0"><a class="btn small" href="#kit">🎥 Kit live : tout pour lancer le stream</a></p>`}
-  ${PUB ? "" : `<p class="muted" style="font-size:12px">Incrustation du score pour le live (OBS / PRISM, source « page web » 1920×1080) : <a href="overlay.html?m=${m.id}&bg=1" target="_blank">${esc(location.origin + location.pathname.replace(/index\.html$/, ""))}overlay.html</a></p>`}
+  ${PUB ? "" : `<p class="muted" style="font-size:12px">Incrustation du score pour le live (Streamlabs / OBS, source « page web » 1920×1080) : <a href="overlay.html?m=${m.id}&bg=1" target="_blank">${esc(location.origin + location.pathname.replace(/index\.html$/, ""))}overlay.html</a></p>`}
   ${upcomingBlock(upcomingMatches(), "Ensuite")}`;
 }
 
@@ -1786,19 +1786,19 @@ function viewKit(){
   <div class="section"><h3>1 · Le matériel</h3>
     <ul class="kit-list">
       <li>Un téléphone pour filmer (chargé à 100 %), sur un trépied en hauteur, à l'horizontale, centré sur le terrain.</li>
-      <li><b>Le stabilisateur Hohem</b> du club (chargé à fond) : vissé sur le trépied par le pas de vis sous la poignée, téléphone dessus. Pas besoin d'appli pendant le live, la stabilisation marche toute seule avec PRISM.
+      <li><b>Le stabilisateur Hohem</b> du club (chargé à fond) : vissé sur le trépied par le pas de vis sous la poignée, téléphone dessus. Pas besoin d'appli pendant le live, la stabilisation marche toute seule avec Streamlabs.
         <ul>
           <li>Allumage / extinction : appui long sur le bouton rouge. Ne pas appuyer dessus pendant le match.</li>
           <li><b>Mode PF</b> (bouton MODE, voyant PF) : le réglage conseillé. On suit le jeu de gauche à droite avec le joystick ou en tournant doucement le trépied, l'image reste droite et fluide.</li>
           <li><b>Mode L</b> (tout bloqué) : si personne ne s'occupe de la caméra, cadrer tout le terrain en plan large et ne plus y toucher.</li>
-          <li>La glissière T/W (zoom) et le suivi de visage ne marchent pas dans PRISM : on zoome à l'écran dans PRISM si besoin.</li>
+          <li>La glissière T/W (zoom) et le suivi de visage ne marchent pas dans Streamlabs : on zoome à l'écran dans l'appli si besoin.</li>
           <li>Ne pas le tenir à la main tout le match : c'est épuisant et l'image bouge quand même.</li>
           <li>Si l'image penche ou dérive : l'éteindre, poser le téléphone bien centré, le rallumer. Mise à jour ou calibrage : appli Hohem Joy, à faire à la maison, pas le jour du match.</li>
         </ul></li>
       <li>Une batterie externe et un câble : un live d'une heure vide vite la batterie.</li>
       <li>De la 4G/5G ou le Wi-Fi de la salle (voir les infos pratiques plus bas).</li>
       <li>Un 2ᵉ téléphone pour la saisie des stats (ou une 2ᵉ personne) : on ne peut pas filmer et saisir sur le même.</li>
-      <li>L'appli <b>PRISM Live Studio</b> installée sur le téléphone qui filme (gratuite, iPhone et Android).</li>
+      <li>L'appli <b>Streamlabs</b> (« Streamlabs: Live Streaming App ») installée sur le téléphone qui filme (gratuite, iPhone et Android), avec un compte Streamlabs créé.</li>
     </ul></div>
 
   <div class="section"><h3>2 · Twitch : où on diffuse</h3>
@@ -1807,15 +1807,16 @@ function viewKit(){
     <div class="kit-l"><span class="l">Clé de stream</span>${K.loading ? `<span class="muted">chargement…</span>` : K.err ? `<span class="muted">Illisible : la règle de sécurité « private » n'est pas encore publiée dans Firebase.</span>` : key ? `<code>${S.ui.showKey ? esc(key) : "••••••••••••••••"}</code><button type="button" class="btn small" data-act="kit-show">${S.ui.showKey ? "Masquer" : "Afficher"}</button>${copyBtn(key)}` : `<span class="muted">Pas encore renseignée${isAdmin() ? " : clique sur « Modifier » en bas de page." : " : demande à un admin."}</span>`}</div>
     <p class="muted" style="font-size:13px">La clé se trouve sur Twitch : tableau de bord créateur → Paramètres → Stream → « Clé de stream principale ». Ne la partage jamais en dehors de cette page. Si elle a fuité, réinitialise-la sur Twitch et colle la nouvelle ici.</p></div>
 
-  <div class="section"><h3>3 · Lancer le live dans PRISM</h3>
+  <div class="section"><h3>3 · Lancer le live dans Streamlabs</h3>
+    <p class="muted" style="font-size:13px;max-width:80ch">On utilise l'appli gratuite <b>Streamlabs</b> (pas de filigrane, contrairement à PRISM en version gratuite). La première fois, il faut créer un compte Streamlabs gratuit avec ton e-mail : pas besoin d'y relier le Twitch du club, on passe par la clé de stream.</p>
     <ol class="kit-list">
-      <li>Ouvre PRISM → <b>Live</b> (ou « Diffuser »).</li>
-      <li>Dans les plateformes, ajoute une destination <b>RTMP personnalisé</b> (« Custom RTMP »). Colle le <b>serveur</b> et la <b>clé de stream</b> ci-dessus. Titre conseillé : <code>${esc(next ? `${mTeamName(next)} – ${next.opponent || ""} · ${fmtDate(next.date)}` : "HBCL – Adversaire · date")}</code>.</li>
-      <li>Ajoute l'incrustation du score : bouton <b>Widget</b> → <b>Web</b> (« Web widget ») → colle l'adresse de l'overlay (étape 4) → étire-le sur tout l'écran.</li>
-      <li>Passe le téléphone à l'horizontale, vérifie le cadrage, puis appuie sur <b>Démarrer</b>.</li>
+      <li><b>Destination</b> : dans les plateformes de diffusion, choisis <b>RTMP personnalisé</b> (« Custom RTMP »). Colle le <b>serveur</b> et la <b>clé de stream</b> ci-dessus (boutons « Copier »). À faire une seule fois, l'appli s'en souvient.</li>
+      <li><b>Overlay</b> : dans l'éditeur de scène, ajoute un <b>widget Web</b> (« Web widget » / source web) → colle l'adresse de l'overlay (étape 4) → étire-le sur tout l'écran. Une seule fois aussi.</li>
+      <li><b>Titre du live</b> : il se règle côté Twitch (appli Twitch → Gestionnaire de stream, ou tableau de bord créateur). Conseillé : <code>${esc(next ? `${mTeamName(next)} – ${next.opponent || ""} · ${fmtDate(next.date)}` : "HBCL – Adversaire · date")}</code>.</li>
+      <li>Passe le téléphone à l'horizontale, vérifie le cadrage, puis appuie sur <b>Go Live</b>.</li>
       <li>Vérifie sur <a href="https://www.twitch.tv/${ch}" target="_blank" rel="noopener">twitch.tv/${ch}</a> (ou sur la page Direct du site) que l'image arrive : 10 à 20 s de décalage, c'est normal.</li>
     </ol>
-    <p class="muted" style="font-size:13px">Sur ordinateur (OBS ou PRISM PC) : Paramètres → Stream → Service « Personnalisé », même serveur et même clé. L'overlay s'ajoute en source « Navigateur », 1920 × 1080.</p></div>
+    <p class="muted" style="font-size:13px">Astuce : crée dans Streamlabs une scène par écran (une avec l'overlay normal, une avec l'adresse « Attente »…) pour basculer en un geste. Sinon, les boutons « Écran du stream » de la saisie suffisent.<br>Sur ordinateur (OBS ou Streamlabs Desktop) : Paramètres → Stream → Service « Personnalisé », même serveur et même clé. L'overlay s'ajoute en source « Navigateur », 1920 × 1080.</p></div>
 
   <div class="section"><h3>4 · L'incrustation du score (overlay)</h3>
     ${kitLine("Adresse", ov)}
@@ -1833,7 +1834,7 @@ function viewKit(){
     ].map(([k, n, d, w]) => `<div class="kit-scene"><div class="kit-scene-h"><b>${n}</b>${k === "none" ? "" : `<span class="muted" style="font-size:12px">bouton « ${(SCENES.find(x => x[0] === k) || [,""])[1]} »</span>`}</div>
         <p>${d}</p><p class="muted" style="font-size:13px"><b>Quand :</b> ${w}</p>
         ${k === "none" ? "" : kitLine("Adresse seule", ov + "?scene=" + k)}</div>`).join("")}</div>
-    <p class="muted" style="font-size:13px">« Adresse seule » : affiche toujours cet écran-là, quoi qu'il arrive. Pratique pour en faire des widgets séparés qu'on allume et éteint soi-même dans PRISM, au lieu de passer par les boutons « Écran du stream ».</p>
+    <p class="muted" style="font-size:13px">« Adresse seule » : affiche toujours cet écran-là, quoi qu'il arrive. Pratique pour en faire des widgets séparés qu'on allume et éteint soi-même dans Streamlabs, au lieu de passer par les boutons « Écran du stream ».</p>
     <div class="kit-opts">
       ${kitLine("Score en haut à droite", ov + "?pos=tr")}
       ${kitLine("Score plus gros", ov + "?scale=1.3")}
@@ -1849,15 +1850,15 @@ function viewKit(){
       <li>Touche un joueur pour un but, un tir raté ou une sanction. Défense : Arrêt / But encaissé.</li>
       <li>Temps mort : bouton <b>Temps mort</b> (le chrono se met en pause, décompte d'1 min), puis <b>Reprise du jeu</b>.</li>
       <li>À la pause : <b>Mi-temps</b>. À la fin : <b>Fin du match</b>, cela crée le résumé et l'écran de fin du stream.</li>
-      <li>Après : coupe le live dans PRISM, puis colle le <b>débrief</b> depuis la page du match.</li>
+      <li>Après : coupe le live dans Streamlabs, puis colle le <b>débrief</b> depuis la page du match.</li>
     </ol></div>
 
   <div class="section"><h3>6 · Si ça coince</h3>
     <ul class="kit-list">
       <li><b>L'overlay n'affiche rien</b> : le chrono du match n'est pas démarré, ou le match n'est pas daté d'aujourd'hui. Utilise l'adresse « overlay de ce match » en haut de page.</li>
       <li><b>Le site semble figé</b> : recharge la page, rien n'est perdu (tout est enregistré à chaque action).</li>
-      <li><b>« Clé de stream invalide »</b> sur PRISM : la clé a changé, demande à un admin de mettre la nouvelle ici.</li>
-      <li><b>Image saccadée</b> : baisse la qualité dans PRISM (720p, 30 i/s), coupe le Wi-Fi s'il est faible et passe en 4G.</li>
+      <li><b>Connexion refusée / clé invalide</b> dans Streamlabs : la clé a changé, demande à un admin de mettre la nouvelle ici.</li>
+      <li><b>Image saccadée</b> : baisse la qualité dans Streamlabs (720p, 30 i/s), coupe le Wi-Fi s'il est faible et passe en 4G.</li>
       <li><b>Erreur de saisie</b> : onglet Journal de la saisie → Supprimer.</li>
     </ul></div>
 
@@ -2360,7 +2361,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261129152806";
+const HBCL_BUILD = "20261129171238";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
