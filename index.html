@@ -289,6 +289,8 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink)}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:14px}
+.vframe{position:relative;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}.vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .kit-l{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
 .kit-l .l{min-width:170px;font-weight:700;font-size:14px}
 .kit-l code{flex:1 1 240px;min-width:0;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:13px}
@@ -688,7 +690,7 @@ function postMatchBox(m, title){
       <div><div class="l">Meilleurs buteurs</div>${sm.top.length ? sm.top.map((x, i) => `<div class="pm-row"><span>${["🥇","🥈","🥉"][i]} <a class="plink" href="#joueur-${x.pid}">${esc(x.name)}</a></span><b class="num">${x.buts}</b></div>`).join("") : `<div class="muted">–</div>`}</div>
       <div><div class="l">Gardien</div>${sm.gk ? `<div class="pm-row"><span>🧤 <a class="plink" href="#joueur-${sm.gk.pid}">${esc(sm.gk.name)}</a></span><b class="num">${sm.gk.arrets} arrêts</b></div><div class="muted num" style="font-size:13px">${fmtPct(pct(sm.gk.arrets, sm.gk.cadres))} des tirs cadrés</div>` : `<div class="muted">–</div>`}</div>
     </div>` : ""}
-    <div class="row" style="margin-top:12px"><a class="btn small primary" href="#stats-${m.id}">Stats du match</a>${m.debrief ? `<a class="btn small" href="#debrief-${m.id}">📝 Lire le débrief</a>` : canDebrief(m) ? `<a class="btn small" href="#debrief-${m.id}">+ Débrief</a>` : ""}</div>
+    <div class="row" style="margin-top:12px"><a class="btn small primary" href="#stats-${m.id}">Stats du match</a>${(m.videos || []).length ? `<a class="btn small" href="#stats-${m.id}">▶ Revoir le match</a>` : ""}${m.debrief ? `<a class="btn small" href="#debrief-${m.id}">📝 Lire le débrief</a>` : canDebrief(m) ? `<a class="btn small" href="#debrief-${m.id}">+ Débrief</a>` : ""}</div>
   </section>`;
 }
 const scoreOf = (m, evs) => { const s = matchStats(m, evs); return {us:s.T.us, them:s.T.them}; };
@@ -870,9 +872,9 @@ function matchCard(m){
   const conv = upcoming ? `<div class="conv ${nConv ? "" : "todo"}">${nConv ? `✓ ${nConv} convoqué${nConv > 1 ? "s" : ""}` : "Convocation à faire"}</div>` : "";
   const del = `<button class="btn small ${S.ui.confirm === "del-" + m.id ? "danger" : ""} sp" data-act="del-card" data-id="${m.id}">${S.ui.confirm === "del-" + m.id ? "Confirmer la suppression" : "Supprimer"}</button>`;
   const btns = PUB
-    ? (upcoming ? `<a class="btn small primary" href="#compo-${m.id}">Voir la compo</a>` : !played ? `<a class="btn small primary" href="#direct-${m.id}">Suivre en direct</a>` : `<a class="btn small primary" href="#stats-${m.id}">Voir les stats du match</a>${m.debrief ? `<a class="btn small" href="#debrief-${m.id}">📝 Lire le débrief</a>` : ""}`)
+    ? (upcoming ? `<a class="btn small primary" href="#compo-${m.id}">Voir la compo</a>` : !played ? `<a class="btn small primary" href="#direct-${m.id}">Suivre en direct</a>` : `<a class="btn small primary" href="#stats-${m.id}">Voir les stats du match</a>${(m.videos || []).length ? `<a class="btn small" href="#stats-${m.id}">▶ Replay</a>` : ""}${m.debrief ? `<a class="btn small" href="#debrief-${m.id}">📝 Lire le débrief</a>` : ""}`)
     : upcoming ? `<a class="btn small primary" href="#edit-${m.id}">Convocation</a><a class="btn small" href="#compo-${m.id}">Compo</a>${m.date === todayIso() ? `<a class="btn small" href="#live-${m.id}">Saisir</a>` : ""}${isAdmin() || !AUTH.captain || AUTH.captain === m.team ? del : ""}`
-    : `<a class="btn small primary" href="#live-${m.id}">Saisir</a><a class="btn small" href="#stats-${m.id}">Stats du match</a>${played ? `<a class="btn small" href="#debrief-${m.id}">${m.debrief ? "📝 Débrief" : "+ Débrief"}</a>` : ""}${isAdmin() ? del : ""}`;
+    : `<a class="btn small primary" href="#live-${m.id}">Saisir</a><a class="btn small" href="#stats-${m.id}">Stats du match</a>${played ? `<a class="btn small" href="#debrief-${m.id}">${m.debrief ? "📝 Débrief" : "+ Débrief"}</a>` : ""}${(m.videos || []).length ? `<a class="btn small" href="#stats-${m.id}">▶ Replay</a>` : ""}${isAdmin() ? del : ""}`;
   return `<article class="mcard${upcoming ? " next" : ""}">
     <div class="row"><span class="tlogo">${LOGO[m.team ? logoKey(m.team, seasonOf(m)) : "club"]}</span><span class="chip team">${esc(mTeamName(m))}</span>${res}<span class="sp muted" style="font-size:13px">${esc(upcoming ? fmtLongDate(m.date, m.time) : fmtDate(m.date))}${m.place ? " · " + esc(m.place) : ""}</span></div>
     <div class="mscore"><div class="t">${esc(mTeamName(m))}</div><div class="s num">${upcoming ? '<span style="font-size:22px">vs</span>' : sc ? sc.us + " – " + sc.them : "– –"}</div><div class="t">${esc(m.opponent || "Adversaire")}</div></div>
@@ -1147,7 +1149,9 @@ function viewStats(){
   return `<div class="row" style="align-items:flex-end"><div><div class="eyebrow">${esc(fmtDate(m.date))} · ${esc(m.place || "")}</div>
     <h1>${esc(mTeamName(m))} ${sc.us} – ${sc.them} ${esc(m.opponent || "")}</h1></div>
     <div class="row sp">${m.debrief || canDebrief(m) ? `<a class="btn small ${m.debrief ? "primary" : ""}" href="#debrief-${m.id}">${m.debrief ? "📝 Lire le débrief" : "+ Débrief"}</a>` : ""}${PUB ? "" : `<a class="btn small" href="#live-${m.id}">Saisie</a><button class="btn small" data-act="csv">Exporter CSV</button>`}</div></div>
+  ${(m.videos || []).length ? `<a class="debrief-teaser" href="#stats-${m.id}" data-act="goto-videos"><b>▶ Replay disponible</b><span>${(m.videos || []).map(v => esc(v.title || VKIND[v.kind] || "Vidéo")).join(" · ")}</span><u>Voir la vidéo</u></a>` : ""}
   ${m.debrief ? `<a class="debrief-teaser" href="#debrief-${m.id}"><b>📝 Débrief${m.debriefBy ? " de " + esc(m.debriefBy) : ""}</b><span>${esc(m.debrief.replace(/\s+/g, " ").slice(0, 220))}${m.debrief.length > 220 ? "…" : ""}</span><u>Lire la suite</u></a>` : ""}
+  ${videosBlock(m)}
   ${!S.events.length ? `<div class="empty" style="margin-top:16px"><b>Pas encore de données pour ce match</b><span>Les graphiques apparaissent dès la première action saisie.</span><a class="btn primary" href="#live-${m.id}">Ouvrir la saisie</a></div>` : `
   <div class="section"><div class="kpis">
     <div class="kpi"><div class="l">${result}</div><div class="v num">${sc.us} – ${sc.them}</div><div class="d">${T.goals} buts marqués${st.dbl ? ` dont ${st.gF} de filles (×2)` : ""}</div></div>
@@ -1874,6 +1878,14 @@ function viewKit(){
       <li>Après : coupe le live dans Streamlabs, puis colle le <b>débrief</b> depuis la page du match.</li>
     </ol></div>
 
+  <div class="section"><h3>Après le match : le replay</h3>
+    <ol class="kit-list">
+      <li><b>Une fois pour toutes</b> : sur Twitch (ordinateur), tableau de bord créateur → Paramètres → Stream → active « Enregistrer les anciennes diffusions ». Sans ça, Twitch ne garde rien.</li>
+      <li>Twitch efface les replays au bout de <b>7 jours</b>. Pour les garder : tableau de bord → Contenu → Producteur de vidéos → « ⋯ » sur la vidéo → <b>Exporter</b> vers la chaîne YouTube du club (à relier une fois dans Paramètres → Connexions), ou <b>Télécharger</b>. Autre option : créer un « Temps fort » (Highlight) qui couvre tout le match, il reste sur Twitch sans limite de durée.</li>
+      <li>Sur le site : page <b>Stats du match</b> → « Replay et vidéos » → colle le lien (YouTube de préférence, ou Twitch en attendant). La vidéo s'affiche directement sur la page, et un bouton « ▶ Replay » apparaît dans la Saison.</li>
+      <li>Capsules (résumé de 5 min, plus belles actions) : même endroit, type « Résumé / capsule ».</li>
+    </ol></div>
+
   <div class="section"><h3>6 · Si ça coince</h3>
     <ul class="kit-list">
       <li><b>L'overlay n'affiche rien</b> : le chrono du match n'est pas démarré, ou le match n'est pas daté d'aujourd'hui. Utilise l'adresse « overlay de ce match » en haut de page.</li>
@@ -1893,6 +1905,29 @@ function viewKit(){
     <p class="muted" style="font-size:13px">Une question : ${esc((Store.fb && Store.fb.ADMIN_EMAIL) || "Jules")}</p>
     ${isAdmin() ? `<button class="btn" data-act="kit-edit">Modifier la clé et les infos pratiques</button>` : ""}`}
   </div>`;
+}
+/* ---- replays & capsules vidéo (Twitch, YouTube…) ---- */
+function videoEmbed(url){
+  const host = location.hostname || "hbclille.github.io";
+  let m = url.match(/twitch\.tv\/videos\/(\d+)/); if (m) return `https://player.twitch.tv/?video=${m[1]}&parent=${host}&autoplay=false`;
+  m = url.match(/clips\.twitch\.tv\/([\w-]+)/) || url.match(/twitch\.tv\/\w+\/clip\/([\w-]+)/); if (m) return `https://clips.twitch.tv/embed?clip=${m[1]}&parent=${host}&autoplay=false`;
+  m = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{6,})/); if (m) return `https://www.youtube-nocookie.com/embed/${m[1]}`;
+  return null;
+}
+const VKIND = {full:"Match complet", capsule:"Résumé / capsule", clip:"Action"};
+function videosBlock(m){
+  const vids = m.videos || [], ed = canDebrief(m) && S.mode !== "pub";
+  if (!vids.length && !ed) return "";
+  return `<div class="section" id="videos"><h3>▶ Replay et vidéos</h3>
+    ${vids.length ? `<div class="vids">${vids.map((v, i) => { const e = videoEmbed(v.url);
+      return `<div class="vid">${e ? `<div class="vframe"><iframe src="${esc(e)}" allowfullscreen loading="lazy" title="${esc(v.title || VKIND[v.kind] || "Vidéo")}"></iframe></div>` : ""}
+        <div class="row" style="margin-top:6px"><b>${esc(v.title || VKIND[v.kind] || "Vidéo")}</b><span class="chip">${esc(VKIND[v.kind] || "Vidéo")}</span><a class="btn small sp" href="${esc(v.url)}" target="_blank" rel="noopener">Ouvrir ↗</a>${ed ? `<button class="btn small" data-act="vid-del" data-i="${i}">Retirer</button>` : ""}</div></div>`; }).join("")}</div>` : `<p class="muted">Pas encore de vidéo pour ce match.</p>`}
+    ${ed ? `<form class="form" id="vidform" style="margin-top:12px;max-width:720px">
+      <div class="row"><label class="f" style="flex:2">Lien de la vidéo<input id="vid-url" placeholder="https://www.twitch.tv/videos/… ou https://youtu.be/…" required></label>
+      <label class="f" style="flex:1">Type<select id="vid-kind">${Object.entries(VKIND).map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label></div>
+      <label class="f">Titre (facultatif)<input id="vid-title" placeholder="ex. Les 5 minutes de folie de la 2e mi-temps"></label>
+      <div class="row"><button class="btn primary" type="submit">Ajouter la vidéo</button><span class="muted" style="font-size:12px">Twitch efface les replays au bout de 7 jours : mets plutôt le lien YouTube une fois la vidéo exportée (voir le Kit live).</span></div>
+    </form>` : ""}</div>`;
 }
 /* ---- match debrief (long text, written by a liveur, captain or admin) ---- */
 const canDebrief = m => !PUB && (isAdmin() || AUTH.role === "editor" || S.mode === "local");
@@ -2186,6 +2221,9 @@ document.addEventListener("click", async ev => {
     case "kit-cancel": S.ui.kitEdit = false; render(); break;
     case "kit-show": S.ui.showKey = !S.ui.showKey; render(); break;
     case "copy": { const v = t.dataset.v; try { await navigator.clipboard.writeText(v); toast("Copié"); } catch(e){ prompt("Copie :", v); } break; }
+    case "vid-del": { const m = S.matches[S.route.id], videos = (m.videos || []).filter((_, i) => i !== +t.dataset.i);
+      try { await Store.put("matches", m.id, {...strip(m), videos}); toast("Vidéo retirée"); } catch(e){} break; }
+    case "goto-videos": ev.preventDefault(); document.getElementById("videos")?.scrollIntoView({behavior:"smooth"}); break;
     case "debrief-edit": S.ui.editDebrief = S.route.id; render(); break;
     case "debrief-cancel": S.ui.editDebrief = null; render(); break;
     case "debrief-del": { if (S.ui.confirm !== "dbdel"){ S.ui.confirm = "dbdel"; render(); break; } S.ui.confirm = null;
@@ -2312,6 +2350,11 @@ document.addEventListener("submit", async ev => {
   } else if (ev.target.id === "kitform"){
     const d = {streamKey:$("#kit-key").value.trim(), server:$("#kit-server").value.trim() || "rtmp://live.twitch.tv/app", notes:$("#kit-notes").value.trim(), at:Date.now()};
     try { await Store.put("private", "live", d); S.kit = d; S.ui.kitEdit = false; toast("Kit live enregistré"); render(); } catch(e){}
+  } else if (ev.target.id === "vidform"){
+    const m = S.matches[S.route.id], url = $("#vid-url").value.trim();
+    if (!/^https?:\/\//.test(url)){ toast("Colle un lien qui commence par https://"); return; }
+    const videos = [...(m.videos || []), {url, kind:$("#vid-kind").value, title:$("#vid-title").value.trim(), at:Date.now()}];
+    try { await Store.put("matches", m.id, {...strip(m), videos}); toast(videoEmbed(url) ? "Vidéo ajoutée" : "Lien ajouté (ce site ne s'intègre pas, il s'ouvrira dans un onglet)"); } catch(e){}
   } else if (ev.target.id === "debriefform"){
     const m = S.matches[S.route.id], txt = $("#db-text").value.trim();
     try { await Store.put("matches", m.id, {...strip(m), debrief:txt, debriefBy:$("#db-by").value.trim(), debriefAt:Date.now()}); S.ui.editDebrief = null; toast("Débrief enregistré"); render(); } catch(e){}
@@ -2383,7 +2426,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261129175715";
+const HBCL_BUILD = "20261129181134";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
