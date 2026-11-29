@@ -285,7 +285,7 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
 .kit-l{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
 .kit-l .l{min-width:170px;font-weight:700;font-size:14px}
 .kit-l code{flex:1 1 240px;min-width:0;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:13px}
-.kit-list{margin:0;padding-left:20px;line-height:1.6;max-width:80ch}.kit-list li{margin:4px 0}
+.kit-list{margin:0;padding-left:20px;line-height:1.6;max-width:80ch}.kit-list ul{padding-left:18px;margin:4px 0}.kit-list li{margin:4px 0}
 .kit-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
 .kit-card p{margin:0 0 8px}
 .board-tmo{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.board-tmo .bbtn b{margin-left:4px}.board-tmo .bbtn[disabled]{opacity:.4}
@@ -1771,6 +1771,15 @@ function viewKit(){
   <div class="section"><h3>1 · Le matériel</h3>
     <ul class="kit-list">
       <li>Un téléphone pour filmer (chargé à 100 %), sur un trépied en hauteur, à l'horizontale, centré sur le terrain.</li>
+      <li><b>Le stabilisateur Hohem</b> du club (chargé à fond) : vissé sur le trépied par le pas de vis sous la poignée, téléphone dessus. Pas besoin d'appli pendant le live, la stabilisation marche toute seule avec PRISM.
+        <ul>
+          <li>Allumage / extinction : appui long sur le bouton rouge. Ne pas appuyer dessus pendant le match.</li>
+          <li><b>Mode PF</b> (bouton MODE, voyant PF) : le réglage conseillé. On suit le jeu de gauche à droite avec le joystick ou en tournant doucement le trépied, l'image reste droite et fluide.</li>
+          <li><b>Mode L</b> (tout bloqué) : si personne ne s'occupe de la caméra, cadrer tout le terrain en plan large et ne plus y toucher.</li>
+          <li>La glissière T/W (zoom) et le suivi de visage ne marchent pas dans PRISM : on zoome à l'écran dans PRISM si besoin.</li>
+          <li>Ne pas le tenir à la main tout le match : c'est épuisant et l'image bouge quand même.</li>
+          <li>Si l'image penche ou dérive : l'éteindre, poser le téléphone bien centré, le rallumer. Mise à jour ou calibrage : appli Hohem Joy, à faire à la maison, pas le jour du match.</li>
+        </ul></li>
       <li>Une batterie externe et un câble : un live d'une heure vide vite la batterie.</li>
       <li>De la 4G/5G ou le Wi-Fi de la salle (voir les infos pratiques plus bas).</li>
       <li>Un 2ᵉ téléphone pour la saisie des stats (ou une 2ᵉ personne) : on ne peut pas filmer et saisir sur le même.</li>
@@ -2321,7 +2330,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261129151923";
+const HBCL_BUILD = "20261129152219";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
