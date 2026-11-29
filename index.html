@@ -1764,7 +1764,7 @@ async function loadKit(force){
 const SCENES = [["auto","Auto"],["wait","Attente"],["pre","Avant-match"],["live","Score"],["half","Mi-temps"],["recap","Résumé stats"],["post","Fin"],["none","Rien"]];
 function regieBar(m){
   const cur = m.scene || "auto";
-  return `<div class="regie"><span class="eyebrow">Écran du stream</span><div class="seg">${SCENES.map(([k, l]) => `<button data-act="scene" data-scene="${k}" aria-pressed="${cur === k}">${l}</button>`).join("")}</div>
+  return `<div class="regie"><span class="eyebrow">Écran du stream</span><div class="seg">${SCENES.map(([k, l]) => `<button data-act="scene" data-mid="${m.id}" data-scene="${k}" aria-pressed="${cur === k}">${l}</button>`).join("")}</div>
     <span class="muted" style="font-size:12px">Auto : avant-match avant le coup d'envoi, score pendant le jeu, mi-temps à la pause, fin après le match.</span></div>`;
 }
 const copyBtn = (v, lab) => `<button type="button" class="btn small" data-act="copy" data-v="${esc(v)}">${lab || "Copier"}</button>`;
@@ -1781,7 +1781,8 @@ function viewKit(){
 
   ${next ? `<div class="section"><h3>Le prochain match</h3>
     <div class="kit-card"><b>${esc(mTeamName(next))} – ${esc(next.opponent || "?")}</b><span class="muted"> · ${esc(fmtDate(next.date))}${next.time ? " · " + esc(next.time.replace(":", "h")) : ""}${next.place ? " · " + esc(next.place) : ""}</span>
-    <div class="row" style="margin-top:10px"><a class="btn small primary" href="#live-${next.id}">Ouvrir la saisie</a><a class="btn small" href="#compo-${next.id}">Compo</a><a class="btn small" href="#direct-${next.id}">Page Direct</a>${copyBtn(ov + "?m=" + next.id, "Copier l'overlay de ce match")}</div></div></div>` : ""}
+    <div class="row" style="margin-top:10px"><a class="btn small primary" href="#live-${next.id}">Ouvrir la saisie</a><a class="btn small" href="#compo-${next.id}">Compo</a><a class="btn small" href="#direct-${next.id}">Page Direct</a>${copyBtn(ov + "?m=" + next.id, "Copier l'overlay de ce match")}</div>
+    ${regieBar(next)}</div></div>` : ""}
 
   <div class="section"><h3>1 · Le matériel</h3>
     <ul class="kit-list">
@@ -2157,7 +2158,7 @@ document.addEventListener("click", async ev => {
       S.ui.confirm = null; try { await Store.fb.fs.deleteDoc(Store.fb.fs.doc(Store.fb.db, "editors", t.dataset.id)); toast("Accès retiré"); } catch(e){ handleWriteError(e); } break; }
     case "invite-again": try { await Store.fb.au.sendPasswordResetEmail(Store.fb.auth, t.dataset.id); toast("E-mail renvoyé à " + t.dataset.id); } catch(e){ toast(authMsg(e)); } break;
     case "import-seed": await importSeed(); break;
-    case "scene": await patchMatch(m, {scene:t.dataset.scene}); toast("Écran du stream : " + (SCENES.find(x => x[0] === t.dataset.scene) || [,""])[1]); break;
+    case "scene": await patchMatch(S.matches[t.dataset.mid] || m, {scene:t.dataset.scene}); toast("Écran du stream : " + (SCENES.find(x => x[0] === t.dataset.scene) || [,""])[1]); break;
     case "kit-edit": S.ui.kitEdit = true; render(); break;
     case "kit-cancel": S.ui.kitEdit = false; render(); break;
     case "kit-show": S.ui.showKey = !S.ui.showKey; render(); break;
@@ -2361,7 +2362,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261129171238";
+const HBCL_BUILD = "20261129172518";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
