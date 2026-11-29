@@ -87,62 +87,43 @@
   #wait .dots i:nth-child(2){animation-delay:.2s}#wait .dots i:nth-child(3){animation-delay:.4s}
   @keyframes bl{0%,100%{opacity:.2}50%{opacity:1}}
   #wait .bar{position:absolute;left:0;right:0;bottom:0;height:14px;background:var(--y)}
-  /* résumé : panneau plein écran, fenêtre vidéo transparente en bas à droite */
-  #recap{background:transparent}
-  #recap .pan{position:absolute;background:#111}
-  #recap .top{left:0;right:0;top:0;height:560px}
-  #recap .left{left:0;top:560px;bottom:0;width:1200px}
-  #recap .rgt{left:1200px;right:0;top:560px;height:40px}
-  #recap .rgt2{left:1840px;right:0;top:560px;bottom:0}
-  #recap .bot{left:1200px;right:0;bottom:0;height:20px}
-  #recap .win{position:absolute;left:1200px;top:600px;width:640px;height:460px;outline:6px solid var(--y);border-radius:4px}
-  #recap .win span{position:absolute;left:0;top:-46px;background:var(--y);color:#111;font-size:20px;letter-spacing:.12em;text-transform:uppercase;padding:6px 14px}
-  #recap .content{position:absolute;inset:0;padding:48px 64px}
-  #recap .hdr{display:flex;align-items:center;gap:28px}
-  #recap .hdr img{width:96px;height:96px}
-  #recap .hdr .tt{font-size:22px;letter-spacing:.24em;color:var(--y);text-transform:uppercase}
-  #recap .hdr h1{margin:4px 0 0;font-size:56px;text-transform:uppercase;line-height:1}
-  #recap .hdr > div:last-child{margin-left:auto}
-  #recap .hdr .sc{font-size:120px;color:var(--y);font-variant-numeric:tabular-nums;line-height:1}
-  #recap .hdr .sub{font-size:24px;opacity:.7;text-align:right}
-  #recap .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:18px;margin-top:40px}
-  #recap .tile{background:#1d1d1d;border-radius:12px;padding:18px 22px}
-  #recap .tile small{display:block;font-size:16px;letter-spacing:.1em;text-transform:uppercase;opacity:.6}
-  #recap .tile b{display:block;font-size:56px;font-variant-numeric:tabular-nums;color:var(--y);line-height:1.1}
-  #recap .tile em{font-style:normal;font-size:18px;opacity:.7}
-  #recap .cols{position:absolute;left:64px;top:600px;width:1072px;display:grid;grid-template-columns:1.2fr 1fr;gap:40px}
-  #recap .l{font-size:16px;letter-spacing:.12em;text-transform:uppercase;opacity:.6;margin-bottom:10px}
-  #recap .r{display:grid;grid-template-columns:1fr auto auto;gap:18px;font-size:26px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.12)}
-  #recap .r b{color:var(--y);font-variant-numeric:tabular-nums;min-width:40px;text-align:right}#recap .r em{font-style:normal;opacity:.6;font-size:20px;align-self:center}
-  #recap svg{width:100%;height:220px}
-  /* --- écran de fin plein écran : fenêtre terrain + rond pour la caméra du liveur --- */
-  #fin svg.mask{position:absolute;inset:0;width:1920px;height:1080px}
-  #fin .win{position:absolute;outline:6px solid var(--y);border-radius:6px}
-  #fin .win span,#fin .face span{position:absolute;left:0;top:-44px;background:var(--y);color:#111;font-size:19px;letter-spacing:.12em;text-transform:uppercase;padding:6px 14px;white-space:nowrap}
-  #fin .face{position:absolute;border-radius:50%;outline:6px solid var(--y)}
-  #fin .face span{top:auto;bottom:-52px;left:50%;transform:translateX(-50%);border-radius:4px}
-  #fin .hdr{position:absolute;left:64px;top:44px;right:64px;display:flex;align-items:center;gap:26px}
-  #fin .hdr img{width:92px;height:92px}
-  #fin .tt{font-size:22px;letter-spacing:.24em;color:var(--y);text-transform:uppercase}
-  #fin h1{margin:4px 0 0;font-size:50px;text-transform:uppercase;line-height:1}
-  #fin .res{margin-left:auto;text-align:right}
-  #fin .res b{display:block;font-size:110px;line-height:1;color:var(--y);font-variant-numeric:tabular-nums}
-  #fin .res em{font-style:normal;font-size:24px;opacity:.75}
+
+  /* --- résumé / temps mort / fin : stats autour d'une grande fenêtre centrale --- */
+  #recap svg.mask,#fin svg.mask{position:absolute;inset:0;width:1920px;height:1080px}
+  #recap .win,#fin .win{position:absolute;outline:6px solid var(--y);border-radius:4px}
+  #recap .win span,#fin .win span{position:absolute;left:-6px;top:-44px;background:var(--y);color:#111;font-size:19px;letter-spacing:.12em;text-transform:uppercase;padding:6px 14px;white-space:nowrap}
+  #recap .hdr,#fin .hdr{position:absolute;left:48px;top:32px;right:48px;height:170px;display:flex;align-items:center;gap:24px}
+  #recap .hdr img,#fin .hdr img{width:92px;height:92px}
+  #recap .tt,#fin .tt{font-size:21px;letter-spacing:.24em;color:var(--y);text-transform:uppercase}
+  #recap h1,#fin h1{margin:4px 0 0;font-size:50px;text-transform:uppercase;line-height:1}
+  #recap .res,#fin .res{margin-left:auto;text-align:right}
+  #recap .res b,#fin .res b{display:block;font-size:104px;line-height:1;color:var(--y);font-variant-numeric:tabular-nums}
+  #recap .res em,#fin .res em{font-style:normal;font-size:24px;opacity:.75}
   #fin .chip{display:inline-block;background:var(--y);color:#111;font-size:20px;letter-spacing:.12em;text-transform:uppercase;padding:4px 12px;border-radius:6px;margin-right:10px}
-  #fin .left{position:absolute;left:64px;top:250px;width:820px}
-  #fin .tiles{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  #fin .tile{background:#1d1d1d;border-radius:12px;padding:16px 20px}
-  #fin .tile small{display:block;font-size:15px;letter-spacing:.1em;text-transform:uppercase;opacity:.6}
-  #fin .tile b{display:block;font-size:50px;color:var(--y);font-variant-numeric:tabular-nums;line-height:1.1}
-  #fin .tile em{font-style:normal;font-size:18px;opacity:.7}
-  #fin .l{font-size:15px;letter-spacing:.12em;text-transform:uppercase;opacity:.6;margin:26px 0 8px}
-  #fin .r{display:grid;grid-template-columns:1fr auto;gap:18px;font-size:26px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.12)}
-  #fin .r b{color:var(--y);font-variant-numeric:tabular-nums}
+  #recap .colL,#fin .colL{position:absolute;left:48px;top:236px;width:316px;display:flex;flex-direction:column;gap:12px}
+  #recap .tile,#fin .tile{background:#1d1d1d;border-radius:12px;padding:12px 18px}
+  #recap .tile small,#fin .tile small{display:block;font-size:15px;letter-spacing:.1em;text-transform:uppercase;opacity:.6}
+  #recap .tile b,#fin .tile b{display:block;font-size:46px;color:var(--y);font-variant-numeric:tabular-nums;line-height:1.05}
+  #recap .tile em,#fin .tile em{font-style:normal;font-size:17px;opacity:.7}
+  #fin .colL .tile{padding:18px 20px}#fin .colL .tile b{font-size:56px}
+  #recap .colR,#fin .colR{position:absolute;left:1556px;top:236px;width:316px}
+  #recap .l,#fin .l{font-size:15px;letter-spacing:.12em;text-transform:uppercase;opacity:.6;margin:0 0 8px}
+  #recap .colR .l+.r,#fin .colR .l+.r{margin-top:0}
+  #recap .colR .r~.l,#fin .colR .r~.l{margin-top:28px}
+  #recap .r,#fin .r{display:grid;grid-template-columns:1fr auto auto;gap:12px;font-size:24px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.12);align-items:center}
+  #recap .r span,#fin .r span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #recap .r em{font-style:normal;opacity:.6;font-size:17px}
+  #recap .r b,#fin .r b{color:var(--y);font-variant-numeric:tabular-nums;text-align:right;min-width:34px}
+  #fin .sub{font-size:18px;opacity:.7;margin-top:6px}
+  #recap .foot,#fin .foot{position:absolute;left:400px;width:1120px;top:900px;font-size:28px;text-align:center}
+  #fin .foot span{display:block;color:var(--y)}
+  #recap .foot.chart{top:892px;text-align:left}#recap .foot.chart svg{width:1120px;height:150px;display:block}
+  #recap.withband .hdr{display:none}
+
   /* --- bandeau temps mort (écran « temps mort » : stats + décompte) --- */
   .tband{position:absolute;left:0;right:0;top:0;height:120px;background:var(--y);color:#111;display:none;align-items:center;justify-content:space-between;padding:0 64px;font-weight:900;text-transform:uppercase;font-size:40px;letter-spacing:.04em;box-shadow:0 8px 30px rgba(0,0,0,.4);z-index:5}
   .tband.on{display:flex}.tband .cd{font-size:84px;font-variant-numeric:tabular-nums;background:#111;color:var(--y);border-radius:12px;padding:0 26px;line-height:1.1}
   .tband.over .cd{background:#D7261E;color:#fff}.tband .sc{font-size:44px;font-variant-numeric:tabular-nums}
-  #recap.withband .hdr{display:none}#recap.withband .content{padding-top:170px}
   .idle{color:#fff;background:rgba(0,0,0,.6);padding:8px 14px;border-radius:8px;font-size:18px;display:none}
 </style>
 </head>
@@ -171,7 +152,7 @@
 </div>
 <script type="module">
 // tout est dessiné sur une scène 1920×1080, mise à l'échelle de la fenêtre du widget (rien n'est coupé, quelle que soit sa taille)
-const OV_BUILD = "20261129175056";
+const OV_BUILD = "20261129175716";
 // mise à jour automatique : si une nouvelle version de l'overlay est en ligne, la page se recharge toute seule
 setInterval(async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
@@ -246,6 +227,16 @@ function sceneOf(m){
 function vsBlock(m, mid){
   return `<div class="vs"><div class="t">${crest}<span>${esc(teamName(m))}</span></div><div class="mid ${mid ? "" : "v"}">${mid || "VS"}</div><div class="t"><span>${esc(m.opponent || "Adversaire")}</span>${oppCrest(m)}</div></div>`;
 }
+/* fenêtre centrale (transparente) : laisse voir le milieu de l'image de la caméra, là où se joue le match */
+const WIN = {x:400, y:236, w:1120, h:630};
+const winStyle = () => `left:${WIN.x}px;top:${WIN.y}px;width:${WIN.w}px;height:${WIN.h}px`;
+const maskSvg = () => `<svg class="mask" viewBox="0 0 1920 1080"><path fill="#111" fill-rule="evenodd" d="M0 0H1920V1080H0Z M${WIN.x} ${WIN.y}h${WIN.w}v${WIN.h}h-${WIN.w}Z"/></svg>`;
+const tilesHtml = a => [
+  `<div class="tile"><small>Réussite au tir</small><b>${pct(a.buts, a.tirs)}</b><em>${a.buts} buts / ${a.tirs} tirs</em></div>`,
+  `<div class="tile"><small>Arrêts</small><b>${pct(a.arrets, a.cadres)}</b><em>${a.arrets} sur ${a.cadres} cadrés</em></div>`,
+  `<div class="tile"><small>Jets de 7 m</small><b>${a.sevB}/${a.sev}</b><em>${pct(a.sevB, a.sev)}</em></div>`,
+  `<div class="tile"><small>Exclusions</small><b>${a.deux}</b><em>${a.cartons} carton${a.cartons > 1 ? "s" : ""}</em></div>`,
+  `<div class="tile"><small>Buts encaissés</small><b>${a.cadres - a.arrets}</b><em>${a.them} points adverses</em></div>`];
 function renderScene(m){
   const sc = sceneOf(m), card = $("card"), w = $("wait"), r = $("recap");
   const show = (el, on) => el.classList.toggle("on", on);
@@ -282,31 +273,20 @@ function renderScene(m){
   }
   if (card.dataset.k !== html){ card.dataset.k = html; card.innerHTML = html; }
   show(card, !!html);
-  // écran de fin plein écran (&face=0 : sans rond caméra ; &face=Nom : légende du rond)
+  // écran de fin plein écran : stats autour d'une grande fenêtre centrale qui laisse voir le milieu de l'image (le terrain)
   const fin = $("fin");
   if (sc === "post"){
-    const a = stats(m), h1 = stats(m, 1), faceOn = !!q.get("face") && q.get("face") !== "0";
+    const a = stats(m), h1 = stats(m, 1);
     const res = s.us > s.them ? "Victoire" : s.us < s.them ? "Défaite" : "Match nul";
-    const W = {x:960, y:262, w:896, h:504}, F = {cx:1120, cy:900, r:120};
-    const key = JSON.stringify([s, a.us, a.tirs, a.cadres, a.deux, faceOn, players && Object.keys(players).length]);
+    const key = JSON.stringify([s, a.us, a.tirs, a.cadres, a.deux, Object.keys(players).length]);
     if (fin.dataset.k !== key){ fin.dataset.k = key;
-      fin.innerHTML = `<svg class="mask" viewBox="0 0 1920 1080"><path fill="#111" fill-rule="evenodd" d="M0 0H1920V1080H0Z M${W.x} ${W.y}h${W.w}v${W.h}h-${W.w}Z${faceOn ? ` M${F.cx - F.r} ${F.cy}a${F.r} ${F.r} 0 1 0 ${2 * F.r} 0a${F.r} ${F.r} 0 1 0 -${2 * F.r} 0Z` : ""}"/></svg>
-      <div class="win" style="left:${W.x}px;top:${W.y}px;width:${W.w}px;height:${W.h}px"><span>● Le terrain</span></div>
-      ${faceOn ? "" : `<div style="position:absolute;left:${W.x}px;top:${W.y + W.h + 50}px;width:${W.w}px;font-size:28px;line-height:1.4;text-align:center">Merci d'avoir suivi le match !<br><span style="color:var(--y)">Débrief et stats complètes sur le site du club.</span></div>`}
-      ${faceOn ? `<div class="face" style="left:${F.cx - F.r}px;top:${F.cy - F.r}px;width:${2 * F.r}px;height:${2 * F.r}px"><span>🎙 ${esc(q.get("face") || "Le mot de la fin")}</span></div>
-        <div style="position:absolute;left:${F.cx + F.r + 40}px;top:${F.cy - 70}px;width:${1856 - F.cx - F.r - 40}px;font-size:24px;line-height:1.4;opacity:.8">Merci d'avoir suivi le match !<br><span style="color:var(--y)">Débrief et stats complètes sur le site du club.</span></div>` : ""}
+      fin.innerHTML = maskSvg() + `<div class="win" style="${winStyle()}"><span>● Le terrain</span></div>
       <div class="hdr">${crest}<div><div class="tt">Fin du match · ${esc(fmtDate(m.date))}</div><h1>${esc(teamName(m))} – ${esc(m.opponent || "")}</h1></div>
         <div class="res"><b>${s.us} – ${s.them}</b><em><span class="chip">${res}</span>Mi-temps ${h1.us} – ${h1.them}</em></div></div>
-      <div class="left">
-        <div class="tiles">
-          <div class="tile"><small>Réussite au tir</small><b>${pct(a.buts, a.tirs)}</b><em>${a.buts} buts / ${a.tirs} tirs</em></div>
-          <div class="tile"><small>Arrêts</small><b>${pct(a.arrets, a.cadres)}</b><em>${a.arrets} sur ${a.cadres} tirs cadrés</em></div>
-          <div class="tile"><small>Jets de 7 m</small><b>${a.sevB}/${a.sev}</b><em>${pct(a.sevB, a.sev)}</em></div>
-          <div class="tile"><small>Exclusions</small><b>${a.deux}</b><em>${a.cartons} carton${a.cartons > 1 ? "s" : ""}</em></div>
-        </div>
-        <div class="l">Meilleurs buteurs</div>${a.top.slice(0, 3).map((x, i) => `<div class="r"><span>${["🥇","🥈","🥉"][i]} ${esc(x.name)}</span><b>${x.buts}</b></div>`).join("") || "–"}
-        ${a.gk[0] ? `<div class="l">Gardien</div><div class="r"><span>🧤 ${esc(a.gk[0].name)}</span><b>${a.gk[0].arrets} arrêts · ${pct(a.gk[0].arrets, a.gk[0].cadres)}</b></div>` : ""}
-      </div>`; }
+      <div class="colL">${tilesHtml(a).slice(0, 4).join("")}</div>
+      <div class="colR"><div class="l">Meilleurs buteurs</div>${a.top.slice(0, 3).map((x, i) => `<div class="r"><span>${["🥇","🥈","🥉"][i]} ${esc(x.name)}</span><b>${x.buts}</b></div>`).join("") || "–"}
+        ${a.gk[0] ? `<div class="l">Gardien</div><div class="r"><span>🧤 ${esc(a.gk[0].name)}</span><b>${a.gk[0].arrets}</b></div><div class="sub">${pct(a.gk[0].arrets, a.gk[0].cadres)} des tirs cadrés</div>` : ""}</div>
+      <div class="foot">Merci d'avoir suivi le match ! <span>Débrief et stats complètes sur le site du club.</span></div>`; }
   }
   show(fin, sc === "post");
   show($("waitbg"), sc === "wait");
@@ -316,29 +296,17 @@ function renderScene(m){
   if (sc === "recap" || sc === "tmo"){
     const a = stats(m), h1 = stats(m, 1), done = m.status === "done";
     const n = 2 * H(m), mx = Math.max(5, ...a.cum.map(x => Math.max(x.us, x.them)));
-    const X = t => 20 + (1032 * t / n), Y = v => 200 - 180 * v / mx;
+    const X = t => 10 + (1100 * t / n), Y = v => 140 - 130 * v / mx;
     const path = k => "M" + [{t:0, us:0, them:0}, ...a.cum].map(p => `${X(p.t).toFixed(1)},${Y(p[k]).toFixed(1)}`).join("L");
-    const key = JSON.stringify([s, a.us, a.them, a.tirs, a.cadres, a.deux, done]);
+    const key = JSON.stringify([s, a.us, a.them, a.tirs, a.cadres, a.deux, done, Object.keys(players).length]);
     if (r.dataset.k !== key){ r.dataset.k = key;
-      r.innerHTML = `<div class="pan top"></div><div class="pan left"></div><div class="pan rgt"></div><div class="pan rgt2"></div><div class="pan bot"></div>
-      <div class="win"><span>● ${done ? "Le terrain" : "En direct"}</span></div>
-      <div class="content">
-        <div class="hdr">${crest}<div><div class="tt">${done ? "Résumé du match" : "Le match en chiffres"} · ${esc(fmtDate(m.date))}</div><h1>${esc(teamName(m))} – ${esc(m.opponent || "")}</h1></div>
-          <div><div class="sc">${s.us} – ${s.them}</div><div class="sub">Mi-temps ${h1.us} – ${h1.them}</div></div></div>
-        <div class="tiles">
-          <div class="tile"><small>Réussite au tir</small><b>${pct(a.buts, a.tirs)}</b><em>${a.buts} buts / ${a.tirs} tirs</em></div>
-          <div class="tile"><small>Arrêts</small><b>${pct(a.arrets, a.cadres)}</b><em>${a.arrets} sur ${a.cadres} tirs cadrés</em></div>
-          <div class="tile"><small>Jets de 7 m</small><b>${a.sevB}/${a.sev}</b><em>${pct(a.sevB, a.sev)}</em></div>
-          <div class="tile"><small>Exclusions</small><b>${a.deux}</b><em>${a.cartons} carton${a.cartons > 1 ? "s" : ""}</em></div>
-          <div class="tile"><small>Buts encaissés</small><b>${a.cadres - a.arrets}</b><em>${a.them} points adverses</em></div>
-        </div>
-      </div>
-      <div class="cols">
-        <div><div class="l">Buteurs</div>${a.top.slice(0, 5).map(x => `<div class="r"><span>${esc(x.name)}</span><em>${x.tirs} tirs</em><b>${x.buts}</b></div>`).join("") || "–"}</div>
-        <div><div class="l">Gardiens</div>${a.gk.slice(0, 2).map(x => `<div class="r"><span>${esc(x.name)}</span><em>${pct(x.arrets, x.cadres)}</em><b>${x.arrets}</b></div>`).join("") || "–"}
-          <div class="l" style="margin-top:22px">Évolution du score</div>
-          <svg viewBox="0 0 1072 220" preserveAspectRatio="none" style="height:120px"><line x1="${X(H(m))}" y1="0" x2="${X(H(m))}" y2="200" stroke="#555" stroke-dasharray="6 6"/><path d="${path("them")}" fill="none" stroke="#888" stroke-width="5"/><path d="${path("us")}" fill="none" stroke="#F5C400" stroke-width="6"/></svg></div>
-      </div>`; }
+      r.innerHTML = maskSvg() + `<div class="win" style="${winStyle()}"><span>● ${done ? "Le terrain" : "En direct"}</span></div>
+      <div class="hdr">${crest}<div><div class="tt">${done ? "Résumé du match" : "Le match en chiffres"} · ${esc(fmtDate(m.date))}</div><h1>${esc(teamName(m))} – ${esc(m.opponent || "")}</h1></div>
+        <div class="res"><b>${s.us} – ${s.them}</b><em>Mi-temps ${h1.us} – ${h1.them}</em></div></div>
+      <div class="colL">${tilesHtml(a).join("")}</div>
+      <div class="colR"><div class="l">Buteurs</div>${a.top.slice(0, 5).map(x => `<div class="r"><span>${esc(x.name)}</span><em>${x.tirs} tirs</em><b>${x.buts}</b></div>`).join("") || "–"}
+        <div class="l">Gardiens</div>${a.gk.slice(0, 2).map(x => `<div class="r"><span>${esc(x.name)}</span><em>${pct(x.arrets, x.cadres)}</em><b>${x.arrets}</b></div>`).join("") || "–"}</div>
+      <div class="foot chart"><span class="l">Évolution du score</span><svg viewBox="0 0 1120 150" preserveAspectRatio="none"><line x1="${X(H(m))}" y1="0" x2="${X(H(m))}" y2="140" stroke="#555" stroke-dasharray="6 6"/><path d="${path("them")}" fill="none" stroke="#888" stroke-width="4"/><path d="${path("us")}" fill="none" stroke="#F5C400" stroke-width="5"/></svg></div>`; }
   }
   show(r, sc === "recap" || sc === "tmo");
 }

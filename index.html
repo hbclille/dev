@@ -1849,7 +1849,7 @@ function viewKit(){
       ["pre", "Avant-match", "Encadré en bas de l'écran : les deux équipes, l'heure du coup d'envoi, le lieu, les arbitres (à domicile) et la liste des convoqués.", "Pendant l'échauffement, avant le coup d'envoi."],
       ["half", "Mi-temps", "Encadré en bas de l'écran avec le bandeau du score : score de la 1re mi-temps, réussite au tir, arrêts, meilleur buteur, exclusions.", "Pendant la pause."],
       ["tmo", "Temps mort", "Le résumé stats plein écran, avec en haut un bandeau jaune : l'équipe qui a pris le temps mort, le <b>décompte d'1 minute</b> et le score. En mode Auto, il s'affiche tout seul quand on appuie sur « Temps mort » dans la saisie, puis on revient au score à la reprise.", "Pendant un temps mort (automatique)."],
-      ["recap", "Résumé stats", "Plein écran : score, score à la mi-temps, réussite au tir, arrêts, jets de 7 m, exclusions, buts encaissés, top 5 des buteurs, gardiens, courbe du score. Fenêtre transparente en bas à droite où l'on voit la caméra (sur téléphone : le coin bas droit de l'image ; sur PC : réduire la source caméra pour qu'elle tienne dans le cadre).", "À la mi-temps ou après le match, quelques dizaines de secondes."],
+      ["recap", "Résumé stats", "Plein écran : score, score à la mi-temps, réussite au tir, arrêts, jets de 7 m, exclusions, buts encaissés, top 5 des buteurs, gardiens, courbe du score. Grande fenêtre transparente au centre : on y voit le milieu de l'image de la caméra, donc le jeu.", "À la mi-temps ou après le match, quelques dizaines de secondes."],
       ["post", "Fin du match", "Plein écran : score final, victoire / défaite, mi-temps, réussite au tir, arrêts, 7 m, exclusions, top 3 des buteurs et gardien, avec une <b>fenêtre « Le terrain »</b> où l'on voit l'image de la caméra. Reste affiché 2 h après « Fin du match ».", "Après le coup de sifflet final, avant de couper le live."],
       ["none", "Rien", "N'affiche aucune incrustation, seulement la caméra.", "Pour une image propre (célébration, interview…)."]
     ].map(([k, n, d, w]) => `<div class="kit-scene"><div class="kit-scene-h"><b>${n}</b>${k === "none" ? "" : `<span class="muted" style="font-size:12px">bouton « ${(SCENES.find(x => x[0] === k) || [,""])[1]} »</span>`}</div>
@@ -2383,7 +2383,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261129175056";
+const HBCL_BUILD = "20261129175715";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
