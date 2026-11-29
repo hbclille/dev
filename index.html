@@ -281,6 +281,7 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
 .pchip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 4px}
 .pchip .av-c{width:24px;height:24px;font-size:10px;border-width:1px}
 .gkadd{margin-left:auto;max-width:100%}
+.possel.mini{padding:2px 4px;font-size:12px;border-radius:6px}
 .pchip.off{opacity:.7;border-style:dashed}
 .pchip .x{border:0;background:none;font-size:16px;line-height:1;cursor:pointer;color:var(--muted);padding:0 0 0 2px}
 @media (max-width:520px){.av-c{width:28px;height:28px;font-size:10px}.av-c.big{width:38px;height:38px}}
@@ -798,7 +799,7 @@ const mapsUrl = a => "https://www.google.com/maps/search/?api=1&query=" + encode
 const addrLine = m => m.address ? `<a class="addr" href="${mapsUrl(m.address)}" target="_blank" rel="noopener">📍 ${esc(m.address)} <span>Itinéraire</span></a>` : "";
 const isPlayed = m => m.status === "done" || (!notStarted(m) && (!m.date || m.date < todayIso()));
 function matchCard(m){
-  const sc = m.score, played = isPlayed(m), upcoming = !played && notStarted(m), nConv = (m.lineup || []).length;
+  const sc = m.score, played = isPlayed(m), upcoming = !played && notStarted(m), nConv = convIds(m).length;
   const res = sc && m.status === "done" ? (sc.us > sc.them ? '<span class="chip w">Victoire</span>' : sc.us < sc.them ? '<span class="chip l">Défaite</span>' : '<span class="chip">Nul</span>')
     : upcoming ? (m.date === todayIso() ? '<span class="chip" style="background:var(--brand);color:var(--on-brand)">Aujourd\'hui</span>' : '<span class="chip">À venir</span>')
     : m.status !== "done" ? '<span class="chip" style="background:#E5322D;color:#fff">En cours</span>' : "";
@@ -811,7 +812,7 @@ function matchCard(m){
   return `<article class="mcard${upcoming ? " next" : ""}">
     <div class="row"><span class="tlogo">${LOGO[m.team ? logoKey(m.team, seasonOf(m)) : "club"]}</span><span class="chip team">${esc(mTeamName(m))}</span>${res}<span class="sp muted" style="font-size:13px">${esc(upcoming ? fmtLongDate(m.date, m.time) : fmtDate(m.date))}${m.place ? " · " + esc(m.place) : ""}</span></div>
     <div class="mscore"><div class="t">${esc(mTeamName(m))}</div><div class="s num">${upcoming ? '<span style="font-size:22px">vs</span>' : sc ? sc.us + " – " + sc.them : "– –"}</div><div class="t">${esc(m.opponent || "Adversaire")}</div></div>
-    ${upcoming || !played ? addrLine(m) : ""}${conv}<div class="row">${btns}</div>
+    ${upcoming || !played ? addrLine(m) + refsLine(m) : ""}${conv}<div class="row">${btns}</div>
   </article>`;
 }
 function viewHome(){
@@ -843,7 +844,7 @@ function draftFor(){
   if (S.ui.draft) return S.ui.draft;
   if (S.route.view === "edit"){
     const m = S.matches[S.route.id]; if (!m) return null;
-    S.ui.draft = {team:m.team || "", opponent:m.opponent || "", date:m.date || "", time:m.time || "", place:m.place || "", address:m.address || "", halfLen:m.halfLen || 30, femaleDouble:m.femaleDouble !== false, lineup:[...(m.lineup || [])], gks:[...matchGks(m)], season:seasonOf(m)};
+    S.ui.draft = {team:m.team || "", opponent:m.opponent || "", date:m.date || "", time:m.time || "", place:m.place || "", address:m.address || "", ref1:(m.refs || [])[0] || "", ref2:(m.refs || [])[1] || "", halfLen:m.halfLen || 30, femaleDouble:m.femaleDouble !== false, lineup:[...(m.lineup || [])], gks:[...matchGks(m)], season:seasonOf(m)};
   } else {
     const today = new Date(); const iso = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     S.ui.draft = {team:"lillicoptere", opponent:"", date:iso, place:"Domicile", halfLen:30, femaleDouble:true, lineup:[], gks:[], season:seasonFromDate(iso)};
@@ -864,6 +865,9 @@ function viewForm(){
       <label class="f">Heure du coup d'envoi<input id="f-time" type="time" data-k="time" value="${esc(d.time || "")}"></label>
       <label class="f">Saison<select id="f-season" data-k="season">${[...new Set([d.season, ...seasonsList(), (() => { const [a, b] = curSeason().split("-").map(Number); return `${a + 1}-${b + 1}`; })()])].filter(Boolean).sort().reverse().map(x => `<option value="${x}" ${d.season === x ? "selected" : ""}>${x.replace("-", "–")}</option>`).join("")}</select></label>
       <label class="f">Lieu<select id="f-place" data-k="place">${["Domicile","Extérieur","Terrain neutre"].map(x => `<option ${d.place === x ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+      <label class="f">Arbitre 1<input id="f-ref1" data-k="ref1" list="ref-list" value="${esc(d.ref1 || "")}" placeholder="nom, de n'importe quelle équipe"></label>
+      <label class="f">Arbitre 2<input id="f-ref2" data-k="ref2" list="ref-list" value="${esc(d.ref2 || "")}" placeholder="facultatif"></label>
+      <datalist id="ref-list">${[...new Set([...playersArr().filter(p => p.active !== false).map(p => p.name), ...Object.values(S.matches).flatMap(x => x.refs || [])].filter(Boolean))].map(n => `<option value="${esc(n)}">`).join("")}</datalist>
       <label class="f" style="grid-column:1/-1">Adresse de la salle<input id="f-addr" data-k="address" list="addr-list" value="${esc(d.address || "")}" placeholder="ex. Salle Jean Zay, 4 rue …, Lille"><datalist id="addr-list">${[...new Set(Object.values(S.matches).map(x => x.address).filter(Boolean))].map(a => `<option value="${esc(a)}">`).join("")}</datalist></label>
       <label class="f">Durée d'une mi-temps (min)<input id="f-half" type="number" min="5" max="45" data-k="halfLen" value="${d.halfLen}"></label>
     </div>
@@ -1557,7 +1561,7 @@ function upcomingBlock(list, title){
     return `<article class="mcard next">
       <div class="row"><span class="tlogo">${LOGO[m.team ? logoKey(m.team, seasonOf(m)) : "club"]}</span><span class="chip team">${esc(mTeamName(m))}</span><span class="chip">${n === 1 ? "Demain" : "Dans " + n + " jours"}</span></div>
       <div class="mscore"><div class="t">${esc(mTeamName(m))}</div><div class="s num" style="font-size:22px">vs</div><div class="t">${esc(m.opponent || "Adversaire")}</div></div>
-      <div class="muted" style="font-size:14px">${esc(fmtLongDate(m.date, m.time))}${m.place ? " · " + esc(m.place) : ""}${(m.lineup || []).length ? ` · ${(m.lineup || []).length} joueurs convoqués` : ""}</div>
+      <div class="muted" style="font-size:14px">${esc(fmtLongDate(m.date, m.time))}${m.place ? " · " + esc(m.place) : ""}${convIds(m).length ? ` · ${convIds(m).length} joueurs convoqués` : ""}</div>${refsLine(m)}
       ${addrLine(m)}<div class="row"><a class="btn small primary" href="#compo-${m.id}">Voir la compo</a></div>
     </article>`; }).join("")}</div></div>`;
 }
@@ -1633,24 +1637,25 @@ function autoCompo(m){
   for (const id of m.lineup || []){ const p = pl(id); const sl = p.gk || p.poste === "Gardien" ? "GB" : (SLOTS.find(x => x.poste === p.poste) || {}).k; if (sl) c[sl].push(id); }
   return c;
 }
-const compoOf = m => { const base = m.compo || autoCompo(m); const ok = new Set(m.lineup || []); return Object.fromEntries(SLOTS.map(x => [x.k, (base[x.k] || []).filter(id => ok.has(id))])); };
+const convIds = m => m.compo ? [...new Set(Object.values(compoOf(m)).flat())] : (m.lineup || []);
+const refsLine = m => (m.refs || []).filter(Boolean).length ? `<div class="muted" style="font-size:13px">🟨 Arbitres : ${(m.refs || []).filter(Boolean).map(esc).join(" · ")}</div>` : "";
+const compoOf = m => { const base = m.compo || autoCompo(m); return Object.fromEntries(SLOTS.map(x => [x.k, [...(base[x.k] || [])]])); };
 const avatar = (id, big) => { const p = pl(id); return `<span class="av-c${big ? " big" : ""}" title="${esc(p.name)}">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(initials(p.name))}</span>`; };
 function viewCompo(){
   const m = S.matches[S.route.id];
   if (!m) return `<div class="empty"><b>Match introuvable</b><a class="btn" href="#direct">Retour</a></div>`;
   const c = compoOf(m), edit = canCompo(m), placed = new Set(Object.values(c).flat());
-  const bench = (m.lineup || []).filter(id => !placed.has(id));
-  const lu = new Set(m.lineup || []);
-  const avail = playersArr().filter(p => p.active !== false && !lu.has(p.id) && inTeam(p, m.team)).map(p => p.id);
+  const avail = [...new Set([...(m.lineup || []).filter(id => !placed.has(id)), ...playersArr().filter(p => p.active !== false && !placed.has(p.id) && inTeam(p, m.team)).map(p => p.id)])]
+    .sort((a, b) => pl(a).name.localeCompare(pl(b).name, "fr"));
   const slotHtml = x => `<div class="slot" style="left:${x.x}%;top:${x.y}%">
       <div class="avs">${c[x.k].length ? c[x.k].slice(0, 4).map((id, i) => avatar(id, i === 0)).join("") : `<span class="av-c empty">?</span>`}</div>
       <div class="slot-n">${x.k}</div></div>`;
   const list = x => `<div class="slot-l"><b>${x.name}</b>
       <div class="chips">${c[x.k].map(id => `<span class="pchip"><a class="plink" href="#joueur-${id}">${esc(pl(id).name)}</a>${edit ? `<button class="x" data-act="compo-rm" data-slot="${x.k}" data-id="${id}" aria-label="Retirer ${esc(pl(id).name)}">×</button>` : ""}</span>`).join("") || `<span class="muted">—</span>`}
-      ${edit ? `<select class="possel" data-compoadd="${x.k}"><option value="">+ Ajouter</option>${(m.lineup || []).filter(id => !c[x.k].includes(id)).map(id => `<option value="${id}">${esc(pl(id).name)}${placed.has(id) ? " (actuellement " + SLOTS.find(x => c[x.k].includes(id)).k + ")" : ""}</option>`).join("")}${avail.length ? `<optgroup label="Pas encore convoqués">${avail.map(id => `<option value="${id}">${esc(pl(id).name)}</option>`).join("")}</optgroup>` : ""}</select>` : ""}</div></div>`;
+      ${edit ? `<select class="possel" data-compoadd="${x.k}"><option value="">+ Ajouter</option>${[...placed].filter(id => !c[x.k].includes(id)).map(id => `<option value="${id}">${esc(pl(id).name)} (actuellement ${SLOTS.find(x => c[x.k].includes(id)).k})</option>`).join("")}${avail.length ? `<optgroup label="Non convoqués">${avail.map(id => `<option value="${id}">${esc(pl(id).name)}</option>`).join("")}</optgroup>` : ""}</select>` : ""}</div></div>`;
   return `<div class="eyebrow">${esc(fmtLongDate(m.date, m.time))}${m.place ? " · " + esc(m.place) : ""}</div>
   <h1>Compo · ${esc(mTeamName(m))} – ${esc(m.opponent || "")}</h1>
-  ${addrLine(m)}
+  ${addrLine(m)}${refsLine(m)}
   ${edit ? `<div class="row" style="margin-top:8px"><a class="btn small" href="#edit-${m.id}">Modifier la convocation</a><button class="btn small" data-act="compo-reset">Repartir des postes de l'effectif</button><span class="muted sp" style="font-size:12px">${m.compo ? "Compo modifiée à la main" : "Compo proposée d'après les postes"}</span></div>` : ""}
   ${(m.lineup || []).length || avail.length ? `<div class="compowrap"><div class="court">
     <svg viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
@@ -1663,13 +1668,15 @@ function viewCompo(){
     ${SLOTS.map(slotHtml).join("")}
   </div>
   <div class="slotgrid">${SLOTS.map(list).join("")}</div></div>
-  <div class="section"><h3>Remplaçants / sans poste · ${bench.length}</h3><div class="chips">${bench.map(id => `<span class="pchip">${avatar(id)}<a class="plink" href="#joueur-${id}">${esc(pl(id).name)}</a></span>`).join("") || `<span class="muted">Tout le monde est placé.</span>`}</div></div>
-  ${avail.length ? `<div class="section"><h3>Pas encore convoqués · ${esc(mTeamName(m))} · ${avail.length}</h3>
-    ${edit ? `<p class="muted" style="margin:0 0 6px;font-size:13px">Touche « + » pour convoquer, ou place-les directement sur un poste avec « + Ajouter ».</p>` : ""}
-    <div class="chips">${avail.map(id => `<span class="pchip off">${avatar(id)}<a class="plink" href="#joueur-${id}">${esc(pl(id).name)}</a>${edit ? `<button class="x" data-act="compo-conv" data-id="${id}" aria-label="Convoquer ${esc(pl(id).name)}">+</button>` : ""}</span>`).join("")}</div></div>` : ""}`
-  : `<div class="empty" style="margin-top:16px"><b>Pas encore de joueurs convoqués</b>${edit ? `<a class="btn" href="#edit-${m.id}">Choisir les joueurs</a>` : `<span>Les capitaines n'ont pas encore fait la compo.</span>`}</div>`}`;
+  <div class="section"><h3>Non convoqués · ${esc(mTeamName(m))} · ${avail.length}</h3>
+    ${edit ? `<p class="muted" style="margin:0 0 6px;font-size:13px">Sont convoqués les joueurs placés sur un poste (${placed.size}). Pour convoquer quelqu'un, choisis son poste dans le menu à côté de son nom ; pour le retirer, touche × sur son poste.</p>` : ""}
+    <div class="chips">${avail.map(id => `<span class="pchip off">${avatar(id)}<a class="plink" href="#joueur-${id}">${esc(pl(id).name)}</a>${edit ? `<select class="possel mini" data-placeid="${id}" aria-label="Convoquer ${esc(pl(id).name)} à un poste"><option value="">+ poste</option>${SLOTS.map(x => `<option value="${x.k}">${x.k} · ${x.name}${(pl(id).gk || pl(id).poste === "Gardien" ? "GB" : (SLOTS.find(y => y.poste === pl(id).poste) || {}).k) === x.k ? " ★" : ""}</option>`).join("")}</select>` : ""}</span>`).join("") || `<span class="muted">Toute l'équipe est convoquée.</span>`}</div></div>`
+  : `<div class="empty" style="margin-top:16px"><b>Aucun joueur dans cette équipe</b>${edit ? `<a class="btn" href="#edit-${m.id}">Choisir les joueurs</a>` : `<span>Les capitaines n'ont pas encore fait la compo.</span>`}</div>`}`;
 }
-async function saveCompo(m, c){ try { await Store.put("matches", m.id, {...strip(m), compo:c}); } catch(e){} }
+async function saveCompo(m, c){
+  const lineup = [...new Set(Object.values(c).flat())];   // convoked = placed on the court
+  try { await Store.put("matches", m.id, {...strip(m), compo:c, lineup, gks:lineup.filter(x => pl(x).gk || (c.GB || []).includes(x))}); } catch(e){}
+}
 
 /* ---- season ---- */
 function viewSeason(){
@@ -1968,6 +1975,8 @@ document.addEventListener("change", async ev => {
   if (t.dataset.photo && t.files && t.files[0]){ savePhoto(t.dataset.photo, t.files[0]); t.value = ""; return; }
   if (t.dataset.gkadd && t.value){ const m = S.matches[S.route.id], id = t.value;
     await patchMatch(m, {gks:[...new Set([...matchGks(m), id])], gkOn:id}); toast(esc(pl(id).name) + " dans les buts"); return; }
+  if (t.dataset.placeid && t.value){ const m = S.matches[S.route.id], c = compoOf(m), id = t.dataset.placeid;
+    for (const k in c) c[k] = c[k].filter(x => x !== id); c[t.value].push(id); await saveCompo(m, c); toast(esc(pl(id).name) + " convoqué·e · " + t.value); return; }
   if (t.dataset.compoadd && t.value){ const m = S.matches[S.route.id], c = compoOf(m), id = t.value;
     for (const k in c) c[k] = c[k].filter(x => x !== id);   // a player holds one position only
     c[t.dataset.compoadd].push(id);
@@ -2009,7 +2018,14 @@ document.addEventListener("submit", async ev => {
     const d = S.ui.draft; if (!d.opponent.trim()){ toast("Indique le nom de l'adversaire."); return; }
     const edit = S.route.view === "edit"; const id = edit ? S.route.id : uid("m");
     const base = edit ? strip(S.matches[id]) : {status:"live", createdAt:Date.now(), clock:{half:1, base:0, running:false, startedAt:null}};
-    const data = {...base, team:d.team, opponent:d.opponent.trim(), date:d.date, time:d.time || "", place:d.place, address:(d.address || "").trim(), halfLen:Math.max(5, Math.min(45, +d.halfLen || 30)), femaleDouble:!!d.femaleDouble, lineup:d.lineup, gks:d.lineup.filter(id => pl(id).gk), season:d.season || seasonFromDate(d.date) || curSeason()};
+    const data = {...base, team:d.team, opponent:d.opponent.trim(), date:d.date, time:d.time || "", place:d.place, address:(d.address || "").trim(), refs:[(d.ref1 || "").trim(), (d.ref2 || "").trim()].filter(Boolean), halfLen:Math.max(5, Math.min(45, +d.halfLen || 30)), femaleDouble:!!d.femaleDouble, lineup:d.lineup, gks:d.lineup.filter(id => pl(id).gk), season:d.season || seasonFromDate(d.date) || curSeason()};
+    if (data.compo){   // keep the court in step with the convocation
+      const keep = new Set(data.lineup), c = Object.fromEntries(SLOTS.map(x => [x.k, (data.compo[x.k] || []).filter(i => keep.has(i))]));
+      const placed = new Set(Object.values(c).flat()), lost = [];
+      for (const i of data.lineup) if (!placed.has(i)){ const p = pl(i), k = p.gk || p.poste === "Gardien" ? "GB" : (SLOTS.find(x => x.poste === p.poste) || {}).k; if (k) c[k].push(i); else lost.push(p.name); }
+      data.compo = c; data.lineup = [...new Set(Object.values(c).flat())];
+      if (lost.length) toast(`${lost.join(", ")} sans poste : place-les dans la Compo pour les convoquer.`);
+    }
     try { await Store.put("matches", id, data); S.ui.draft = null;
       if (!edit && data.date > todayIso()){ toast(`Match programmé : ${fmtLongDate(data.date, data.time)}`); location.hash = "#accueil"; } else location.hash = "#live-" + id; } catch(e){}
   } else if (ev.target.id === "loginform"){
@@ -2101,7 +2117,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261127215025";
+const HBCL_BUILD = "20261129094405";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
