@@ -282,6 +282,9 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
 .pchip .av-c{width:24px;height:24px;font-size:10px;border-width:1px}
 .gkadd{margin-left:auto;max-width:100%}
 .possel.mini{padding:2px 4px;font-size:12px;border-radius:6px}
+.kit-h{margin:18px 0 8px;font-size:15px}.kit-scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.kit-scene{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}.kit-scene p{margin:6px 0;font-size:14px;line-height:1.5}
+.kit-scene-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.kit-scene .kit-l{border:0;padding-bottom:0}.kit-scene .kit-l .l{min-width:0}
 .regie{margin-top:12px;display:flex;flex-direction:column;gap:6px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink)}
@@ -1818,14 +1821,19 @@ function viewKit(){
     ${kitLine("Adresse", ov)}
     <p class="muted" style="font-size:13px">Elle suit toute seule le match en cours. Fond transparent : score, chrono, buts, cartons, 2 minutes, temps morts, puis l'écran de fin du match.</p>
     <p style="max-width:80ch"><b>Un seul widget suffit</b> : avec cette adresse, l'écran change tout seul (avant-match → score → mi-temps → fin). Pour forcer un écran (attente, résumé stats…), utilise les boutons <b>« Écran du stream »</b> sur la page de saisie du match.</p>
-    <div class="kit-opts">
-      ${kitLine("Écran d'attente (cache la caméra)", ov + "?scene=wait")}
-      ${kitLine("Avant-match", ov + "?scene=pre")}
-      ${kitLine("Mi-temps", ov + "?scene=half")}
-      ${kitLine("Fin du match", ov + "?scene=post")}
-      ${kitLine("Résumé stats plein écran", ov + "?scene=recap")}
-    </div>
-    <p class="muted" style="font-size:13px">Ces adresses affichent toujours le même écran : pratique pour en faire des widgets séparés qu'on allume et éteint dans PRISM. Message personnalisé sur l'écran d'attente : ajoute <code>&amp;msg=Problème technique, on revient vite</code>. Résumé stats : la fenêtre en bas à droite est transparente, la caméra apparaît dedans (sur PC, réduis la source caméra pour qu'elle tienne dans le cadre).</p>
+    <h4 class="kit-h">Les écrans</h4>
+    <div class="kit-scenes">${[
+      ["live", "Score (direct)", "Bandeau en haut à gauche : score, chrono, mi-temps. S'animent tout seuls : buts, arrêts, cartons, 2 minutes avec décompte, temps morts avec décompte. Fond transparent, la caméra reste visible.", "Pendant tout le jeu."],
+      ["wait", "Attente", "Écran plein et opaque qui <b>cache la caméra</b> : logo, les deux équipes, le score s'il y en a un (sinon la date et l'heure) et un message (« Le match commence bientôt », « Le direct reprend dans un instant », « Merci d'avoir suivi le match ! »). Message personnalisé : ajouter <code>&amp;msg=ton texte</code> à l'adresse.", "Avant le début du live, pendant un problème technique, quand on ne veut pas diffuser l'image."],
+      ["pre", "Avant-match", "Encadré en bas de l'écran : les deux équipes, l'heure du coup d'envoi, le lieu, les arbitres (à domicile) et la liste des convoqués.", "Pendant l'échauffement, avant le coup d'envoi."],
+      ["half", "Mi-temps", "Encadré en bas de l'écran avec le bandeau du score : score de la 1re mi-temps, réussite au tir, arrêts, meilleur buteur, exclusions.", "Pendant la pause."],
+      ["recap", "Résumé stats", "Plein écran : score, score à la mi-temps, réussite au tir, arrêts, jets de 7 m, exclusions, buts encaissés, top 5 des buteurs, gardiens, courbe du score. Fenêtre transparente en bas à droite où l'on voit la caméra (sur téléphone : le coin bas droit de l'image ; sur PC : réduire la source caméra pour qu'elle tienne dans le cadre).", "À la mi-temps ou après le match, quelques dizaines de secondes."],
+      ["post", "Fin du match", "Carte avec le score final, victoire / défaite, score à la mi-temps, meilleurs buteurs et gardien. Reste affichée 2 h après « Fin du match ».", "Après le coup de sifflet final, avant de couper le live."],
+      ["none", "Rien", "N'affiche aucune incrustation, seulement la caméra.", "Pour une image propre (célébration, interview…)."]
+    ].map(([k, n, d, w]) => `<div class="kit-scene"><div class="kit-scene-h"><b>${n}</b>${k === "none" ? "" : `<span class="muted" style="font-size:12px">bouton « ${(SCENES.find(x => x[0] === k) || [,""])[1]} »</span>`}</div>
+        <p>${d}</p><p class="muted" style="font-size:13px"><b>Quand :</b> ${w}</p>
+        ${k === "none" ? "" : kitLine("Adresse seule", ov + "?scene=" + k)}</div>`).join("")}</div>
+    <p class="muted" style="font-size:13px">« Adresse seule » : affiche toujours cet écran-là, quoi qu'il arrive. Pratique pour en faire des widgets séparés qu'on allume et éteint soi-même dans PRISM, au lieu de passer par les boutons « Écran du stream ».</p>
     <div class="kit-opts">
       ${kitLine("Score en haut à droite", ov + "?pos=tr")}
       ${kitLine("Score plus gros", ov + "?scale=1.3")}
@@ -2352,7 +2360,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261129152649";
+const HBCL_BUILD = "20261129152806";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
