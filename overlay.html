@@ -138,6 +138,11 @@
   #fin .l{font-size:15px;letter-spacing:.12em;text-transform:uppercase;opacity:.6;margin:26px 0 8px}
   #fin .r{display:grid;grid-template-columns:1fr auto;gap:18px;font-size:26px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.12)}
   #fin .r b{color:var(--y);font-variant-numeric:tabular-nums}
+  /* --- bandeau temps mort (écran « temps mort » : stats + décompte) --- */
+  .tband{position:absolute;left:0;right:0;top:0;height:120px;background:var(--y);color:#111;display:none;align-items:center;justify-content:space-between;padding:0 64px;font-weight:900;text-transform:uppercase;font-size:40px;letter-spacing:.04em;box-shadow:0 8px 30px rgba(0,0,0,.4);z-index:5}
+  .tband.on{display:flex}.tband .cd{font-size:84px;font-variant-numeric:tabular-nums;background:#111;color:var(--y);border-radius:12px;padding:0 26px;line-height:1.1}
+  .tband.over .cd{background:#D7261E;color:#fff}.tband .sc{font-size:44px;font-variant-numeric:tabular-nums}
+  #recap.withband .hdr{display:none}#recap.withband .content{padding-top:170px}
   .idle{color:#fff;background:rgba(0,0,0,.6);padding:8px 14px;border-radius:8px;font-size:18px;display:none}
 </style>
 </head>
@@ -162,9 +167,17 @@
 <div class="full" id="wait"></div>
 <div class="full" id="recap"></div>
 <div class="full" id="fin"></div>
+<div class="tband" id="tband"><span>⏸ Temps mort <b id="tbT"></b></span><b class="cd" id="tbC">1:00</b><span class="sc" id="tbS"></span></div>
 </div>
 <script type="module">
 // tout est dessiné sur une scène 1920×1080, mise à l'échelle de la fenêtre du widget (rien n'est coupé, quelle que soit sa taille)
+const OV_BUILD = "20261129175056";
+// mise à jour automatique : si une nouvelle version de l'overlay est en ligne, la page se recharge toute seule
+setInterval(async () => { try {
+  const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
+  const v = (t.match(/OV_BUILD = "([^"]+)"/) || [])[1];
+  if (v && v !== OV_BUILD){ const u = new URL(location.href); if (u.searchParams.get("v") !== v){ u.searchParams.set("v", v); location.replace(u.toString()); } }
+} catch(e){} }, 60000);
 const stage = document.getElementById("stage");
 function fit(){ const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px,${(innerHeight - 1080 * s) / 2}px) scale(${s})`; }
 addEventListener("resize", fit); fit();
@@ -172,7 +185,7 @@ const q = new URLSearchParams(location.search);
 if (q.get("bg")) document.body.classList.add("test");
 const wrap = document.getElementById("wrap");
 if (q.get("pos")) wrap.classList.add(q.get("pos"));
-wrap.style.transform = `scale(${1.5 * +(q.get("scale") || 1)})`;   // le bandeau du score, un peu plus grand que la base 1920
+wrap.style.transform = `scale(${1.2 * +(q.get("scale") || 1)})`;   // le bandeau du score, un peu plus grand que la base 1920
 
 const V = "10.12.2";
 const { firebaseConfig } = await import("./firebase-config.js");
@@ -223,6 +236,7 @@ function sceneOf(m){
   const f = q.get("scene"); if (f && f !== "auto") return f;
   if (!m) return "none";
   if (m.scene && m.scene !== "auto") return m.scene;
+  if (m.status !== "done" && m.tmo && m.tmo.at && Date.now() - m.tmo.at < 62000) return "tmo";
   if (m.status === "done") return q.get("end") === "0" ? "live" : "post";
   const c = clockOf(m);
   if (!c.running && (c.half || 1) === 1 && !(c.base > 0) && !evs.length) return "pre";
@@ -271,13 +285,14 @@ function renderScene(m){
   // écran de fin plein écran (&face=0 : sans rond caméra ; &face=Nom : légende du rond)
   const fin = $("fin");
   if (sc === "post"){
-    const a = stats(m), h1 = stats(m, 1), faceOn = q.get("face") !== "0";
+    const a = stats(m), h1 = stats(m, 1), faceOn = !!q.get("face") && q.get("face") !== "0";
     const res = s.us > s.them ? "Victoire" : s.us < s.them ? "Défaite" : "Match nul";
     const W = {x:960, y:262, w:896, h:504}, F = {cx:1120, cy:900, r:120};
     const key = JSON.stringify([s, a.us, a.tirs, a.cadres, a.deux, faceOn, players && Object.keys(players).length]);
     if (fin.dataset.k !== key){ fin.dataset.k = key;
       fin.innerHTML = `<svg class="mask" viewBox="0 0 1920 1080"><path fill="#111" fill-rule="evenodd" d="M0 0H1920V1080H0Z M${W.x} ${W.y}h${W.w}v${W.h}h-${W.w}Z${faceOn ? ` M${F.cx - F.r} ${F.cy}a${F.r} ${F.r} 0 1 0 ${2 * F.r} 0a${F.r} ${F.r} 0 1 0 -${2 * F.r} 0Z` : ""}"/></svg>
       <div class="win" style="left:${W.x}px;top:${W.y}px;width:${W.w}px;height:${W.h}px"><span>● Le terrain</span></div>
+      ${faceOn ? "" : `<div style="position:absolute;left:${W.x}px;top:${W.y + W.h + 50}px;width:${W.w}px;font-size:28px;line-height:1.4;text-align:center">Merci d'avoir suivi le match !<br><span style="color:var(--y)">Débrief et stats complètes sur le site du club.</span></div>`}
       ${faceOn ? `<div class="face" style="left:${F.cx - F.r}px;top:${F.cy - F.r}px;width:${2 * F.r}px;height:${2 * F.r}px"><span>🎙 ${esc(q.get("face") || "Le mot de la fin")}</span></div>
         <div style="position:absolute;left:${F.cx + F.r + 40}px;top:${F.cy - 70}px;width:${1856 - F.cx - F.r - 40}px;font-size:24px;line-height:1.4;opacity:.8">Merci d'avoir suivi le match !<br><span style="color:var(--y)">Débrief et stats complètes sur le site du club.</span></div>` : ""}
       <div class="hdr">${crest}<div><div class="tt">Fin du match · ${esc(fmtDate(m.date))}</div><h1>${esc(teamName(m))} – ${esc(m.opponent || "")}</h1></div>
@@ -296,7 +311,9 @@ function renderScene(m){
   show(fin, sc === "post");
   show($("waitbg"), sc === "wait");
   // résumé plein écran
-  if (sc === "recap"){
+  const band = (sc === "tmo" || sc === "recap") && m.status !== "done" && m.tmo && m.tmo.at && Date.now() - m.tmo.at < 80000;
+  $("tband").classList.toggle("on", !!band); r.classList.toggle("withband", !!band);
+  if (sc === "recap" || sc === "tmo"){
     const a = stats(m), h1 = stats(m, 1), done = m.status === "done";
     const n = 2 * H(m), mx = Math.max(5, ...a.cum.map(x => Math.max(x.us, x.them)));
     const X = t => 20 + (1032 * t / n), Y = v => 200 - 180 * v / mx;
@@ -323,7 +340,7 @@ function renderScene(m){
           <svg viewBox="0 0 1072 220" preserveAspectRatio="none" style="height:120px"><line x1="${X(H(m))}" y1="0" x2="${X(H(m))}" y2="200" stroke="#555" stroke-dasharray="6 6"/><path d="${path("them")}" fill="none" stroke="#888" stroke-width="5"/><path d="${path("us")}" fill="none" stroke="#F5C400" stroke-width="6"/></svg></div>
       </div>`; }
   }
-  show(r, sc === "recap");
+  show(r, sc === "recap" || sc === "tmo");
 }
 function pick(){
   if (q.get("m")) return matches[q.get("m")] ? q.get("m") : null;
@@ -367,8 +384,11 @@ function tick(){
   const now = elapsed(m), half = clockOf(m).half || 1;
   $("clk").textContent = mmss(now);
   const t = $("tmo"), left = m.tmo && m.tmo.at && m.status !== "done" ? 60 - (Date.now() - m.tmo.at) / 1000 : -99;
-  t.classList.toggle("on", left > -20); t.classList.toggle("over", left <= 0);
+  t.classList.toggle("on", left > -20 && !$("tband").classList.contains("on")); t.classList.toggle("over", left <= 0);
   if (left > -20){ $("tmoT").textContent = m.tmo.side === "us" ? teamName(m) : (m.opponent || "Adversaire"); $("tmoC").textContent = left > 0 ? Math.floor(Math.ceil(left) / 60) + ":" + String(Math.ceil(left) % 60).padStart(2, "0") : "Reprise"; }
+  if (left > -99){ $("tbT").textContent = m.tmo.side === "us" ? teamName(m) : (m.opponent || "Adversaire"); $("tbC").textContent = $("tmoC").textContent; $("tband").classList.toggle("over", left <= 0);
+    const sc = m.score || {}; $("tbS").textContent = `${teamName(m)} ${sc.us ?? 0} – ${sc.them ?? 0} ${m.opponent || ""}`; }
+  if (left <= -20 && sceneOf(m) === "tmo") draw();   // fin du temps mort : retour au score
   const act = excl.filter(e => (e.half || 1) === half && typeof e.sec === "number" && now - e.sec < 120 && now >= e.sec);
   $("excl").innerHTML = act.map(e => `<span><b>2'</b>${(players[e.pid] || {}).name || ""} ${mmss(120 - (now - e.sec))}</span>`).join("");
 }
