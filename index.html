@@ -311,6 +311,11 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
 .callegend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;margin-top:2px}.callegend span{display:inline-flex;align-items:center;gap:6px}
 .sw{display:inline-block;width:12px;height:12px;border-radius:4px}.sw.rw{background:#1E9E55;border-radius:50%}.sw.rl{background:#D7261E;border-radius:50%}
 @media (max-width:560px){.calm{flex-basis:78%}.calnav .btn[data-d]{display:none}}
+.sitefoot{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;padding:26px 16px 80px;font-size:12px;color:var(--muted)}.sitefoot a{color:inherit}
+.legal{max-width:78ch;line-height:1.6}.legal h2{font-size:20px;margin:26px 0 8px}.legal ul{padding-left:20px}.legal li{margin:6px 0}
+.mgate{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:18px;background:var(--surface);border:1px dashed var(--line);border-radius:var(--r);font-size:14px}
+.vframe.gate{background:none;aspect-ratio:auto}.vframe.gate .mgate{min-height:200px}
+.linkbtn{border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}.linkbtn.danger{color:#D7261E;font-weight:700}
 .ideafab{position:fixed;right:16px;bottom:16px;z-index:40;display:flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:10px 14px;background:var(--ink);color:var(--bg);font:inherit;font-weight:800;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
 .ideafab:hover{transform:translateY(-2px)}
 @media (max-width:560px){.ideafab{padding:10px 12px;right:12px;bottom:12px}.ideafab span{display:none}}
@@ -447,6 +452,7 @@ img,svg,canvas,select,input{max-width:100%}
 <main class="wrap" id="app">
   <div class="empty"><b>Chargement des matchs…</b><span>Les matchs et l'effectif du club s'affichent ici dans un instant.</span></div>
 </main>
+<footer class="wrap sitefoot"><a href="#legal">Mentions légales</a><a href="#legal" data-act="legal-go" data-sec="privacy">Confidentialité</a><a href="#legal" data-act="legal-go" data-sec="cookies">Cookies</a><a href="#" data-act="idea-open">Contact</a></footer>
 <div id="layer"></div>
 <button class="ideafab" id="ideafab" type="button" data-act="idea-open" aria-label="Boîte à idées">💡<span>Une idée ?</span></button>
 <div id="ideabox"></div>
@@ -776,7 +782,7 @@ function parseHash(){
   }
   if (PUB && h === "nouveau") return {view:"accueil", id:null};
   if (h === "acces" && !isAdmin()) return {view:"connexion", id:null};
-  if (["accueil","saison","effectif","nouveau","connexion","acces","kit"].includes(h)) return {view:h, id:null};
+  if (["accueil","saison","effectif","nouveau","connexion","acces","kit","legal"].includes(h)) return {view:h, id:null};
   return {view:"accueil", id:null};
 }
 let evUnsub = null;
@@ -880,6 +886,7 @@ function render(){
   else if (v === "compo") html = viewCompo();
   else if (v === "debrief") html = viewDebrief();
   else if (v === "kit") html = viewKit();
+  else if (v === "legal") html = viewLegal();
   else if (v === "acces") html = viewAccess();
   app.innerHTML = backBar() + html;
   renderLayer();
@@ -936,6 +943,46 @@ function viewHome(){
       </div></div>`}`;
 }
 /* ---- vue agenda de la saison : un mini-calendrier par mois, en bande qui défile (1 mois et demi sur téléphone, 4 sur ordinateur) ---- */
+/* ---- mentions légales, confidentialité, cookies ---- */
+function viewLegal(){
+  const admin = (Store.fb && Store.fb.ADMIN_EMAIL) || "jules.letombe@gmail.com";
+  return `<div class="eyebrow">Informations</div><h1>Mentions légales et confidentialité</h1>
+  <div class="legal">
+  <section id="lg-mentions"><h2>Mentions légales</h2>
+    <p><b>Éditeur et responsable de la publication</b> : Jules Letombe, joueur et bénévole du Handball Club de Lille (HBCL), qui réalise ce site à titre bénévole et non commercial pour les équipes loisirs Lill'icoptère et Vaselille. Contact : <a href="mailto:${esc(admin)}">${esc(admin)}</a> ou le bouton « 💡 Une idée ? ».</p>
+    <p><b>Hébergement du site</b> : GitHub, Inc. (GitHub Pages), 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis – github.com.</p>
+    <p><b>Hébergement des données</b> : Google Cloud / Firebase (Google Ireland Ltd, Gordon House, Barrow Street, Dublin 4, Irlande), base de données située dans l'Union européenne.</p>
+    <p>Le logo et le nom du club appartiennent au Handball Club de Lille. Les vidéos et photos restent la propriété de leurs auteurs.</p>
+  </section>
+  <section id="lg-privacy"><h2>Données personnelles (RGPD)</h2>
+    <p><b>Qui est responsable ?</b> Jules Letombe, pour le compte des équipes loisirs du HBCL (contact ci-dessus).</p>
+    <p><b>Quelles données, pourquoi ?</b></p>
+    <ul>
+      <li><b>Statistiques de match</b> (buts, tirs, arrêts, sanctions, temps de jeu, compositions, débriefs) : faire vivre les équipes et suivre leur progression – <i>intérêt légitime du club</i>. Visibles par tous.</li>
+      <li><b>Fiche joueur</b> : nom ou surnom, équipe, poste, numéro, bras fort, et « fille / garçon » (nécessaire au règlement loisirs : un but marqué par une fille compte double). En option : photo, date de naissance (seul l'âge est affiché), taille, poids. Les champs facultatifs sont <b>visibles par tous</b> et ne sont remplis que si le joueur le souhaite – <i>consentement</i>, modifiable ou supprimable à tout moment dans « Mon compte ».</li>
+      <li><b>Compte</b> : e-mail, prénom ou surnom, mot de passe (stocké chiffré par Firebase, personne n'y a accès), et la demande d'accès (équipe, poste). L'e-mail n'est jamais affiché publiquement ; seuls les administrateurs le voient – <i>exécution du service demandé</i>.</li>
+      <li><b>Boîte à idées</b> : le message, et si tu le donnes ton prénom et ton e-mail pour qu'on te réponde. Lus uniquement par les administrateurs.</li>
+      <li><b>Diffusion des matchs</b> (Twitch) et <b>replays</b> (Twitch, YouTube) : image des joueurs, des adversaires et des arbitres pendant le match – voir « Droit à l'image » ci-dessous.</li>
+    </ul>
+    <p><b>Qui y a accès ?</b> Tout le monde pour les stats et fiches joueurs ; les administrateurs (Jules et les admins qu'il désigne) pour les comptes, e-mails et idées ; les liveurs et capitaines pour la saisie. Prestataires techniques : Google Firebase (base de données, comptes), GitHub (hébergement), FormSubmit (envoi des e-mails de notification à l'administrateur), Twitch / YouTube (vidéos), Google Fonts (polices d'écriture). Certains sont situés aux États-Unis ; les transferts sont encadrés par le Data Privacy Framework UE–États-Unis ou les clauses contractuelles types de la Commission européenne. Aucune donnée n'est vendue ni utilisée à des fins publicitaires.</p>
+    <p><b>Combien de temps ?</b> Le compte : jusqu'à sa suppression. Les fiches et stats : tant que le joueur est au club, puis conservées comme historique sportif des équipes (anonymisables sur simple demande). Les idées : 2 ans maximum. Les replays Twitch : 7 jours ; ceux publiés sur YouTube : jusqu'à leur retrait.</p>
+    <p><b>Tes droits</b> : accès, rectification, effacement, opposition, limitation et portabilité de tes données, et retrait de ton consentement à tout moment. Tu modifies ta fiche toi-même dans « Mon compte », où tu peux aussi supprimer ton compte. Pour tout le reste (effacer ta fiche ou tes stats, retirer une vidéo, anonymiser ton nom), écris à <a href="mailto:${esc(admin)}">${esc(admin)}</a> : réponse sous un mois. Si tu estimes que tes droits ne sont pas respectés, tu peux saisir la CNIL (cnil.fr).</p>
+    <p><b>Mineurs</b> : la création d'un compte est réservée aux personnes de 15 ans et plus ; en dessous, avec l'accord d'un parent.</p>
+  </section>
+  <section id="lg-image"><h2>Droit à l'image et diffusion des matchs</h2>
+    <p>Certains matchs sont filmés et diffusés en direct sur la chaîne Twitch du club, puis éventuellement publiés en replay ou en courts résumés. Les joueurs sont prévenus à l'inscription ; les adversaires et arbitres sont informés avant le coup d'envoi. <b>Toute personne peut s'opposer à la diffusion de son image</b>, avant ou après le match : il suffit de le dire au liveur (l'image est alors coupée avec l'écran d'attente) ou d'écrire à l'adresse ci-dessus pour faire retirer une vidéo. Aucun mineur n'est filmé sans l'accord de ses parents.</p>
+  </section>
+  <section id="lg-cookies"><h2>Cookies et stockage</h2>
+    <p>Ce site n'utilise <b>aucun cookie publicitaire ni de mesure d'audience</b>. Il stocke seulement dans ton navigateur ce qui est indispensable à son fonctionnement (ta session de connexion Firebase, tes choix d'affichage), ce qui ne demande pas de consentement.</p>
+    <p>Les <b>vidéos Twitch et YouTube</b> (live et replays) déposent leurs propres cookies : elles ne se chargent donc qu'après ton accord, donné en cliquant sur « Afficher les vidéos ». Tant que tu n'as pas accepté, le site ne contacte pas Twitch ni YouTube.</p>
+    <p>Ton choix actuel : <b>${mediaOk() ? "vidéos acceptées" : "vidéos non chargées"}</b>. ${mediaOk() ? `<button class="btn small" data-act="media-no">Retirer mon accord</button>` : `<button class="btn small" data-act="media-ok">Accepter les vidéos</button>`}</p>
+  </section>
+  <section id="lg-secu"><h2>Sécurité</h2>
+    <p>Les connexions sont chiffrées (HTTPS). Les comptes passent par Firebase Authentication avec validation de l'e-mail. Les droits d'écriture sont contrôlés côté serveur par des règles de sécurité : un visiteur ne peut que lire les stats, un joueur ne peut modifier que sa propre fiche, seuls les liveurs, capitaines et admins saisissent les matchs. La clé de diffusion Twitch n'est lisible que par eux.</p>
+    <p class="muted" style="font-size:13px">Dernière mise à jour : 30 novembre 2026.</p>
+  </section>
+  </div>`;
+}
 function calStrip(team){
   const sn = curSeason(), y0 = +sn.slice(0, 4), today = todayIso();
   const ms = matchesArr().filter(m => m.date && seasonOf(m) === sn && (team === "all" || m.team === team));
@@ -1197,6 +1244,7 @@ function renderIdea(){
       <label class="f">Ton idée<textarea id="idea-text" rows="6" maxlength="2000" required placeholder="ex. Ce serait bien d'avoir les stats par adversaire…" style="font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)"></textarea></label>
       <div class="fgrid"><label class="f">Ton prénom (facultatif)<input id="idea-name" maxlength="80" value="${esc(me)}"></label>
       <label class="f">Ton e-mail pour te répondre (facultatif)<input id="idea-email" type="email" maxlength="120" value="${esc(u ? u.email : "")}"></label></div>
+      <p class="muted" style="margin:0;font-size:12px">Lu uniquement par les admins, gardé 2 ans maximum. <a href="#legal" data-act="legal-go" data-sec="privacy">Données personnelles</a></p>
       <div class="row"><button class="btn primary" type="submit">Envoyer</button><button type="button" class="btn" data-act="idea-close">Annuler</button></div>
     </form></div>`;
   if (st === "open") setTimeout(() => { const t = document.getElementById("idea-text"); if (t && !t.value) t.focus(); }, 30);
@@ -1449,6 +1497,7 @@ function viewLogin(){
         <p class="muted" style="margin:0;font-size:13px">Pas reçu ? Il vient de <b>noreply@hbcl-stats.firebaseapp.com</b> et arrive souvent dans les <b>spams / courrier indésirable</b> (surtout Yahoo, Hotmail, Outlook) : regarde là, attends 5 minutes, puis « Renvoyer l'e-mail ». Toujours rien ? Crée ton compte avec une adresse Gmail.</p>
         <div class="row"><button class="btn primary" data-act="recheck">J'ai validé mon e-mail</button><button class="btn" data-act="resend-verif">Renvoyer l'e-mail</button></div>` : ""}
       <div class="row">${AUTH.pid && S.players[AUTH.pid] ? `<a class="btn primary" href="#joueur-${AUTH.pid}">Voir mes stats</a>` : ""}${isAdmin() ? `<a class="btn" href="#acces">Gérer les accès</a>` : ""}${!PUB ? `<a class="btn" href="#accueil">Aller aux matchs</a><a class="btn" href="#kit">🎥 Kit live</a>` : ""}<button class="btn sp" data-act="logout">Se déconnecter</button></div>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">Tes données : <a href="#legal" data-act="legal-go" data-sec="privacy">ce qu'on garde et pourquoi</a> · <button class="linkbtn ${S.ui.confirm === "acct-del" ? "danger" : ""}" data-act="acct-del">${S.ui.confirm === "acct-del" ? "Confirmer : supprimer définitivement mon compte" : "Supprimer mon compte"}</button></p>
     </div>
     ${myProfileBlock()}
     ${AUTH.role !== "pending" ? `<div class="section"><h3>Changer mon mot de passe</h3>
@@ -1468,6 +1517,7 @@ function viewLogin(){
     <label class="f">Mot de passe<input id="lg-pwd" type="password" autocomplete="${mode === "up" ? "new-password" : "current-password"}" minlength="6" required></label>
     <div class="row"><button class="btn primary" type="submit">${mode === "up" ? "Créer mon compte" : "Se connecter"}</button>
       ${mode === "up" ? `<button type="button" class="btn sp" data-act="login-mode" data-mode="in">J'ai déjà un compte</button>` : `<button type="button" class="btn sp" data-act="forgot">Mot de passe oublié ?</button>`}</div>
+    ${mode === "up" ? `<p class="muted" style="font-size:12px;margin:0">En créant un compte, tu acceptes que ton nom et tes stats apparaissent sur le site, et tu peux être filmé lors des matchs diffusés (tu peux t'y opposer à tout moment). Ton e-mail reste privé. <a href="#legal" data-act="legal-go" data-sec="privacy">Données personnelles</a>. Réservé aux 15 ans et plus.</p>` : ""}
     ${mode === "up" ? `<p class="muted" style="font-size:13px;margin:0">Après validation de ton e-mail, ta demande part à Jules : il crée ou relie ta fiche joueur dans la bonne équipe. Tu pourras ensuite ajouter ta photo, ta taille, etc.</p>` : `<p class="muted" style="font-size:13px;margin:0">Pas encore de compte ? <button type="button" class="linkbtn" data-act="login-mode" data-mode="up">Demander un compte</button></p>`}
   </form>`;
 }
@@ -1502,6 +1552,7 @@ function myProfileBlock(){
           <label class="f">Poids (kg)<input id="me-weight" inputmode="numeric" value="${esc(p.weight || "")}"></label>
           <label class="f">Bras fort${handSel('id="me-hand"', p.hand || "")}</label>
         </div>
+        <p class="muted" style="font-size:12px;margin:0">Tout est facultatif sauf ton nom. Ta fiche (photo, âge, taille, poids…) est <b>visible par tout le monde</b> sur le site : ne remplis que ce que tu veux bien montrer.</p>
         <div><button class="btn primary" type="submit">Enregistrer ma fiche</button></div>
       </form>
     </div></div>`;
@@ -1762,10 +1813,17 @@ const twitchChan = () => String((S.site || {}).twitch || "").trim().replace(/^ht
 /* détection du live Twitch : un petit lecteur caché (API officielle embed.twitch.tv) signale ONLINE / OFFLINE ;
    le lecteur vidéo n'apparaît sur la page Direct que si la chaîne est vraiment en live */
 const TV = {live:null, ch:null, player:null};
+/* ---- consentement vidéos : les lecteurs Twitch / YouTube (qui déposent leurs propres cookies) ne se chargent qu'après accord ---- */
+const MEDIA_KEY = "hbcl-media-ok";
+const mediaOk = () => { try { return localStorage.getItem(MEDIA_KEY) === "1"; } catch(e){ return false; } };
+function setMedia(v){ try { v ? localStorage.setItem(MEDIA_KEY, "1") : localStorage.removeItem(MEDIA_KEY); } catch(e){} }
+const mediaGate = (what, link) => `<div class="mgate"><b>▶ ${what}</b><span>La vidéo est hébergée par ${link.includes("twitch") ? "Twitch" : "YouTube"}, qui dépose ses propres cookies. Elle ne se charge que si tu l'acceptes.</span>
+  <div class="row" style="justify-content:center"><button class="btn primary small" data-act="media-ok">Afficher les vidéos</button><a class="btn small" href="${esc(link)}" target="_blank" rel="noopener">Ouvrir sur ${link.includes("twitch") ? "Twitch" : "YouTube"} ↗</a></div>
+  <a href="#legal" data-act="legal-go" data-sec="cookies" style="font-size:12px">En savoir plus</a></div>`;
 // le point rouge de « Direct » : match réellement commencé (chrono lancé ou score) ou chaîne Twitch en live
 function updDot(){ const dot = document.querySelector(".livedot"); if (dot) dot.hidden = !(TV.live === true || liveMatches().some(m => !notStarted(m))); }
 function initTwitch(){
-  const ch = twitchChan(); if (!ch || TV.ch === ch) return; TV.ch = ch;
+  const ch = twitchChan(); if (!ch || TV.ch === ch || !mediaOk()) return; TV.ch = ch;
   const load = () => { try {
     const el = document.createElement("div"); el.id = "tvprobe"; el.style.cssText = "position:fixed;left:-9999px;top:0;width:400px;height:300px;opacity:0;pointer-events:none"; document.body.appendChild(el);
     const P = TV.player = new Twitch.Player("tvprobe", {channel:ch, parent:[location.hostname], width:400, height:300, muted:true, autoplay:false});
@@ -1778,7 +1836,10 @@ function initTwitch(){
   else { const sc = document.createElement("script"); sc.src = "https://embed.twitch.tv/embed/v1.js"; sc.onload = load; sc.onerror = () => { TV.live = false; }; document.head.appendChild(sc); }
 }
 function twitchEmbed(m){
-  const ch = twitchChan(); if (!ch || m.status === "done" || TV.live !== true) return "";
+  const ch = twitchChan(); if (!ch || m.status === "done") return "";
+  // sans accord : simple encart cliquable, seulement quand le match a commencé
+  if (!mediaOk()) return notStarted(m) ? "" : `<div class="section">${mediaGate("Le match est peut-être diffusé en direct sur Twitch", "https://www.twitch.tv/" + ch)}</div>`;
+  if (TV.live !== true) return "";
   return `<div class="tv"><iframe src="https://player.twitch.tv/?channel=${ch}&parent=${location.hostname}&muted=true&autoplay=true" allowfullscreen title="Direct vidéo Twitch"></iframe></div>
     <div class="muted" style="font-size:12px;margin-top:4px">Vidéo en direct sur <a href="https://www.twitch.tv/${ch}" target="_blank" rel="noopener">twitch.tv/${ch}</a> · le son est coupé au départ, touche l'image pour l'activer.</div>`;
 }
@@ -2022,6 +2083,14 @@ function viewKit(){
       <li>Capsules (résumé de 5 min, plus belles actions) : même endroit, type « Résumé / capsule ».</li>
     </ol></div>
 
+  <div class="section"><h3>Droit à l'image (à lire avant chaque live)</h3>
+    <ul class="kit-list">
+      <li>Avant le coup d'envoi, <b>préviens l'équipe adverse et l'arbitre</b> que le match est filmé et diffusé sur Twitch.</li>
+      <li>Si quelqu'un refuse d'être filmé : cadre de façon à ne pas le montrer, ou passe sur l'écran <b>« Attente »</b> (il cache la caméra) le temps nécessaire.</li>
+      <li>Pas de gros plan sur le public, et <b>aucun mineur</b> filmé sans l'accord de ses parents.</li>
+      <li>Si quelqu'un demande après coup le retrait d'une vidéo : retire-la de la page du match et préviens Jules (suppression sur Twitch / YouTube).</li>
+    </ul></div>
+
   <div class="section"><h3>6 · Si ça coince</h3>
     <ul class="kit-list">
       <li><b>L'overlay n'affiche rien</b> : le chrono du match n'est pas démarré, ou le match n'est pas daté d'aujourd'hui. Utilise l'adresse « overlay de ce match » en haut de page.</li>
@@ -2079,7 +2148,7 @@ function videosBlock(m){
   if (!vids.length && !ed) return "";
   return `<div class="section" id="videos"><h3>▶ Replay et vidéos</h3>
     ${vids.length ? `<div class="vids">${vids.map((v, i) => { const e = videoEmbed(v.url);
-      return `<div class="vid">${e ? `<div class="vframe"><iframe src="${esc(e)}" allowfullscreen loading="lazy" title="${esc(v.title || VKIND[v.kind] || "Vidéo")}"></iframe></div>` : ""}
+      return `<div class="vid">${e ? (mediaOk() ? `<div class="vframe"><iframe src="${esc(e)}" allowfullscreen loading="lazy" title="${esc(v.title || VKIND[v.kind] || "Vidéo")}"></iframe></div>` : `<div class="vframe gate">${mediaGate(esc(v.title || VKIND[v.kind] || "Vidéo"), v.url)}</div>`) : ""}
         <div class="row" style="margin-top:6px"><b>${esc(v.title || VKIND[v.kind] || "Vidéo")}</b><span class="chip">${esc(VKIND[v.kind] || "Vidéo")}</span><a class="btn small sp" href="${esc(v.url)}" target="_blank" rel="noopener">Ouvrir ↗</a>${ed ? `<button class="btn small" data-act="vid-del" data-i="${i}">Retirer</button>` : ""}</div></div>`; }).join("")}</div>` : `<p class="muted">Pas encore de vidéo pour ce match.</p>`}
     ${ed ? `<form class="form" id="vidform" style="margin-top:12px;max-width:720px">
       <div class="row"><label class="f" style="flex:2">Lien de la vidéo<input id="vid-url" placeholder="https://www.twitch.tv/videos/… ou https://youtu.be/…" required></label>
@@ -2386,6 +2455,17 @@ document.addEventListener("click", async ev => {
     case "goto-videos": ev.preventDefault(); document.getElementById("videos")?.scrollIntoView({behavior:"smooth"}); break;
     case "cal-scroll": { const el = $("#calstrip"); S.ui.calUser = true; if (el) el.scrollBy({left:+t.dataset.d * el.clientWidth * .9, behavior:"smooth"}); break; }
     case "cal-today": S.ui.calScroll = null; calPlace(true); break;
+    case "media-ok": setMedia(true); TV.ch = null; initTwitch(); render(); toast("Vidéos activées"); break;
+    case "media-no": setMedia(false); toast("Accord retiré"); setTimeout(() => location.reload(), 600); break;
+    case "legal-go": { ev.preventDefault(); const id = "lg-" + (t.dataset.sec === "privacy" ? "privacy" : t.dataset.sec === "cookies" ? "cookies" : "mentions");
+      if (location.hash !== "#legal") location.hash = "#legal"; setTimeout(() => document.getElementById(id)?.scrollIntoView({behavior:"smooth"}), 120); break; }
+    case "acct-del": { if (S.ui.confirm !== "acct-del"){ S.ui.confirm = "acct-del"; render(); break; } S.ui.confirm = null;
+      const FB = Store.fb, u = FB && FB.auth.currentUser; if (!u) break; const em = u.email;
+      try { await u.delete();
+        try { fetch(NOTIFY_URL, {method:"POST", headers:{"Content-Type":"application/json", Accept:"application/json"}, body:JSON.stringify({_subject:"Compte supprimé – HBCL Stats", _template:"table", Compte:em, Action:"La personne a supprimé son compte. Pense à retirer sa demande / son lien dans Accès, et sa fiche si elle le demande."})}); } catch(e){}
+        toast("Ton compte est supprimé"); location.hash = "#accueil";
+      } catch(e){ toast(e && e.code === "auth/requires-recent-login" ? "Par sécurité, déconnecte-toi puis reconnecte-toi, et recommence." : "Suppression impossible pour le moment"); }
+      break; }
     case "idea-open": S.ui.idea = "open"; renderIdea(); break;
     case "idea-close": S.ui.idea = null; renderIdea(); break;
     case "idea-st": { const {fs, db} = Store.fb || {}; if (fs) try { await fs.updateDoc(fs.doc(db, "ideas", t.dataset.id), {status:t.dataset.st}); } catch(e){ toast("Modification impossible"); } break; }
@@ -2596,7 +2676,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261130160212";
+const HBCL_BUILD = "20261130183948";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
