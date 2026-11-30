@@ -169,7 +169,7 @@
 </div>
 <script type="module">
 // tout est dessiné sur une scène 1920×1080, mise à l'échelle de la fenêtre du widget (rien n'est coupé, quelle que soit sa taille)
-const OV_BUILD = "20261130194415";
+const OV_BUILD = "20261130194441";
 // mise à jour automatique : si une nouvelle version de l'overlay est en ligne, la page se recharge toute seule
 setInterval(async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
@@ -261,7 +261,7 @@ function renderScene(m){
   $("wrap").style.display = ["live", "half"].includes(sc) ? "" : "none";
   show($("end"), false);
   if (!m){ show(card, false); show(r, false); show($("fin"), false); show($("waitbg"), sc === "wait");
-    if (sc === "wait"){ w.innerHTML = `<div class="in">${crest.replace("<img", '<img class="bigcrest"')}<div class="ttl">Handball Club Lillois</div><div class="msg">${esc(q.get("msg") || "Le direct commence bientôt")}</div><div class="dots"><i></i><i></i><i></i></div></div><div class="bar"></div>`; show(w, true); } else show(w, false);
+    if (sc === "wait"){ w.innerHTML = `<div class="in">${crest.replace("<img", '<img class="bigcrest"')}<div class="ttl">Handball Club de Lille</div><div class="msg">${esc(q.get("msg") || "Le direct commence bientôt")}</div><div class="dots"><i></i><i></i><i></i></div></div><div class="bar"></div>`; show(w, true); } else show(w, false);
     return; }
   const s = m.score || {us:0, them:0}, started = evs.length || (m.clock && (m.clock.base || m.clock.running));
   // écran d'attente
