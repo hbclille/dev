@@ -829,7 +829,7 @@ function render(){
   banner();
   updateMark();
   try { document.documentElement.style.setProperty("--hdr", document.querySelector(".top").offsetHeight + "px"); } catch(e){}
-  const dot = document.querySelector(".livedot"); if (dot) dot.hidden = !liveMatches().length;
+  const dot = document.querySelector(".livedot"); if (dot) dot.hidden = !liveMatches().some(m => !notStarted(m));   // le point rouge ne clignote qu'une fois le match réellement commencé (chrono lancé ou score)
   updateBadges();
   // the direct page follows the live match automatically once it starts
   if (S.route.view === "direct" && S.route.directAuto){ const lm = liveMatches()[0]; if ((lm ? lm.id : null) !== (S.route.id || null)){ onRoute(); return; } }
@@ -1675,7 +1675,7 @@ function viewDirect(){
     if (e.kind === "gb") return `<span class="fx th">But ${esc(m.opponent || "adverse")}</span>${e.seven ? " · 7 m" : ""}`;
     return `<span class="fx sc">${SANC_LABEL[e.res]}</span> ${n}`;
   };
-  return `<div class="row" style="align-items:flex-end"><div><div class="eyebrow">${done ? "Terminé" : '<span class="livebadge">● En direct</span>'} · ${esc(fmtDate(m.date))}${m.place ? " · " + esc(m.place) : ""}</div><h1>Direct</h1></div></div>
+  return `<div class="row" style="align-items:flex-end"><div><div class="eyebrow">${done ? "Terminé" : notStarted(m) ? `Pas encore commencé${m.time ? " · coup d'envoi " + esc(m.time.replace(":", "h")) : ""}` : '<span class="livebadge">● En direct</span>'} · ${esc(fmtDate(m.date))}${m.place ? " · " + esc(m.place) : ""}</div><h1>Direct</h1></div></div>
   ${lives.length > 1 ? `<div class="row" style="margin-top:8px">${lives.map(x => `<a class="btn small ${x.id === m.id ? "primary" : ""}" href="#direct-${x.id}">${esc(mTeamName(x))} – ${esc(x.opponent || "")}</a>`).join("")}</div>` : ""}
   ${twitchEmbed(m)}
   <div class="board" style="margin-top:14px">
@@ -2455,7 +2455,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261129182128";
+const HBCL_BUILD = "20261130110004";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
