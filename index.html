@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Stats HBCL</title>
-<meta name="description" content="Statistiques des matchs du Handball Club de Lille : Lill'icoptère et Vaselille.">
+<meta name="description" content="Statistiques des matchs du Handball Club Lillois : Lill'icoptère et Vaselille.">
 <link rel="icon" href="img/hbcl.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -755,7 +755,7 @@ function updateMark(){
   const sn = ctxSeason(), key = t ? logoKey(t, sn) : "club";
   if (el.dataset.k !== key){ el.dataset.k = key; el.innerHTML = LOGO[key]; }
   document.getElementById("markTitle").textContent = t ? teamName(t, sn) : "HBCL Stats";
-  document.getElementById("markSub").textContent = t ? "Handball Club de Lille" : TEAMS.map(x => teamName(x.id, sn)).join(" · ");
+  document.getElementById("markSub").textContent = t ? "Handball Club Lillois" : TEAMS.map(x => teamName(x.id, sn)).join(" · ");
 }
 /* logo animations: one per logo */
 let eggBusy = false;
@@ -927,7 +927,7 @@ function viewHome(){
   const months = {}; for (const m of next){ const k = m.date ? m.date.slice(0, 7) : "zz"; (months[k] ||= []).push(m); }
   const mLabel = k => { if (k === "zz") return "Date à préciser"; const d = new Date(k + "-15T12:00:00").toLocaleDateString("fr-FR", {month:"long", year:"numeric"}); return d.charAt(0).toUpperCase() + d.slice(1); };
   const st = 'style="border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px"';
-  return `<div class="row" style="align-items:flex-end"><div><div class="eyebrow">Handball Club de Lille</div><h1>Calendrier</h1></div>
+  return `<div class="row" style="align-items:flex-end"><div><div class="eyebrow">Handball Club Lillois</div><h1>Calendrier</h1></div>
     ${PUB ? "" : `<div class="row sp"><a class="btn primary" href="#nouveau">+ Programmer un match</a></div>`}</div>
     <div class="row filters"><label class="f" style="flex-direction:row;align-items:center;gap:8px">Équipe <select id="season-team" ${st}><option value="all" ${team === "all" ? "selected" : ""}>Tout le club</option>${TEAMS.map(t => `<option value="${t.id}" ${team === t.id ? "selected" : ""}>${esc(teamOpt(t.id, curSeason()))}</option>`).join("")}</select></label>
       <a class="sp muted" href="#saison" style="font-size:14px">Matchs joués et stats → Saison</a></div>
@@ -949,10 +949,10 @@ function viewLegal(){
   return `<div class="eyebrow">Informations</div><h1>Mentions légales et confidentialité</h1>
   <div class="legal">
   <section id="lg-mentions"><h2>Mentions légales</h2>
-    <p><b>Éditeur et responsable de la publication</b> : Jules Letombe, joueur et bénévole du Handball Club de Lille (HBCL), qui réalise ce site à titre bénévole et non commercial pour les équipes loisirs Lill'icoptère et Vaselille. Contact : <a href="mailto:${esc(admin)}">${esc(admin)}</a> ou le bouton « 💡 Une idée ? ».</p>
+    <p><b>Éditeur et responsable de la publication</b> : Jules Letombe, joueur et bénévole du Handball Club Lillois (HBCL), qui réalise ce site à titre bénévole et non commercial pour les équipes loisirs Lill'icoptère et Vaselille. Contact : <a href="mailto:${esc(admin)}">${esc(admin)}</a> ou le bouton « 💡 Une idée ? ».</p>
     <p><b>Hébergement du site</b> : GitHub, Inc. (GitHub Pages), 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis – github.com.</p>
     <p><b>Hébergement des données</b> : Google Cloud / Firebase (Google Ireland Ltd, Gordon House, Barrow Street, Dublin 4, Irlande), base de données située dans l'Union européenne.</p>
-    <p>Le logo et le nom du club appartiennent au Handball Club de Lille. Les vidéos et photos restent la propriété de leurs auteurs.</p>
+    <p>Le logo et le nom du club appartiennent au Handball Club Lillois. Les vidéos et photos restent la propriété de leurs auteurs.</p>
   </section>
   <section id="lg-privacy"><h2>Données personnelles (RGPD)</h2>
     <p><b>Qui est responsable ?</b> Jules Letombe, pour le compte des équipes loisirs du HBCL (contact ci-dessus).</p>
@@ -2676,7 +2676,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261130183948";
+const HBCL_BUILD = "20261130194400";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);

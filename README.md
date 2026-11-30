@@ -1,6 +1,6 @@
 # HBCL Stats
 
-Statistiques des matchs du Handball Club de Lille (Lill'icoptère, Vaselille).
+Statistiques des matchs du Handball Club Lillois (Lill'icoptère, Vaselille).
 
 - Consultation ouverte à tous via le lien du site.
 - Saisie réservée aux comptes autorisés (page Connexion).
