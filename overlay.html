@@ -15,6 +15,7 @@
   Tout est dessiné en 1920×1080 puis mis à l'échelle de la fenêtre du widget.
   Fin : &face=0 (sans rond caméra) ; &face=Texte (légende du rond).
   Animations rigolotes (ballon, confettis, frigo…) : &fun=0 pour les couper.
+  Calibrage du widget : &calib=1 (cadre rouge à étirer jusqu'aux 4 coins).
   Options : &end=0 (pas d'écran de fin) ; &pos=tr (haut droite) | bl (bas gauche) | br ; &scale=1.3 ; &bg=1 (fond vert pour tester)
 -->
 <style>
@@ -140,6 +141,26 @@
   @keyframes slide{0%{transform:translateX(-300px) rotate(-30deg);opacity:0}30%{transform:translateX(0) rotate(8deg);opacity:1}40%{transform:rotate(-4deg)}85%{opacity:1}100%{opacity:0}}
   #fx .shake{animation:pop 2.6s ease forwards,sh .12s linear 6 .3s}
   @keyframes sh{0%,100%{margin-left:0}25%{margin-left:-14px}75%{margin-left:14px}}
+  #fx .sweep{position:absolute;left:-30%;top:36%;width:160%;height:240px;background:linear-gradient(90deg,transparent,var(--c),transparent);transform:skewY(-6deg);opacity:.85;animation:sweep 1.4s cubic-bezier(.2,.8,.2,1) forwards}
+  @keyframes sweep{0%{transform:translateX(-80%) skewY(-6deg)}60%{opacity:.85}100%{transform:translateX(60%) skewY(-6deg);opacity:0}}
+  #fx .big.slide{animation:slidein 2.6s cubic-bezier(.2,.8,.2,1) forwards}
+  @keyframes slidein{0%{transform:translate(-160%,-50%);opacity:0}18%{transform:translate(-50%,-50%);opacity:1}82%{transform:translate(-50%,-50%);opacity:1}100%{transform:translate(60%,-50%);opacity:0}}
+  #fx .spark{position:absolute;width:14px;height:14px;border-radius:50%;animation:spark 1.3s ease-out forwards;opacity:0}
+  @keyframes spark{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--tx),var(--ty)) scale(.2);opacity:0}}
+  #fx .stream{position:absolute;width:10px;height:44px;border-radius:4px;animation:stream 2.2s ease-out forwards}
+  @keyframes stream{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--dx),calc(var(--dy) + 700px)) rotate(720deg);opacity:0}}
+  #fx .badge{position:absolute;left:50%;top:66%;transform:translateX(-50%);background:#111;color:#F5C400;border:3px solid #F5C400;border-radius:999px;padding:8px 26px;font-size:40px;font-weight:900;text-transform:uppercase;animation:emo 2.6s ease forwards}
+  #fx .fire{position:absolute;left:0;right:0;bottom:0;height:520px;background:linear-gradient(to top,rgba(255,80,0,.75),rgba(255,160,0,.35) 45%,transparent);animation:fireglow 4.8s ease forwards}
+  @keyframes fireglow{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
+  #fx .flame{position:absolute;bottom:-120px;animation:flame 2.6s ease-in infinite}
+  @keyframes flame{0%{transform:translateY(0) scale(.8);opacity:0}15%{opacity:1}100%{transform:translateY(-760px) scale(1.3);opacity:0}}
+  #fx .big.hot{background:linear-gradient(180deg,#FFF6C2 10%,#FFC400 45%,#FF6A00 80%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:3px #6b1400;filter:drop-shadow(0 0 18px rgba(255,120,0,.9)) drop-shadow(0 6px 10px rgba(0,0,0,.6));font-size:150px;animation:pop 4.6s ease forwards,heat .18s linear 12 .4s}
+  #fx .big.hot small{-webkit-text-fill-color:#fff;color:#fff;background:none}
+  @keyframes heat{0%,100%{margin-top:0}50%{margin-top:-6px}}
+  /* calibrage : &calib=1 dessine le cadre complet pour vérifier que le widget couvre bien tout l'écran */
+  .calib{position:fixed;inset:0;z-index:99;border:14px solid #E5322D;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:rgba(229,50,45,.18);font:900 4vw/1.2 system-ui;color:#fff;text-shadow:0 2px 8px #000;text-align:center}
+  .calib i{position:absolute;width:12vw;height:12vw;border:1.4vw solid #F5C400}.calib i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}.calib i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}.calib i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}.calib i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+  .calib small{font-size:2.2vw;font-weight:700}
   .idle{color:#fff;background:rgba(0,0,0,.6);padding:8px 14px;border-radius:8px;font-size:18px;display:none}
 </style>
 </head>
@@ -169,7 +190,7 @@
 </div>
 <script type="module">
 // tout est dessiné sur une scène 1920×1080, mise à l'échelle de la fenêtre du widget (rien n'est coupé, quelle que soit sa taille)
-const OV_BUILD = "20261130234738";
+const OV_BUILD = "20261130235242";
 // mise à jour automatique : si une nouvelle version de l'overlay est en ligne, la page se recharge toute seule
 setInterval(async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
@@ -179,6 +200,11 @@ setInterval(async () => { try {
 const stage = document.getElementById("stage");
 function fit(){ const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px,${(innerHeight - 1080 * s) / 2}px) scale(${s})`; }
 addEventListener("resize", fit); fit();
+if (new URLSearchParams(location.search).get("calib")){
+  const c = document.createElement("div"); c.className = "calib"; document.body.appendChild(c);
+  const upd = () => { const r = innerWidth / innerHeight; c.innerHTML = `<i></i><i></i><i></i><i></i><div>Étire ce cadre rouge<br>jusqu'aux 4 coins de l'écran</div><small>Fenêtre du widget : ${innerWidth} × ${innerHeight} · format ${r.toFixed(2)} ${Math.abs(r - 16 / 9) < .03 ? "✅ 16/9" : "⚠️ pas en 16/9 (vise 1,78)"}</small><small>Les 4 coins jaunes doivent toucher les bords de l'image. Ensuite, enlève « calib=1 » de l'adresse.</small>`; };
+  addEventListener("resize", upd); upd();
+}
 const q = new URLSearchParams(location.search);
 if (q.get("bg")) document.body.classList.add("test");
 const wrap = document.getElementById("wrap");
@@ -386,13 +412,30 @@ function fx(kind, nm, opt = {}){
   const L = $("fx"); L.innerHTML = "";
   const add = h => L.insertAdjacentHTML("beforeend", h);
   const confetti = (cols, n) => { for (let i = 0; i < n; i++) add(`<i class="conf" style="left:${Math.random() * 1920}px;background:${pick1(cols)};--dx:${(Math.random() - .5) * 400}px;--r:${Math.random() * 900}deg;animation-duration:${1.6 + Math.random() * 1.6}s;animation-delay:${Math.random() * .5}s"></i>`); };
+  const sweep = c => add(`<div class="sweep" style="--c:${c}"></div>`);
+  const burst = (x, y, cols) => { for (let k = 0; k < 26; k++){ const a = k / 26 * 6.283, r = 220 + Math.random() * 160;
+    add(`<i class="spark" style="left:${x}px;top:${y}px;background:${pick1(cols)};--tx:${Math.cos(a) * r}px;--ty:${Math.sin(a) * r}px;animation-delay:${Math.random() * .15}s"></i>`); } };
+  const streamers = () => { for (let k = 0; k < 40; k++){ const left = k % 2 === 0;
+    add(`<i class="stream" style="${left ? "left" : "right"}:-30px;top:${200 + Math.random() * 600}px;background:${pick1(["#F5C400", "#fff", "#111"])};--dx:${(left ? 1 : -1) * (500 + Math.random() * 700)}px;--dy:${-200 - Math.random() * 300}px;animation-delay:${Math.random() * .4}s"></i>`); } };
   if (kind === "but"){
-    add(BALL); confetti(["#F5C400", "#111", "#fff", "#F5C400"], 90);
-    add(`<div class="big">${opt.double ? "Ça compte double !" : opt.seven ? "Penalty !" : pick1(["Golazo !", "Dans la lucarne !", "Filet tremblé !", "Quelle praline !", "Et c'est au fond !", "Boum !"])}<small>${opt.double ? "👑 " : opt.seven ? "🎯 " : "🤾 "}${esc(nm)}</small></div>`);
+    const txt = opt.double ? "Ça compte double !" : opt.seven ? pick1(["Penalty réussi !", "Transformé !", "Plein centre… ou pas !"].slice(0, 2)) : pick1(["But !", "Et c'est au fond !", "Ça rentre !", "Boum !", "Encore un !", "Imparable !", "Bien joué !", "Filet tremblé !", "Yes !"]);
+    const style = Math.floor(Math.random() * 4);
+    if (style === 0){ add(BALL); confetti(["#F5C400", "#111", "#fff", "#F5C400"], 90); }
+    else if (style === 1){ sweep("#F5C400"); confetti(["#F5C400", "#fff"], 50); }
+    else if (style === 2){ burst(560, 420, ["#F5C400", "#fff", "#FFE27A"]); burst(1360, 380, ["#F5C400", "#fff", "#FFE27A"]); setTimeout(() => burst(960, 300, ["#F5C400", "#fff"]), 350); }
+    else { streamers(); add(BALL); }
+    add(`<div class="big ${style === 1 ? "slide" : ""}">${txt}<small>${opt.double ? "👑 " : opt.seven ? "🎯 " : "🤾 "}${esc(nm)}</small></div>`);
+    if (opt.streak >= 3) add(`<div class="badge">🔥 Série de ${opt.streak} buts</div>`);
   } else if (kind === "butAdv"){
     add(`<div class="emo" style="left:860px;top:330px">😬</div>`);
   } else if (kind === "arret"){
-    add(`<div class="emo" style="left:860px;top:300px">🧤</div><div class="big" style="top:64%;font-size:90px">${pick1(["Le mur !", "Quelle parade !", "Sortie de la boîte !", "Pas ce soir !", "Arrêt de classe !"])}<small>${esc(nm)}</small></div>`);
+    if ((opt.combo || 1) >= 2){
+      const n = opt.combo, word = n === 2 ? "Double" : n === 3 ? "Triple" : n === 4 ? "Quadruple" : `${n}×`;
+      add(`<div class="fire"></div>`); for (let k = 0; k < 34; k++) add(`<i class="flame" style="left:${Math.random() * 1920}px;animation-delay:${Math.random() * .8}s;font-size:${60 + Math.random() * 70}px">🔥</i>`);
+      add(`<div class="big hot" style="top:46%">${word} arrêt !<small>🧤 ${esc(nm)}</small></div>`);
+      clearTimeout(L._t); L._t = setTimeout(() => { L.innerHTML = ""; }, 5200); return;
+    }
+    add(`<div class="emo" style="left:860px;top:300px">${pick1(["🧤", "🧱", "✋"])}</div><div class="big" style="top:64%;font-size:90px">${pick1(["Arrêt !", "Quelle parade !", "Le mur !", "Bien sorti !", "Pas ce soir !", "Repoussé !"])}<small>${esc(nm)}</small></div>`);
   } else if (kind === "deux"){
     add(`<div class="ice" style="left:780px;top:300px">⏱️🧊</div><div class="big" style="top:66%;font-size:86px">Au frigo 2 minutes !<small>${esc(nm)}</small></div>`);
   } else if (kind === "jaune"){
@@ -415,9 +458,19 @@ function onEvents(snap){
     const f = $("flash"), us = g.kind === "tir", nm = (players[g.pid] || {}).name || "";
     const m = matches[cur] || {};
     if (g.kind === "tm"){ fx("tm"); return; }
-    if (g.kind === "gb" && g.res === "arret"){ fx("arret", nm || "Le gardien"); return; }
+    if (g.kind === "gb" && g.res === "arret"){
+      // arrêts consécutifs (sans but encaissé entre deux, moins de 3 min d'écart) → double / triple arrêt
+      const seq = goals.filter(e => e.kind === "gb" || (e.kind === "tir" && e.res === "but"));
+      let combo = 0, prev = null;
+      for (let k = seq.length - 1; k >= 0; k--){ const e = seq[k];
+        if (e.kind === "gb" && e.res === "arret" && (prev === null || prev - (e.at || 0) < 180000)){ combo++; prev = e.at || 0; } else if (e.kind === "gb") break; }
+      fx("arret", nm || "Le gardien", {combo}); return; }
     if (g.kind === "sanc") fx(g.res, nm);
-    else if (us) fx("but", nm, {seven:!!g.seven, double:m.femaleDouble !== false && (players[g.pid] || {}).sex === "F" && !g.seven});
+    else if (us){
+      // série : nos buts d'affilée sans en encaisser
+      let streak = 0; for (let k = goals.length - 1; k >= 0; k--){ const e = goals[k]; if (e.kind === "tir" && e.res === "but") streak++; else if (e.kind === "gb" && (e.res === "but" || e.res === "butF")) break; }
+      fx("but", nm, {seven:!!g.seven, double:m.femaleDouble !== false && (players[g.pid] || {}).sex === "F" && !g.seven, streak});
+    }
     else fx("butAdv");
     if (g.kind === "sanc"){
       const k = {deux:["two", "<b style='color:#D7261E'>2 min</b>"], jaune:["y", "<span class='card' style='background:#F5C400;outline:2px solid #111'></span> Carton jaune"], rouge:["r", "<span class='card' style='background:#fff'></span> Carton rouge"]}[g.res] || ["two", "Sanction"];

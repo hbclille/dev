@@ -2103,7 +2103,7 @@ function viewKit(){
     <p class="muted" style="font-size:13px;max-width:80ch">On utilise l'appli gratuite <b>Streamlabs</b> (pas de filigrane, contrairement à PRISM en version gratuite). La première fois, il faut créer un compte Streamlabs gratuit avec ton e-mail : pas besoin d'y relier le Twitch du club, on passe par la clé de stream.</p>
     <ol class="kit-list">
       <li><b>Destination</b> : dans les plateformes de diffusion, choisis <b>RTMP personnalisé</b> (« Custom RTMP »). Colle le <b>serveur</b> et la <b>clé de stream</b> ci-dessus (boutons « Copier »). À faire une seule fois, l'appli s'en souvient.</li>
-      <li><b>Overlay</b> : dans l'éditeur de scène, ajoute un <b>widget Web</b> (« Web widget » / source web) → colle l'adresse de l'overlay (étape 4) → étire-le sur tout l'écran. Une seule fois aussi.</li>
+      <li><b>Overlay</b> : dans l'éditeur de scène, ajoute un <b>widget Web</b> (« Web widget » / source web) → colle l'adresse de l'overlay (étape 4) → étire-le sur tout l'écran. Une seule fois aussi. <b>Pour vérifier qu'il couvre bien tout l'écran</b> : mets d'abord l'adresse <code>${esc(ov)}?calib=1</code>, un cadre rouge apparaît avec 4 coins jaunes : étire le widget jusqu'à ce que les 4 coins touchent les bords de l'image, puis remets l'adresse normale.</li>
       <li><b>Titre du live</b> : il se règle côté Twitch (appli Twitch → Gestionnaire de stream, ou tableau de bord créateur). Conseillé : <code>${esc(next ? `${mTeamName(next)} – ${next.opponent || ""} · ${fmtDate(next.date)}` : "HBCL – Adversaire · date")}</code>.</li>
       <li>Passe le téléphone à l'horizontale, vérifie le cadrage, puis appuie sur <b>Go Live</b>.</li>
       <li>Vérifie sur <a href="https://www.twitch.tv/${ch}" target="_blank" rel="noopener">twitch.tv/${ch}</a> (ou sur la page Direct du site) que l'image arrive : 10 à 20 s de décalage, c'est normal.</li>
@@ -2116,7 +2116,7 @@ function viewKit(){
     <p style="max-width:80ch"><b>Un seul widget suffit</b> : avec cette adresse, l'écran change tout seul (avant-match → score → mi-temps → fin). Pour forcer un écran (attente, résumé stats…), utilise les boutons <b>« Écran du stream »</b> sur la page de saisie du match.</p>
     <h4 class="kit-h">Les écrans</h4>
     <div class="kit-scenes">${[
-      ["live", "Score (direct)", "Bandeau en haut à gauche : score, chrono, mi-temps. S'animent tout seuls : buts, arrêts, cartons, 2 minutes avec décompte, temps morts avec décompte. Petites animations rigolotes en plus (ballon et confettis sur nos buts, « Au frigo 2 minutes ! », gant sur les arrêts, cartons…) : ajoute <code>&amp;fun=0</code> à l'adresse pour les couper. Fond transparent, la caméra reste visible.", "Pendant tout le jeu."],
+      ["live", "Score (direct)", "Bandeau en haut à gauche : score, chrono, mi-temps. S'animent tout seuls : buts, arrêts, cartons, 2 minutes avec décompte, temps morts avec décompte. Animations en plus, tirées au hasard (ballon, confettis, feu d'artifice, serpentins sur nos buts ; « Série de 3 buts » ; « Double arrêt » en flammes quand le gardien enchaîne ; « Au frigo 2 minutes ! », cartons…) : ajoute <code>&amp;fun=0</code> à l'adresse pour les couper. Fond transparent, la caméra reste visible.", "Pendant tout le jeu."],
       ["wait", "Attente", "Écran plein et opaque qui <b>cache la caméra</b> : logo, les deux équipes, le score s'il y en a un (sinon la date et l'heure) et un message (« Le match commence bientôt », « Le direct reprend dans un instant », « Merci d'avoir suivi le match ! »). Message personnalisé : ajouter <code>&amp;msg=ton texte</code> à l'adresse.", "Avant le début du live, pendant un problème technique, quand on ne veut pas diffuser l'image."],
       ["pre", "Avant-match", "Encadré en bas de l'écran : les deux équipes, l'heure du coup d'envoi, le lieu, les arbitres (à domicile) et la liste des convoqués.", "Pendant l'échauffement, avant le coup d'envoi."],
       ["half", "Mi-temps", "Encadré en bas de l'écran avec le bandeau du score : score de la 1re mi-temps, réussite au tir, arrêts, meilleur buteur, exclusions.", "Pendant la pause."],
@@ -2759,7 +2759,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261130234738";
+const HBCL_BUILD = "20261130235242";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
