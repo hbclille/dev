@@ -1877,9 +1877,10 @@ function initTwitch(){
 }
 function twitchEmbed(m){
   const ch = twitchChan(); if (!ch || m.status === "done") return "";
-  // sans accord : simple encart cliquable, seulement quand le match a commencé
-  if (!mediaOk()) return notStarted(m) ? "" : `<div class="section">${mediaGate("Le match est peut-être diffusé en direct sur Twitch", "https://www.twitch.tv/" + ch)}</div>`;
-  if (TV.live !== true) return "";
+  // le jour du match (ou dès que Twitch signale un live) : encart / lecteur affiché, même avant le coup d'envoi
+  const today = m.date === todayIso() || !notStarted(m);
+  if (!mediaOk()) return today || TV.live === true ? `<div class="section">${mediaGate("Le match est diffusé en direct sur Twitch", "https://www.twitch.tv/" + ch)}</div>` : "";
+  if (TV.live !== true && !today) return "";
   return `<div class="tv"><iframe src="https://player.twitch.tv/?channel=${ch}&parent=${location.hostname}&muted=true&autoplay=true" allowfullscreen title="Direct vidéo Twitch"></iframe></div>
     <div class="muted" style="font-size:12px;margin-top:4px">Vidéo en direct sur <a href="https://www.twitch.tv/${ch}" target="_blank" rel="noopener">twitch.tv/${ch}</a> · le son est coupé au départ, touche l'image pour l'activer.</div>`;
 }
@@ -2727,7 +2728,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261130200628";
+const HBCL_BUILD = "20261130205249";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
