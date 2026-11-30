@@ -293,6 +293,24 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
 .standings th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 @media (max-width:560px){.standings{font-size:13px}.standings th,.standings td{padding:6px 4px}.standings td span.muted{display:none}}
 .standings tr.us td{background:color-mix(in srgb,var(--brand) 16%,transparent)}.standings tr.us.sel td{background:color-mix(in srgb,var(--brand) 38%,transparent)}
+.calstrip{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 10px;margin-top:8px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:thin}
+.calm{flex:0 0 clamp(250px,calc((100% - 42px) / 4),330px);scroll-snap-align:start;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 10px 8px}
+.calm.cur{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}.calm.past{opacity:.75}
+.calh{font-size:15px;margin-bottom:6px}.calh .muted{font-size:12px}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.calg .cw{font-size:11px;text-align:center;color:var(--muted);font-weight:700}
+.calg .cd{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;border-radius:7px;color:var(--muted);line-height:1;position:relative;text-decoration:none}
+.calg .cd.e{visibility:hidden}.calg .cd.today{outline:2px solid var(--ink);color:var(--ink);font-weight:800}
+.calg .cd.m{color:#16150F;font-weight:800;cursor:pointer}.calg .cd.m b{font-size:13px}
+.calg .cd.m i{font-style:normal;font-size:8.5px;font-weight:700;max-width:100%;overflow:hidden;white-space:nowrap;margin-top:1px}
+.t-lillicoptere{background:var(--brand)}.t-vaselille{background:#7FB2F0}.t-club{background:#ccc}
+.calg .cd.m.played{filter:saturate(.75)}.calg .cd.m.played::after{content:"";position:absolute;top:2px;right:2px;width:7px;height:7px;border-radius:50%;border:1px solid #fff}
+.calg .cd.m.w::after{background:#1E9E55}.calg .cd.m.l::after{background:#D7261E}.calg .cd.m.n::after{background:#888}
+.calg .cd.m.multi{background:linear-gradient(135deg,var(--brand) 50%,#7FB2F0 50%)}
+.calg .cd.m:hover{transform:scale(1.08)}
+.callegend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;margin-top:2px}.callegend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:4px}.sw.rw{background:#1E9E55;border-radius:50%}.sw.rl{background:#D7261E;border-radius:50%}
+@media (max-width:560px){.calm{flex-basis:78%}.calnav .btn[data-d]{display:none}}
 .vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:14px}
 .vframe{position:relative;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}.vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .kit-l{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -856,7 +874,7 @@ function render(){
   else if (v === "acces") html = viewAccess();
   app.innerHTML = backBar() + html;
   renderLayer();
-  labelTables();
+  labelTables(); calPlace();
   drawCharts();
   tick();
 }
@@ -897,6 +915,7 @@ function viewHome(){
     ${PUB ? "" : `<div class="row sp"><a class="btn primary" href="#nouveau">+ Programmer un match</a></div>`}</div>
     <div class="row filters"><label class="f" style="flex-direction:row;align-items:center;gap:8px">Équipe <select id="season-team" ${st}><option value="all" ${team === "all" ? "selected" : ""}>Tout le club</option>${TEAMS.map(t => `<option value="${t.id}" ${team === t.id ? "selected" : ""}>${esc(teamOpt(t.id, curSeason()))}</option>`).join("")}</select></label>
       <a class="sp muted" href="#saison" style="font-size:14px">Matchs joués et stats → Saison</a></div>
+    ${calStrip(team)}
     ${live.length ? `<h3 class="sgroup">En cours</h3><div class="mlist">${live.map(matchCard).join("")}</div>` : ""}
     ${next.length ? Object.keys(months).sort().map(k => `<h3 class="sgroup">${mLabel(k)} · ${months[k].length} match${months[k].length > 1 ? "s" : ""}</h3><div class="mlist">${months[k].map(matchCard).join("")}</div>`).join("")
       : `<div class="empty" style="margin-top:16px"><b>Aucun match programmé</b><span>${PUB ? "Les prochains matchs apparaîtront ici dès qu'ils seront programmés." : "Programme les prochains matchs dès que tu connais les dates : les capitaines feront la convocation quand l'équipe sera connue."}</span>${PUB ? "" : `<a class="btn primary" href="#nouveau">Programmer un match</a>`}</div>`}
@@ -906,6 +925,52 @@ function viewHome(){
         <div class="kpi"><div class="l">2 · Convoquer</div><div class="d">Les capitaines cochent les joueurs présents (« Convocation ») puis placent chacun sur le terrain (« Compo »).</div></div>
         <div class="kpi"><div class="l">3 · Jour J</div><div class="d">« Saisir » pour le direct. Une fois terminé, le match passe dans Saison avec toutes ses stats.</div></div>
       </div></div>`}`;
+}
+/* ---- vue agenda de la saison : un mini-calendrier par mois, en bande qui défile (1 mois et demi sur téléphone, 4 sur ordinateur) ---- */
+function calStrip(team){
+  const sn = curSeason(), y0 = +sn.slice(0, 4), today = todayIso();
+  const ms = matchesArr().filter(m => m.date && seasonOf(m) === sn && (team === "all" || m.team === team));
+  const byDay = {}; for (const m of ms) (byDay[m.date] ||= []).push(m);
+  let months = []; for (let i = 0; i < 12; i++){ const d = new Date(y0, 6 + i, 1); months.push([d.getFullYear(), d.getMonth()]); }
+  // juillet / août seulement s'il y a un match
+  months = months.filter(([y, mo]) => !(mo === 6 || mo === 7) || ms.some(m => m.date.startsWith(`${y}-${String(mo + 1).padStart(2, "0")}`)));
+  const curKey = today.slice(0, 7);
+  const cell = (iso, dnum) => {
+    const list = byDay[iso] || [], isT = iso === today;
+    if (!list.length) return `<span class="cd${isT ? " today" : ""}">${dnum}</span>`;
+    const m = list[0], played = isPlayed(m), sc = m.score || {};
+    const res = played ? (sc.us > sc.them ? "w" : sc.us < sc.them ? "l" : "n") : "";
+    const tip = list.map(x => `${mTeamName(x)} – ${x.opponent || "?"}${x.time ? " · " + x.time.replace(":", "h") : ""}${isPlayed(x) ? ` · ${(x.score || {}).us ?? "–"}-${(x.score || {}).them ?? "–"}` : ""}`).join("\n");
+    return `<a class="cd m t-${m.team || "club"}${played ? " played " + res : ""}${isT ? " today" : ""}${list.length > 1 ? " multi" : ""}" href="#${played ? "stats" : "compo"}-${m.id}" title="${esc(tip)}"><b>${dnum}</b>${played ? `<i>${sc.us ?? ""}-${sc.them ?? ""}</i>` : `<i>${esc((m.opponent || "?").slice(0, 6))}</i>`}</a>`;
+  };
+  const monthHtml = ([y, mo]) => {
+    const key = `${y}-${String(mo + 1).padStart(2, "0")}`, first = new Date(y, mo, 1), nd = new Date(y, mo + 1, 0).getDate();
+    const off = (first.getDay() + 6) % 7, n = ms.filter(m => m.date.startsWith(key)).length;
+    const lab = first.toLocaleDateString("fr-FR", {month:"long"}); 
+    let cells = ""; for (let i = 0; i < off; i++) cells += `<span class="cd e"></span>`;
+    for (let d = 1; d <= nd; d++) cells += cell(`${key}-${String(d).padStart(2, "0")}`, d);
+    return `<div class="calm${key === curKey ? " cur" : ""}${key < curKey ? " past" : ""}"><div class="calh"><b>${lab.charAt(0).toUpperCase() + lab.slice(1)}</b> <span class="muted">${y}${n ? ` · ${n} match${n > 1 ? "s" : ""}` : ""}</span></div>
+      <div class="calg">${["L","M","M","J","V","S","D"].map(x => `<span class="cw">${x}</span>`).join("")}${cells}</div></div>`;
+  };
+  const tot = ms.length, done = ms.filter(isPlayed).length;
+  return `<div class="section calwrap"><div class="row"><h3 style="margin:0">Saison ${sn.replace("-", "–")} en un coup d'œil</h3><span class="muted" style="font-size:13px">${tot} match${tot > 1 ? "s" : ""} · ${done} joué${done > 1 ? "s" : ""}</span>
+      <div class="row sp calnav"><button class="btn small" data-act="cal-scroll" data-d="-1" aria-label="Mois précédents">◀</button><button class="btn small" data-act="cal-today">Aujourd'hui</button><button class="btn small" data-act="cal-scroll" data-d="1" aria-label="Mois suivants">▶</button></div></div>
+    <div class="calstrip" id="calstrip">${months.map(monthHtml).join("")}</div>
+    <div class="callegend muted">${TEAMS.filter(t => team === "all" || t.id === team).map(t => `<span><i class="sw t-${t.id}"></i>${esc(teamName(t.id, sn))}</span>`).join("")}<span><i class="sw rw"></i>Victoire</span><span><i class="sw rl"></i>Défaite</span><span>Touche un jour de match pour la compo ou les stats</span></div></div>`;
+}
+function calPlace(force){
+  const el = document.getElementById("calstrip"); if (!el) return;
+  if (!el._bound){ el._bound = true;
+    const mark = () => { S.ui.calUser = true; }; ["pointerdown", "wheel", "touchstart"].forEach(ev => el.addEventListener(ev, mark, {passive:true}));
+    el.addEventListener("scroll", () => { if (S.ui.calUser) S.ui.calScroll = el.scrollLeft; }, {passive:true}); }
+  if (force) S.ui.calUser = false;
+  if (S.ui.calUser && S.ui.calScroll != null){ el.scrollLeft = S.ui.calScroll; return; }
+  // position par défaut : le mois en cours (et le mois d'avant sur ordinateur)
+  const go = () => { const el = document.getElementById("calstrip"); if (!el || !el.clientWidth) return;
+    let cur = el.querySelector(".calm.cur") || el.querySelector(".calm:not(.past)"); if (!cur) return;
+    if (el.clientWidth > 700 && cur.previousElementSibling) cur = cur.previousElementSibling;
+    el.scrollLeft = cur.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft - 2; };
+  go(); requestAnimationFrame(go);
 }
 function fmtDate(d){ if (!d) return "Date à préciser"; const [y, mo, da] = d.split("-"); return `${da}/${mo}/${y}`; }
 
@@ -2271,6 +2336,8 @@ document.addEventListener("click", async ev => {
     case "vid-del": { const m = S.matches[S.route.id], videos = (m.videos || []).filter((_, i) => i !== +t.dataset.i);
       try { await Store.put("matches", m.id, {...strip(m), videos}); toast("Vidéo retirée"); } catch(e){} break; }
     case "goto-videos": ev.preventDefault(); document.getElementById("videos")?.scrollIntoView({behavior:"smooth"}); break;
+    case "cal-scroll": { const el = $("#calstrip"); S.ui.calUser = true; if (el) el.scrollBy({left:+t.dataset.d * el.clientWidth * .9, behavior:"smooth"}); break; }
+    case "cal-today": S.ui.calScroll = null; calPlace(true); break;
     case "debrief-edit": S.ui.editDebrief = S.route.id; render(); break;
     case "debrief-cancel": S.ui.editDebrief = null; render(); break;
     case "debrief-del": { if (S.ui.confirm !== "dbdel"){ S.ui.confirm = "dbdel"; render(); break; } S.ui.confirm = null;
@@ -2474,7 +2541,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261130114334";
+const HBCL_BUILD = "20261130154711";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
