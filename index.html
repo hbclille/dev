@@ -829,7 +829,7 @@ function render(){
   banner();
   updateMark();
   try { document.documentElement.style.setProperty("--hdr", document.querySelector(".top").offsetHeight + "px"); } catch(e){}
-  const dot = document.querySelector(".livedot"); if (dot) dot.hidden = !liveMatches().some(m => !notStarted(m));   // le point rouge ne clignote qu'une fois le match réellement commencé (chrono lancé ou score)
+  updDot(); initTwitch();
   updateBadges();
   // the direct page follows the live match automatically once it starts
   if (S.route.view === "direct" && S.route.directAuto){ const lm = liveMatches()[0]; if ((lm ? lm.id : null) !== (S.route.id || null)){ onRoute(); return; } }
@@ -1645,8 +1645,26 @@ function upcomingBlock(list, title){
     </article>`; }).join("")}</div></div>`;
 }
 const twitchChan = () => String((S.site || {}).twitch || "").trim().replace(/^https?:\/\/(www\.)?twitch\.tv\//, "").replace(/[^A-Za-z0-9_]/g, "");
+/* détection du live Twitch : un petit lecteur caché (API officielle embed.twitch.tv) signale ONLINE / OFFLINE ;
+   le lecteur vidéo n'apparaît sur la page Direct que si la chaîne est vraiment en live */
+const TV = {live:null, ch:null, player:null};
+// le point rouge de « Direct » : match réellement commencé (chrono lancé ou score) ou chaîne Twitch en live
+function updDot(){ const dot = document.querySelector(".livedot"); if (dot) dot.hidden = !(TV.live === true || liveMatches().some(m => !notStarted(m))); }
+function initTwitch(){
+  const ch = twitchChan(); if (!ch || TV.ch === ch) return; TV.ch = ch;
+  const load = () => { try {
+    const el = document.createElement("div"); el.id = "tvprobe"; el.style.cssText = "position:fixed;left:-9999px;top:0;width:400px;height:300px;opacity:0;pointer-events:none"; document.body.appendChild(el);
+    const P = TV.player = new Twitch.Player("tvprobe", {channel:ch, parent:[location.hostname], width:400, height:300, muted:true, autoplay:false});
+    const set = v => { if (TV.live !== v){ TV.live = v; try { P.pause(); } catch(e){} updDot(); safeRender(); } };
+    P.addEventListener(Twitch.Player.ONLINE, () => set(true));
+    P.addEventListener(Twitch.Player.OFFLINE, () => set(false));
+    setTimeout(() => { if (TV.live === null) set(false); }, 15000);
+  } catch(e){ TV.live = false; } };
+  if (window.Twitch && window.Twitch.Player) load();
+  else { const sc = document.createElement("script"); sc.src = "https://embed.twitch.tv/embed/v1.js"; sc.onload = load; sc.onerror = () => { TV.live = false; }; document.head.appendChild(sc); }
+}
 function twitchEmbed(m){
-  const ch = twitchChan(); if (!ch || m.status === "done") return "";
+  const ch = twitchChan(); if (!ch || m.status === "done" || TV.live !== true) return "";
   return `<div class="tv"><iframe src="https://player.twitch.tv/?channel=${ch}&parent=${location.hostname}&muted=true&autoplay=true" allowfullscreen title="Direct vidéo Twitch"></iframe></div>
     <div class="muted" style="font-size:12px;margin-top:4px">Vidéo en direct sur <a href="https://www.twitch.tv/${ch}" target="_blank" rel="noopener">twitch.tv/${ch}</a> · le son est coupé au départ, touche l'image pour l'activer.</div>`;
 }
@@ -2455,7 +2473,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261130110004";
+const HBCL_BUILD = "20261130110201";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
