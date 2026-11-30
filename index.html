@@ -311,6 +311,13 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
 .callegend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;margin-top:2px}.callegend span{display:inline-flex;align-items:center;gap:6px}
 .sw{display:inline-block;width:12px;height:12px;border-radius:4px}.sw.rw{background:#1E9E55;border-radius:50%}.sw.rl{background:#D7261E;border-radius:50%}
 @media (max-width:560px){.calm{flex-basis:78%}.calnav .btn[data-d]{display:none}}
+.ideafab{position:fixed;right:16px;bottom:16px;z-index:40;display:flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:10px 14px;background:var(--ink);color:var(--bg);font:inherit;font-weight:800;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
+.ideafab:hover{transform:translateY(-2px)}
+@media (max-width:560px){.ideafab{padding:10px 12px;right:12px;bottom:12px}.ideafab span{display:none}}
+.ideamodal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+@media (min-width:640px){.ideamodal{align-items:center}}
+.ideacard{width:min(560px,100%);background:var(--bg);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.35);max-height:90vh;overflow:auto}
+.idea.done{opacity:.6}.idea.no{opacity:.5}
 .vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:14px}
 .vframe{position:relative;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden}.vframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .kit-l{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -441,6 +448,8 @@ img,svg,canvas,select,input{max-width:100%}
   <div class="empty"><b>Chargement des matchs…</b><span>Les matchs et l'effectif du club s'affichent ici dans un instant.</span></div>
 </main>
 <div id="layer"></div>
+<button class="ideafab" id="ideafab" type="button" data-act="idea-open" aria-label="Boîte à idées">💡<span>Une idée ?</span></button>
+<div id="ideabox"></div>
 
 <script>
 (() => {
@@ -574,9 +583,9 @@ function applyRole(){
   if (isAdmin() && Store.fb && !AUTH.unsubEditors){
     const re = () => { if (S.route.view === "acces" || S.route.view === "effectif") render(); else updateBadges(); };
     AUTH.unsubEditors = Store.sub("editors", null, docs => { AUTH.editors = docs.sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id, "fr")); re(); });
-    AUTH.unsubs = [Store.sub("admins", null, docs => { AUTH.admins = docs; re(); }), Store.sub("links", null, docs => { AUTH.links = docs; re(); }), Store.sub("requests", null, docs => { AUTH.requests = docs.sort((a, b) => (b.at || 0) - (a.at || 0)); re(); })];
+    AUTH.unsubs = [Store.sub("admins", null, docs => { AUTH.admins = docs; re(); }), Store.sub("links", null, docs => { AUTH.links = docs; re(); }), Store.sub("requests", null, docs => { AUTH.requests = docs.sort((a, b) => (b.at || 0) - (a.at || 0)); re(); }), Store.sub("ideas", null, docs => { AUTH.ideas = docs.sort((a, b) => (b.at || 0) - (a.at || 0)); re(); })];
   }
-  if (!isAdmin() && AUTH.unsubEditors){ AUTH.unsubEditors(); AUTH.unsubs.forEach(f => f && f()); AUTH.unsubEditors = null; AUTH.unsubs = []; AUTH.editors = []; AUTH.links = []; AUTH.requests = []; AUTH.admins = []; }
+  if (!isAdmin() && AUTH.unsubEditors){ AUTH.unsubEditors(); AUTH.unsubs.forEach(f => f && f()); AUTH.unsubEditors = null; AUTH.unsubs = []; AUTH.editors = []; AUTH.links = []; AUTH.requests = []; AUTH.admins = []; AUTH.ideas = []; }
 }
 async function resolveRole(u){
   const FB = Store.fb;
@@ -820,7 +829,7 @@ function banner(){
   else b.hidden = true;
 }
 function updateBadges(){
-  const nReq = isAdmin() ? (AUTH.requests || []).length : 0;
+  const nReq = isAdmin() ? (AUTH.requests || []).length + (AUTH.ideas || []).filter(i => !i.status || i.status === "new").length : 0;
   const acc = document.querySelector('[data-nav="acces"]'); if (acc) acc.innerHTML = "Accès" + (nReq ? ` <i class="badge">${nReq}</i>` : "");
   const nl = document.getElementById("navLogin"); if (nl){ let bd = nl.querySelector(".badge"); if (nReq){ if (!bd){ bd = document.createElement("i"); bd.className = "badge pb"; nl.appendChild(bd); } bd.textContent = nReq; } else if (bd) bd.remove(); }
 }
@@ -1176,6 +1185,35 @@ function renderLayer(){
   </div></div>` + toastHtml();
 }
 let toastState = null, toastTimer = null;
+/* ---- boîte à idées (bouton flottant sur toutes les pages) ---- */
+function renderIdea(){
+  const B = document.getElementById("ideabox"); if (!B) return;
+  const st = S.ui.idea; if (!st){ B.innerHTML = ""; return; }
+  const u = AUTH.user, me = u ? (S.players[AUTH.pid] || {}).name || "" : "";
+  B.innerHTML = st === "sent" ? `<div class="ideamodal" role="dialog" aria-label="Boîte à idées"><div class="ideacard"><h3 style="margin:0">Merci ! 🙌</h3><p>Ton idée est bien partie. Jules et les admins la liront.</p><div class="row"><button class="btn primary" data-act="idea-close">Fermer</button></div></div></div>`
+  : `<div class="ideamodal" role="dialog" aria-label="Boîte à idées"><form class="ideacard" id="ideaform">
+      <div class="row"><h3 style="margin:0">💡 Boîte à idées</h3><button type="button" class="btn small sp" data-act="idea-close" aria-label="Fermer">✕</button></div>
+      <p class="muted" style="margin:0;font-size:14px">Une idée de nouveauté, un truc qui ne marche pas, une remarque sur le site ou le stream ? Dis-nous tout.</p>
+      <label class="f">Ton idée<textarea id="idea-text" rows="6" maxlength="2000" required placeholder="ex. Ce serait bien d'avoir les stats par adversaire…" style="font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)"></textarea></label>
+      <div class="fgrid"><label class="f">Ton prénom (facultatif)<input id="idea-name" maxlength="80" value="${esc(me)}"></label>
+      <label class="f">Ton e-mail pour te répondre (facultatif)<input id="idea-email" type="email" maxlength="120" value="${esc(u ? u.email : "")}"></label></div>
+      <div class="row"><button class="btn primary" type="submit">Envoyer</button><button type="button" class="btn" data-act="idea-close">Annuler</button></div>
+    </form></div>`;
+  if (st === "open") setTimeout(() => { const t = document.getElementById("idea-text"); if (t && !t.value) t.focus(); }, 30);
+}
+async function sendIdea(){
+  const text = $("#idea-text").value.trim(); if (text.length < 3){ toast("Écris ton idée en quelques mots"); return; }
+  const d = {text:text.slice(0, 2000), name:$("#idea-name").value.trim().slice(0, 80), email:$("#idea-email").value.trim().slice(0, 120), at:Date.now(), page:(S.route.view || "accueil").slice(0, 40), status:"new"};
+  let saved = false;
+  try { if (Store.fb){ const {fs, db} = Store.fb; await fs.addDoc(fs.collection(db, "ideas"), d); saved = true; } } catch(e){}
+  let mailed = false;
+  if (saved){ S.ui.idea = "sent"; renderIdea(); }
+  try { const r = await fetch(NOTIFY_URL, {method:"POST", headers:{"Content-Type":"application/json", Accept:"application/json"}, body:JSON.stringify({
+    _subject:"💡 Boîte à idées HBCL Stats" + (d.name ? " – " + d.name : ""), _template:"table", ...(d.email ? {_replyto:d.email} : {}), Idee:d.text, De:d.name || "Anonyme", Email:d.email || "–", Page:d.page})}); mailed = r.ok; } catch(e){}
+  if (saved) return;
+  if (!mailed){ toast("Envoi impossible pour le moment, réessaie plus tard"); return; }
+  S.ui.idea = "sent"; renderIdea();
+}
 function toastHtml(){ return toastState ? `<div class="toast" role="status"><span>${toastState.msg}</span>${toastState.undo ? '<button data-act="undo">Annuler</button>' : ""}</div>` : ""; }
 function toast(msg, undo){ toastState = {msg, undo}; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastState = null; renderLayer(); }, undo ? 5000 : 3500); renderLayer(); }
 
@@ -1540,9 +1578,19 @@ function viewAccess(){
       <td>${em === me ? "" : `<div class="row" style="justify-content:flex-end"><button class="btn small" data-act="invite-again" data-id="${esc(em)}">Renvoyer l'e-mail</button>
       <button class="btn small ${S.ui.confirm === "ed-" + em ? "danger" : ""}" data-act="del-account" data-id="${esc(em)}">${S.ui.confirm === "ed-" + em ? "Confirmer" : "Retirer"}</button></div>`}</td></tr>`; }).join("")}
     </tbody></table></div>` : `<div class="empty">Personne d'autre que toi pour l'instant.</div>`}</div>`;
+  const ideas = AUTH.ideas || [], nNew = ideas.filter(i => !i.status || i.status === "new").length;
+  const IST = {new:"Nouvelle", wip:"En cours", done:"Faite", no:"Pas retenue"};
+  const ideaBlock = `<div class="section" id="ideas"><h3>💡 Boîte à idées${nNew ? ` · <span style="color:#E5322D">${nNew} nouvelle${nNew > 1 ? "s" : ""}</span>` : ""}</h3>
+    ${ideas.length ? `<div class="stack" style="gap:10px">${ideas.map(i => `<div class="form idea ${i.status || "new"}">
+      <div class="row"><b>${esc(i.name || "Anonyme")}</b>${i.email ? `<a class="muted" href="mailto:${esc(i.email)}">${esc(i.email)}</a>` : ""}<span class="sp muted" style="font-size:12px">${i.at ? new Date(i.at).toLocaleString("fr-FR", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"}) : ""}${i.page ? " · depuis " + esc(i.page) : ""}</span></div>
+      <div style="white-space:pre-wrap;line-height:1.5">${esc(i.text || "")}</div>
+      <div class="row"><div class="seg">${Object.entries(IST).map(([k, l]) => `<button data-act="idea-st" data-id="${esc(i.id)}" data-st="${k}" aria-pressed="${(i.status || "new") === k}">${l}</button>`).join("")}</div>
+        <button class="btn small sp ${S.ui.confirm === "id-" + i.id ? "danger" : ""}" data-act="idea-del" data-id="${esc(i.id)}">${S.ui.confirm === "id-" + i.id ? "Confirmer" : "Supprimer"}</button></div>
+    </div>`).join("")}</div>` : `<div class="empty">Aucune idée pour l'instant. Le bouton « 💡 Une idée ? » est en bas à droite de toutes les pages.</div>`}</div>`;
   return `<div class="eyebrow">Administration</div><h1>Accès</h1>
   <p class="muted" style="max-width:68ch">Tout le monde peut consulter les stats sans compte. Un <b>Joueur</b> modifie seulement sa propre fiche. Un <b>Liveur</b> saisit les matchs en direct. Un <b>Capitaine</b> (deux par équipe) prépare les matchs de son équipe et fait les compositions, en plus de la saisie. Un <b>Admin</b> fait tout, y compris valider les comptes${isSuper() ? " ; toi seul peux nommer un admin" : ""}.</p>
   ${reqBlock}
+  ${ideaBlock}
   <div class="section"><h3>Créer un compte</h3>
   <form class="form" id="invform">
     <div class="fgrid">
@@ -2338,6 +2386,11 @@ document.addEventListener("click", async ev => {
     case "goto-videos": ev.preventDefault(); document.getElementById("videos")?.scrollIntoView({behavior:"smooth"}); break;
     case "cal-scroll": { const el = $("#calstrip"); S.ui.calUser = true; if (el) el.scrollBy({left:+t.dataset.d * el.clientWidth * .9, behavior:"smooth"}); break; }
     case "cal-today": S.ui.calScroll = null; calPlace(true); break;
+    case "idea-open": S.ui.idea = "open"; renderIdea(); break;
+    case "idea-close": S.ui.idea = null; renderIdea(); break;
+    case "idea-st": { const {fs, db} = Store.fb || {}; if (fs) try { await fs.updateDoc(fs.doc(db, "ideas", t.dataset.id), {status:t.dataset.st}); } catch(e){ toast("Modification impossible"); } break; }
+    case "idea-del": { const id = t.dataset.id; if (S.ui.confirm !== "id-" + id){ S.ui.confirm = "id-" + id; render(); break; } S.ui.confirm = null;
+      const {fs, db} = Store.fb || {}; if (fs) try { await fs.deleteDoc(fs.doc(db, "ideas", id)); toast("Idée supprimée"); } catch(e){ toast("Suppression impossible"); } break; }
     case "debrief-edit": S.ui.editDebrief = S.route.id; render(); break;
     case "debrief-cancel": S.ui.editDebrief = null; render(); break;
     case "debrief-del": { if (S.ui.confirm !== "dbdel"){ S.ui.confirm = "dbdel"; render(); break; } S.ui.confirm = null;
@@ -2469,6 +2522,8 @@ document.addEventListener("submit", async ev => {
     if (!/^https?:\/\//.test(url)){ toast("Colle un lien qui commence par https://"); return; }
     const videos = [...(m.videos || []), {url, kind:$("#vid-kind").value, title:$("#vid-title").value.trim(), at:Date.now()}];
     try { await Store.put("matches", m.id, {...strip(m), videos}); toast(videoEmbed(url) ? "Vidéo ajoutée" : "Lien ajouté (ce site ne s'intègre pas, il s'ouvrira dans un onglet)"); } catch(e){}
+  } else if (ev.target.id === "ideaform"){
+    await sendIdea();
   } else if (ev.target.id === "debriefform"){
     const m = S.matches[S.route.id], txt = $("#db-text").value.trim();
     try { await Store.put("matches", m.id, {...strip(m), debrief:txt, debriefBy:$("#db-by").value.trim(), debriefAt:Date.now()}); S.ui.editDebrief = null; toast("Débrief enregistré"); render(); } catch(e){}
@@ -2541,7 +2596,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261130154711";
+const HBCL_BUILD = "20261130160212";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);

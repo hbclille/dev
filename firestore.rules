@@ -38,6 +38,15 @@ service cloud.firestore {
     }
     // kit live : clé de stream Twitch et infos pratiques, lisibles seulement par les liveurs, capitaines et admins
     match /private/{id} { allow read: if isEditor(); allow write: if isAdmin(); }
+    // boîte à idées : tout le monde peut déposer une idée (champs et taille limités), seuls les admins la lisent et la gèrent
+    match /ideas/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['text','name','email','at','page','status'])
+        && request.resource.data.text is string && request.resource.data.text.size() > 2 && request.resource.data.text.size() <= 2000
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.email is string && request.resource.data.email.size() <= 120
+        && request.resource.data.status == 'new';
+      allow read, update, delete: if isAdmin();
+    }
     match /editors/{email} {
       allow read: if isAdmin() || (verified() && request.auth.token.email == email);
       allow write: if isAdmin();
