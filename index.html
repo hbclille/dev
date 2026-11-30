@@ -1756,10 +1756,6 @@ function legacyAccess(){
       <div><button class="btn primary" type="submit">Enregistrer les noms pour ${tnSeason().replace("-", "–")}</button></div>
     </form>
   </div>
-  <div class="section"><h3>Données de départ</h3>
-    <p class="muted" style="margin:0">Charge l'effectif et les deux anciens matchs (HAZ et VIL2) de la première version de l'appli. À faire une seule fois, quand la base est vide.</p>
-    <div><button class="btn" data-act="import-seed" ${Object.keys(S.matches).length ? "disabled" : ""}>${Object.keys(S.matches).length ? "Déjà des matchs dans la base" : "Importer les données de départ"}</button></div>
-  </div>`;
 }
 const teamSeasons = () => { const [a, b] = curSeason().split("-").map(Number); return [...new Set([`${a + 1}-${b + 1}`, ...seasonsList(), ...Object.keys(S.teamCfg || {})])].sort().reverse(); };
 const tnSeason = () => S.ui.tnSeason || curSeason();
@@ -2110,6 +2106,16 @@ function viewKit(){
     </ol>
     <p class="muted" style="font-size:13px">Astuce : crée dans Streamlabs une scène par écran (une avec l'overlay normal, une avec l'adresse « Attente »…) pour basculer en un geste. Sinon, les boutons « Écran du stream » de la saisie suffisent.<br>Sur ordinateur (OBS ou Streamlabs Desktop) : Paramètres → Stream → Service « Personnalisé », même serveur et même clé. L'overlay s'ajoute en source « Navigateur », 1920 × 1080.</p></div>
 
+  <div class="section"><h3>Autres plateformes (YouTube, Instagram)</h3>
+    <p class="muted" style="font-size:13px;max-width:80ch">Streamlabs gratuit diffuse vers <b>une seule plateforme à la fois</b> : choisis Twitch, YouTube ou Instagram avant de lancer. Le multistream (plusieurs à la fois) est payant. L'overlay et les écrans marchent pareil partout.</p>
+    <h4 class="kit-h">YouTube</h4>
+    ${kitLine("Serveur (URL RTMP)", K.ytServer || "rtmp://a.rtmp.youtube.com/live2")}
+    <div class="kit-l"><span class="l">Clé de stream YouTube</span>${K.ytKey ? `<code>${S.ui.showKey ? esc(K.ytKey) : "••••••••••••••••"}</code><button type="button" class="btn small" data-act="kit-show">${S.ui.showKey ? "Masquer" : "Afficher"}</button>${copyBtn(K.ytKey)}` : `<span class="muted">Pas encore renseignée${isAdmin() ? " : « Modifier » en bas de page." : "."}</span>`}</div>
+    <p class="muted" style="font-size:13px">Où la trouver : YouTube Studio (ordinateur) → <b>Créer</b> → <b>Passer au direct</b> → onglet <b>Diffusion</b> → « Clé de flux ». La toute première fois, YouTube demande de vérifier la chaîne et peut mettre <b>24 h</b> à activer le direct : à faire bien avant le match. Garde « Clé de flux par défaut » pour qu'elle ne change pas. Dans Streamlabs : destination <b>RTMP personnalisé</b> avec ce serveur et cette clé (ou connecte directement le compte YouTube du club).</p>
+    <h4 class="kit-h">Instagram</h4>
+    <p class="muted" style="font-size:13px;max-width:80ch">Instagram donne une <b>adresse et une clé différentes à chaque live</b>, il n'y a donc rien à enregistrer ici. Sur ordinateur, connecté au compte Instagram du club : <b>Créer</b> (+) → <b>Live</b> → choisis l'audience et le titre → Instagram affiche « URL du flux » et « Clé du flux » : copie-les dans Streamlabs (RTMP personnalisé), lance le stream dans Streamlabs, puis clique <b>Passer en live</b> sur Instagram. Attention : un live Instagram dure au maximum 4 h, et il vaut mieux cadrer en vertical (format téléphone) si tu vises surtout Instagram.</p>
+  </div>
+
   <div class="section"><h3>4 · L'incrustation du score (overlay)</h3>
     ${kitLine("Adresse", ov)}
     <p class="muted" style="font-size:13px">Elle suit toute seule le match en cours. Fond transparent : score, chrono, buts, cartons, 2 minutes, temps morts, puis l'écran de fin du match.</p>
@@ -2175,11 +2181,12 @@ function viewKit(){
     ${edit ? `<form class="form" id="kitform" style="max-width:720px">
       <label class="f">Clé de stream Twitch<input id="kit-key" value="${esc(key)}" autocomplete="off" placeholder="live_xxxxxxxx…"></label>
       <label class="f">Serveur RTMP<input id="kit-server" value="${esc(K.server || "rtmp://live.twitch.tv/app")}"></label>
+      <label class="f">Clé de stream YouTube (facultatif)<input id="kit-ytkey" value="${esc(K.ytKey || "")}" autocomplete="off" placeholder="xxxx-xxxx-xxxx-xxxx"></label>
       <label class="f">Infos pratiques (Wi-Fi de la salle, où se placer, contacts…)<textarea id="kit-notes" rows="7" style="font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)">${esc(K.notes || "")}</textarea></label>
       <div class="row"><button class="btn primary" type="submit">Enregistrer</button><button type="button" class="btn" data-act="kit-cancel">Annuler</button></div>
     </form>` : `${K.notes ? `<div class="kit-card">${debriefHtml(K.notes)}</div>` : `<p class="muted">Rien pour l'instant.</p>`}
     <p class="muted" style="font-size:13px">Une question : ${esc((Store.fb && Store.fb.ADMIN_EMAIL) || "Jules")}</p>
-    ${isAdmin() ? `<button class="btn" data-act="kit-edit">Modifier la clé et les infos pratiques</button>` : ""}`}
+    ${isAdmin() ? `<button class="btn" data-act="kit-edit">Modifier les clés et les infos pratiques</button>` : ""}`}
   </div>`;
 }
 /* ---- classement du championnat (data/classement.json, mis à jour tous les 2 jours depuis protournoi.fr) ---- */
@@ -2673,7 +2680,7 @@ document.addEventListener("submit", async ev => {
   } else if (ev.target.id === "pwform"){
     await changePwd();
   } else if (ev.target.id === "kitform"){
-    const d = {streamKey:$("#kit-key").value.trim(), server:$("#kit-server").value.trim() || "rtmp://live.twitch.tv/app", notes:$("#kit-notes").value.trim(), at:Date.now()};
+    const d = {streamKey:$("#kit-key").value.trim(), server:$("#kit-server").value.trim() || "rtmp://live.twitch.tv/app", ytKey:$("#kit-ytkey").value.trim(), notes:$("#kit-notes").value.trim(), at:Date.now()};
     try { await Store.put("private", "live", d); S.kit = d; S.ui.kitEdit = false; toast("Kit live enregistré"); render(); } catch(e){}
   } else if (ev.target.id === "vidform"){
     const m = S.matches[S.route.id], url = $("#vid-url").value.trim();
@@ -2759,7 +2766,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261130235242";
+const HBCL_BUILD = "20261130235610";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
