@@ -249,6 +249,15 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
 .pm-photo img{width:100%;height:100%;object-fit:cover}.pm-photo b{font-family:var(--f-display);font-size:20px}
 .pm-txt{display:flex;flex-direction:column;gap:2px}.pm-txt small{color:var(--muted);font-size:12px}
 .mcard.next{border-style:dashed}
+.derbyhint{margin-top:12px;padding:9px 12px;border-radius:10px;font-size:13px;background:color-mix(in srgb,#F2B705 16%,var(--surface));border:1px solid #F2B705}
+.derbycols{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;align-items:start}
+.dcol{border:2px solid var(--line);border-radius:var(--r);padding:8px;min-width:0;background:var(--surface)}
+.dcol.t-vaselille{border-color:#7FB2F0}.dcol.t-lillicoptere{border-color:#F5C400}
+.dhead{display:flex;justify-content:space-between;align-items:center;font-weight:900;text-transform:uppercase;font-size:14px;margin-bottom:6px;gap:6px}.dhead span{font-size:24px}
+.dgk{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:8px}.dgk .eyebrow{width:100%;margin:0}
+.dgk button{padding:5px 9px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-weight:700;font-size:12px}.dgk button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}
+.pcard.dp{min-height:0;padding:8px;gap:2px}.pcard.dp .nm{font-size:13px}.pcard.dp .big{font-size:22px}.pcard.dp .cards{margin-left:6px}
 .mcard.derby{border:2px solid #F2B705;box-shadow:0 0 0 3px color-mix(in srgb,#F2B705 22%,transparent),0 6px 22px -8px rgba(242,140,5,.55);position:relative}
 .chip.derby{background:linear-gradient(90deg,#F2B705,#F28C05,#E5322D);color:#fff;font-weight:800;letter-spacing:.03em;text-shadow:0 1px 1px rgba(0,0,0,.25);animation:derbyglow 1.8s ease-in-out infinite}
 @keyframes derbyglow{50%{box-shadow:0 0 12px 2px rgba(242,140,5,.65)}}
@@ -809,7 +818,18 @@ function parseHash(){
   if (["accueil","saison","effectif","nouveau","connexion","acces","kit","legal"].includes(h)) return {view:h, id:null};
   return {view:"accueil", id:null};
 }
-let evUnsub = null;
+let evUnsub = null, ev2Unsub = null;
+/* derby : les deux équipes du club jouent l'une contre l'autre → deux fiches de match jumelles (une par équipe) */
+const otherTeam = id => (TEAMS.find(t => t.id !== id) || {}).id || "";
+const twinOf = m => m && m.derby && m.twin ? S.matches[m.twin] || null : null;
+function syncTwin(){
+  const m = S.route.view === "live" ? S.matches[S.route.id] : null, tw = twinOf(m), tid = tw ? tw.id : null;
+  if (tid === S.evTwin) return;
+  if (ev2Unsub) ev2Unsub(); ev2Unsub = null; S.events2 = []; S.evTwin = tid;
+  if (tid) ev2Unsub = Store.sub("events", ["matchId", tid], docs => { S.events2 = docs.sort(evSort); render(); }, () => {});
+}
+const evsOf = mid => mid === S.evMatch ? S.events : mid === S.evTwin ? (S.events2 || []) : [];
+const gkOnOf = m => { const g = matchGks(m); return (m.gkOn && g.includes(m.gkOn)) ? m.gkOn : (g[0] || null); };
 const NAV = {stack:[], last:location.hash || "#accueil", back:false};
 function hashLabel(hs){
   const r = (hs || "#accueil").slice(1); const mm = r.match(/^(live|stats|edit|joueur)-([A-Za-z0-9]+)$/);
@@ -883,6 +903,7 @@ function labelTables(){
   });
 }
 function render(){
+  syncTwin();
   banner();
   updateMark();
   try { document.documentElement.style.setProperty("--hdr", document.querySelector(".top").offsetHeight + "px"); } catch(e){}
@@ -929,7 +950,7 @@ const isPlayed = m => m.status === "done" || (!notStarted(m) && (!m.date || m.da
 /* derby : Vaselille contre Lill'icoptère (le nom de l'adversaire désigne l'autre équipe du club) */
 const normTxt = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 function isDerby(m){
-  if (!m || !m.team) return false; const o = normTxt(m.opponent); if (!o) return false;
+  if (!m || !m.team) return false; if (m.derby) return true; const o = normTxt(m.opponent); if (!o) return false;
   const other = TEAMS.find(t => t.id !== m.team); if (!other) return false;
   const names = [other.name, other.slot, teamName(other.id, seasonOf(m)), other.id, other.id === "lillicoptere" ? "helicoptere" : "vaselille", other.id === "lillicoptere" ? "hbcl2" : "hbcl1"].map(normTxt).filter(x => x.length > 3);
   return names.some(n => o.includes(n) || n.includes(o) && o.length > 5);
@@ -1100,7 +1121,7 @@ function draftFor(){
   if (S.ui.draft) return S.ui.draft;
   if (S.route.view === "edit"){
     const m = S.matches[S.route.id]; if (!m) return null;
-    S.ui.draft = {team:m.team || "", opponent:m.opponent || "", date:m.date || "", time:m.time || "", rdv:m.rdv || "", place:m.place || "", address:m.address || "", ref1:(m.refs || [])[0] || "", ref2:(m.refs || [])[1] || "", halfLen:m.halfLen || 30, femaleDouble:m.femaleDouble !== false, lineup:[...(m.lineup || [])], gks:[...matchGks(m)], season:seasonOf(m)};
+    S.ui.draft = {team:m.team || "", opponent:m.opponent || "", date:m.date || "", time:m.time || "", rdv:m.rdv || "", place:m.place || "", address:m.address || "", ref1:(m.refs || [])[0] || "", ref2:(m.refs || [])[1] || "", halfLen:m.halfLen || 30, femaleDouble:m.femaleDouble !== false, lineup:[...(m.lineup || [])], gks:[...matchGks(m)], season:seasonOf(m), derby:!!m.derby};
   } else {
     const today = new Date(); const iso = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     S.ui.draft = {team:"lillicoptere", opponent:"", date:iso, place:"Domicile", halfLen:30, femaleDouble:true, lineup:[], gks:[], season:seasonFromDate(iso)};
@@ -1116,7 +1137,8 @@ function viewForm(){
   <form class="form" id="mform" style="margin-top:16px">
     <div class="fgrid">
       <label class="f">Notre équipe<select id="f-team" data-k="team">${TEAMS.map(t => `<option value="${t.id}" ${d.team === t.id ? "selected" : ""}>${esc(teamOpt(t.id, d.season))}</option>`).join("")}<option value="" ${!d.team ? "selected" : ""}>À préciser</option></select></label>
-      <label class="f">Adversaire<input id="f-opp" data-k="opponent" value="${esc(d.opponent)}" placeholder="ex. Hazebrouck" required></label>
+      <label class="f">Adversaire<input id="f-opp" data-k="opponent" value="${esc(d.derby && d.team ? teamName(otherTeam(d.team), d.season) : d.opponent)}" placeholder="ex. Hazebrouck" required ${d.derby && d.team ? "readonly" : ""}>
+        <span class="toggle derbytog" style="margin-top:6px;padding:6px 10px"><input type="checkbox" id="f-derby" data-k="derby" ${d.derby ? "checked" : ""} ${d.team ? "" : "disabled"}> 🔥 Derby : contre ${d.team ? esc(teamName(otherTeam(d.team), d.season)) : "l'autre équipe du club"}</span></label>
       <label class="f">Date<input id="f-date" type="date" data-k="date" value="${esc(d.date)}"></label>
       <label class="f">Rendez-vous à la salle<input id="f-rdv" type="time" data-k="rdv" value="${esc(d.rdv || "")}"><span class="muted" style="font-size:12px;font-weight:400">Heure de convocation (ex. 30 min avant)</span></label>
       <label class="f">Heure du coup d'envoi<input id="f-time" type="time" data-k="time" value="${esc(d.time || "")}"></label>
@@ -1198,7 +1220,10 @@ function viewLive(){
   const lineup = (m.lineup || []).map(id => ({id, ...pl(id)})).sort((a, b) => (a.gk ? 1 : 0) - (b.gk ? 1 : 0) || a.name.localeCompare(b.name, "fr"));
   const tab = S.ui.tab;
   let body = "";
-  if (tab !== "journal"){
+  const tw = twinOf(m), st2 = tw ? matchStats(tw, S.events2 || []) : null;
+  if (tab !== "journal" && tw){
+    body = derbyBody(m, tw, st, st2);
+  } else if (tab !== "journal"){
     const gks = matchGks(m);
     const field = lineup.filter(p => !gks.includes(p.id));
     const on = (m.gkOn && gks.includes(m.gkOn)) ? m.gkOn : (gks[0] || null);
@@ -1230,9 +1255,9 @@ function viewLive(){
       `<div class="empty" style="margin-top:14px"><b>Aucun joueur de champ dans la feuille de match</b><a class="btn" href="#edit-${m.id}">Cocher les présents</a></div>`}
     <p class="muted" style="font-size:12px;margin-top:10px">Sanction ou tir d'un gardien : touche son nom quand il est déjà sélectionné.</p>`;
   } else {
-    const evs = [...S.events].reverse();
+    const evs = tw ? [...S.events, ...(S.events2 || [])].filter(e => !e.mirror).sort(evSort).reverse() : [...S.events].reverse();
     body = evs.length ? `<div class="log">${evs.map(e => `<div class="log-row"><div class="mn num">${e.min}'<small>${halfName(e.half)}</small></div>
-      <div>${evText(e)}</div>
+      <div>${tw && e.kind !== "tm" ? `<span class="chip team" style="font-size:11px;padding:1px 7px">${esc(mTeamName(S.matches[e.matchId] || m))}</span> ` : ""}${evText(e)}</div>
       <button class="btn small ${S.ui.confirm === "ev-" + e.id ? "danger" : ""}" data-act="del-ev" data-id="${e.id}">${S.ui.confirm === "ev-" + e.id ? "Confirmer" : "Supprimer"}</button></div>`).join("")}</div>` :
       `<div class="empty" style="margin-top:14px">Le journal liste chaque action saisie, la plus récente en haut. Tu pourras y corriger une erreur.</div>`;
   }
@@ -1241,7 +1266,7 @@ function viewLive(){
     <div class="board-score">
       <div class="board-team">${esc(mTeamName(m))}<small>${st.T.goals} buts${st.dbl ? ` · ${st.gF} de filles` : ""}</small></div>
       <div class="digits num" aria-label="Score">${st.T.us}<i>:</i>${st.T.them}</div>
-      <div class="board-team">${esc(m.opponent || "Adversaire")}<small>${st.T.faced ? st.T.saves + " arrêts" : "–"}</small></div>
+      <div class="board-team">${esc(m.opponent || "Adversaire")}<small>${st2 ? `${st2.T.goals} buts${st2.dbl ? ` · ${st2.gF} de filles` : ""}` : st.T.faced ? st.T.saves + " arrêts" : "–"}</small></div>
     </div>
     <div class="board-clock">
       <span class="half">${halfName(c.half || 1)}</span>
@@ -1264,9 +1289,29 @@ function viewLive(){
   </div>
   ${regieBar(m)}
   <div class="tabs" role="tablist">
-    ${[["joueurs","Saisie"],["journal",`Journal · ${S.events.length}`]].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-act="tab" data-tab="${k}">${l}</button>`).join("")}
+    ${[["joueurs","Saisie"],["journal",`Journal · ${tw ? [...S.events, ...(S.events2 || [])].filter(e => !e.mirror).length : S.events.length}`]].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-act="tab" data-tab="${k}">${l}</button>`).join("")}
   </div>
   ${body}`;
+}
+function derbyCol(x, st){
+  const gks = matchGks(x), on = gkOnOf(x);
+  const lineup = (x.lineup || []).map(id => ({id, ...pl(id)})).filter(p => !gks.includes(p.id)).sort((a, b) => a.name.localeCompare(b.name, "fr"));
+  const gs = st.G[on || "_"] || {cadres:0, arrets:0};
+  return `<section class="dcol t-${x.team}">
+    <div class="dhead"><b>${esc(mTeamName(x))}</b><span class="num">${st.T.us}</span></div>
+    <div class="dgk"><span class="eyebrow">Gardien</span>${gks.length ? gks.map(id => `<button data-act="gk-on" data-mid="${x.id}" data-id="${id}" aria-pressed="${id === on}">${esc(pl(id).name)}</button>`).join("") : `<a class="muted" href="#edit-${x.id}" style="font-size:12px">⚠ aucun gardien : convocation</a>`}
+      ${on ? `<small class="muted num">${gs.arrets}/${gs.cadres} arrêts</small>` : ""}</div>
+    ${lineup.length ? `<div class="dgrid">${lineup.map(p => { const s = st.P[p.id] || {tirs:0, buts:0, deux:0, jaune:0, rouge:0};
+      return `<button class="pcard dp ${s.rouge > 0 ? "out" : ""}" data-act="open-sheet" data-mid="${x.id}" data-id="${p.id}"><span class="excl" data-excl="${p.id}" hidden></span>
+        <span class="nm"><span>${esc(p.name)}</span>${p.sex === "F" ? '<em class="chip f">F</em>' : ""}</span>
+        <span class="big num">${s.buts}<small>/${s.tirs}</small>${s.deux || s.jaune || s.rouge ? `<span class="cards">${'<i style="background:var(--neutral)"></i>'.repeat(s.deux)}${'<i style="background:var(--brand)"></i>'.repeat(s.jaune)}${'<i style="background:var(--miss)"></i>'.repeat(s.rouge)}</span>` : ""}</span></button>`; }).join("")}</div>`
+      : `<div class="empty" style="padding:12px"><span>Personne de convoqué</span><a class="btn small" href="#edit-${x.id}">Convocation</a></div>`}
+  </section>`;
+}
+function derbyBody(m, tw, st, st2){
+  return `<div class="derbyhint">🔥 <b>Derby</b> : touche le joueur qui tire, dans sa colonne. Le but encaissé ou l'arrêt est compté tout seul au gardien d'en face.</div>
+  <div class="derbycols">${derbyCol(m, st)}${derbyCol(tw, st2)}</div>
+  <p class="muted" style="font-size:12px;margin-top:10px">Sanction ou tir d'un gardien : touche son nom quand il est déjà sélectionné.</p>`;
 }
 function evText(e){
   const n = e.pid ? esc(pl(e.pid).name) : "Gardien non précisé";
@@ -1281,7 +1326,7 @@ function renderLayer(){
   if (!sh || S.route.view !== "live"){ L.innerHTML = toastHtml(); return; }
   const m = S.matches[S.route.id]; const p = pl(sh.pid); const c = clockOf(m);
   L.innerHTML = `<div class="scrim" data-act="close-sheet"><div class="sheet" role="dialog" aria-label="Action pour ${esc(p.name)}" data-stop>
-    <div class="sheet-h"><b>${esc(p.name)}</b>${p.sex === "F" && m.femaleDouble !== false ? '<span class="chip f">But ×2</span>' : ""}<span class="sp muted num" data-min>${curMin(m)}' · ${halfName(c.half || 1)}</span></div>
+    <div class="sheet-h"><b>${esc(p.name)}</b>${sh.mid && twinOf(S.matches[sh.mid]) ? `<span class="chip team">${esc(mTeamName(S.matches[sh.mid]))}</span>` : ""}${p.sex === "F" && m.femaleDouble !== false ? '<span class="chip f">But ×2</span>' : ""}<span class="sp muted num" data-min>${curMin(m)}' · ${halfName(c.half || 1)}</span></div>
     <label class="toggle"><input type="checkbox" id="seven" ${S.ui.seven ? "checked" : ""}> Penalty (jet de 7 m)</label>
     <div class="act">
       <button class="goal" data-act="shot" data-res="but">But<small>${p.sex === "F" && m.femaleDouble !== false ? "+2 au score · +1 sur 7 m" : "+1 au score"}</small></button>
@@ -2429,7 +2474,7 @@ function tick(){
   const half = clockOf(m).half || 1;
   document.querySelectorAll("[data-excl]").forEach(x => {
     const pid = x.dataset.excl;
-    const last = S.events.filter(e => e.kind === "sanc" && e.pid === pid && (e.res === "deux" || e.res === "rouge") && e.half === half && e.sec != null).pop();
+    const last = [...S.events, ...(S.events2 || [])].filter(e => e.kind === "sanc" && e.pid === pid && (e.res === "deux" || e.res === "rouge") && e.half === half && e.sec != null).pop();
     if (last){ const left = 120 - (el - last.sec); if (left > 0 && left <= 120){ x.hidden = false; x.textContent = "Exclu " + mmss(left); return; } }
     x.hidden = true;
   });
@@ -2437,31 +2482,50 @@ function tick(){
 setInterval(tick, 500);
 
 /* ---------------- actions ---------------- */
-async function addEvent(kind, res, pid){
+async function derbyShot(mid, pid, res){
+  const m = S.matches[S.route.id], A = S.matches[mid], B = twinOf(A); if (!m || !A || !B) return;
+  const c = clockOf(m), base = {half:c.half || 1, min:curMin(m), sec:Math.floor(elapsed(m)), at:Date.now()};
+  const id1 = uid("e"), id2 = uid("e"), gk = gkOnOf(B);
+  const e1 = {matchId:A.id, kind:"tir", res, pid, ...base, link:id2};
+  const e2 = {matchId:B.id, kind:"gb", res:res === "but" && pl(pid).sex === "F" ? "butF" : res, pid:gk, ...base, link:id1, mirror:true};
+  if (S.ui.seven){ e1.seven = e2.seven = true; }
+  try { await Store.put("events", id1, e1); await Store.put("events", id2, e2); } catch(e){ return; }
+  toast(`${esc(RES_LABEL[res])} · ${esc(pl(pid).name)}${e1.seven ? " (7 m)" : ""} · ${base.min}'`, id1 + "," + id2);
+  saveAllScores();
+}
+async function addEvent(kind, res, pid, mid){
   const m = S.matches[S.route.id]; if (!m) return;
   const c = clockOf(m); const el = elapsed(m);
   const id = uid("e");
-  const ev = {matchId:m.id, kind, res, pid:pid || null, half:c.half || 1, min:curMin(m), sec:Math.floor(el), at:Date.now()};
+  const ev = {matchId:mid || m.id, kind, res, pid:pid || null, half:c.half || 1, min:curMin(m), sec:Math.floor(el), at:Date.now()};
   if (kind === "tir" && S.ui.seven) ev.seven = true;
   if (kind === "gb" && S.ui.gk7){ ev.seven = true; S.ui.gk7 = false; }
   try { await Store.put("events", id, ev); } catch(e){ return; }
   const who = pid ? pl(pid).name : "";
   const lab = kind === "tir" ? RES_LABEL[res] : kind === "gb" ? GB_LABEL[res] : kind === "tm" ? "Temps mort " + tmoSideName(m, res) : SANC_LABEL[res];
   toast(`${esc(lab)}${who && kind !== "gb" ? " · " + esc(who) : ""}${ev.seven ? " (7 m)" : ""} · ${ev.min}'`, id);
-  saveScore(m.id);
+  saveAllScores();
 }
-let scoreTimer = null;
+const scoreTimers = {};
+function saveAllScores(){ saveScore(S.route.id); const tw = twinOf(S.matches[S.route.id]); if (tw) saveScore(tw.id); }
 function saveScore(mid){
-  clearTimeout(scoreTimer);
-  scoreTimer = setTimeout(async () => {
-    const m = S.matches[mid]; if (!m || S.evMatch !== mid) return;
-    const sc = scoreOf(m, S.events);
+  clearTimeout(scoreTimers[mid]);
+  scoreTimers[mid] = setTimeout(async () => {
+    const m = S.matches[mid]; if (!m || (S.evMatch !== mid && S.evTwin !== mid)) return;
+    const sc = scoreOf(m, evsOf(mid));
     if (m.score && m.score.us === sc.us && m.score.them === sc.them) return;
     try { await Store.put("matches", mid, {...strip(m), score:sc}); } catch(e){}
   }, 1500);
 }
 const strip = m => { const o = {...m}; delete o.id; return o; };
-async function patchMatch(m, patch){ try { await Store.put("matches", m.id, {...strip(m), ...patch}); } catch(e){} }
+async function patchMatch(m, patch, twinExtra){
+  try { await Store.put("matches", m.id, {...strip(m), ...patch}); } catch(e){}
+  // derby : l'horloge, le statut, les temps morts et l'écran du stream suivent sur la fiche jumelle
+  const tw = twinOf(m); if (!tw) return;
+  const p2 = {...(twinExtra || {})};
+  for (const k of ["clock", "status", "tmo", "scene", "endedAt"]) if (k in patch) p2[k] = k === "tmo" && patch.tmo ? {...patch.tmo, side:patch.tmo.side === "us" ? "them" : "us"} : patch[k];
+  if (Object.keys(p2).length) try { await Store.put("matches", tw.id, {...strip(tw), ...p2}); } catch(e){}
+}
 
 document.addEventListener("click", async ev => {
   if (ev.target.closest("#markLogo")){ ev.preventDefault(); egg(); return; }
@@ -2471,23 +2535,25 @@ document.addEventListener("click", async ev => {
   const m = S.route.id ? S.matches[S.route.id] : null;
   switch (act){
     case "tab": S.ui.tab = t.dataset.tab; S.ui.confirm = null; render(); break;
-    case "open-sheet": S.ui.sheet = {pid:t.dataset.id}; S.ui.seven = false; renderLayer(); break;
+    case "open-sheet": S.ui.sheet = {pid:t.dataset.id, mid:t.dataset.mid || null}; S.ui.seven = false; renderLayer(); break;
     case "close-sheet": S.ui.sheet = null; renderLayer(); break;
-    case "shot": { const pid = S.ui.sheet.pid; S.ui.sheet = null; renderLayer(); await addEvent("tir", t.dataset.res, pid); break; }
-    case "sanc": { const pid = S.ui.sheet.pid; S.ui.sheet = null; renderLayer(); let res = t.dataset.res;
+    case "shot": { const {pid, mid} = S.ui.sheet; S.ui.sheet = null; renderLayer();
+      if (mid && twinOf(S.matches[mid])) await derbyShot(mid, pid, t.dataset.res); else await addEvent("tir", t.dataset.res, pid); break; }
+    case "sanc": { const {pid, mid} = S.ui.sheet; S.ui.sheet = null; renderLayer(); let res = t.dataset.res;
       // 2e avertissement pour le même joueur → 2 minutes
-      if (res === "jaune" && S.events.some(e => e.kind === "sanc" && e.res === "jaune" && e.pid === pid)){ res = "deux"; toast(`2e avertissement pour ${pl(pid).name} : 2 minutes`); }
-      await addEvent("sanc", res, pid); break; }
+      if (res === "jaune" && evsOf(mid || S.route.id).some(e => e.kind === "sanc" && e.res === "jaune" && e.pid === pid)){ res = "deux"; toast(`2e avertissement pour ${pl(pid).name} : 2 minutes`); }
+      await addEvent("sanc", res, pid, mid); break; }
     case "gb": { const g = matchGks(m); const on = (m.gkOn && g.includes(m.gkOn)) ? m.gkOn : (g[0] || null); await addEvent("gb", t.dataset.res, on); break; }
-    case "gk-on": { const g = matchGks(m); const cur = (m.gkOn && g.includes(m.gkOn)) ? m.gkOn : g[0];
-      if (t.dataset.id === cur){ S.ui.sheet = {pid:t.dataset.id}; S.ui.seven = false; renderLayer(); }
-      else await patchMatch(m, {gkOn:t.dataset.id});
+    case "gk-on": { const mm = t.dataset.mid ? S.matches[t.dataset.mid] : m; const cur = gkOnOf(mm);
+      if (t.dataset.id === cur){ S.ui.sheet = {pid:t.dataset.id, mid:t.dataset.mid || null}; S.ui.seven = false; renderLayer(); }
+      else await patchMatch(mm, {gkOn:t.dataset.id});
       break; }
-    case "undo": { const id = toastState && toastState.undo; toastState = null; renderLayer(); if (id){ try { await Store.del("events", id); toast("Action annulée"); saveScore(S.route.id); } catch(e){} } break; }
+    case "undo": { const id = toastState && toastState.undo; toastState = null; renderLayer(); if (id){ try { for (const x of String(id).split(",")) await Store.del("events", x); toast("Action annulée"); saveAllScores(); } catch(e){} } break; }
     case "del-ev": {
       const key = "ev-" + t.dataset.id;
       if (S.ui.confirm !== key){ S.ui.confirm = key; render(); break; }
-      S.ui.confirm = null; try { await Store.del("events", t.dataset.id); saveScore(S.route.id); } catch(e){} break; }
+      S.ui.confirm = null; try { const e0 = [...S.events, ...(S.events2 || [])].find(e => e.id === t.dataset.id);
+        await Store.del("events", t.dataset.id); if (e0 && e0.link) await Store.del("events", e0.link); saveAllScores(); } catch(e){} break; }
     case "clock-toggle": { const c = {...clockOf(m)};
       if (c.running){ c.base = elapsed(m); c.running = false; c.startedAt = null; } else { c.running = true; c.startedAt = Date.now(); }
       await patchMatch(m, {clock:c, status:"live"}); break; }
@@ -2497,9 +2563,11 @@ document.addEventListener("click", async ev => {
       await patchMatch(m, {clock:c}); break; }
     case "half": await patchMatch(m, {clock:{half:+t.dataset.h, base:+t.dataset.h === 1 ? (m.halfLen || 30) * 60 : 0, running:false, startedAt:null}}); break;
     case "finish": { const c = {...clockOf(m)}; if (c.running){ c.base = elapsed(m); c.running = false; c.startedAt = null; }
-      await patchMatch(m, {status:"done", clock:c, tmo:null, score:scoreOf(m, S.events), summary:buildSummary(m, S.events), endedAt:Date.now()}); location.hash = "#stats-" + m.id; break; }
+      const tw = twinOf(m);
+      await patchMatch(m, {status:"done", clock:c, tmo:null, score:scoreOf(m, S.events), summary:buildSummary(m, S.events), endedAt:Date.now()}, tw && S.evTwin === tw.id ? {score:scoreOf(tw, S.events2 || []), summary:buildSummary(tw, S.events2 || [])} : null); location.hash = "#stats-" + m.id; break; }
     case "reopen": await patchMatch(m, {status:"live"}); break;
     case "tmo": { const side = t.dataset.side; await addEvent("tm", side, null);
+      { const tw = twinOf(m); if (tw){ const c0 = clockOf(m); try { await Store.put("events", uid("e"), {matchId:tw.id, kind:"tm", res:side === "us" ? "them" : "us", pid:null, half:c0.half || 1, min:curMin(m), sec:Math.floor(elapsed(m)), at:Date.now(), mirror:true}); } catch(e){} } }
       const c = {...clockOf(m)}; if (c.running){ c.base = elapsed(m); c.running = false; c.startedAt = null; }
       await patchMatch(S.matches[m.id], {clock:c, tmo:{side, at:Date.now()}}); break; }
     case "tmo-end": { const c = {...clockOf(m)}; if (!c.running){ c.running = true; c.startedAt = Date.now(); }
@@ -2610,6 +2678,9 @@ document.addEventListener("click", async ev => {
 document.addEventListener("change", async ev => {
   const t = ev.target;
   if (t.id === "seven"){ S.ui.seven = t.checked; return; }
+  if ((t.id === "f-derby" || t.id === "f-team") && S.ui.draft){ const d = S.ui.draft; d.team = $("#f-team").value; d.derby = !!$("#f-derby").checked && !!d.team;
+    if (d.derby) d.opponent = teamName(otherTeam(d.team), d.season); else if (t.id === "f-derby") d.opponent = "";
+    render(); return; }
   if (t.id === "gk7"){ S.ui.gk7 = t.checked; render(); return; }
   if (t.id === "season-team"){ S.ui.seasonTeam = t.value; render(); return; }
   if (t.dataset.teamfor){ const id = t.dataset.teamfor, pp = {...strip(S.players[id]), team:t.value};
@@ -2670,7 +2741,16 @@ document.addEventListener("submit", async ev => {
       const placed = new Set(Object.values(c).flat()), add = data.lineup.filter(i => !placed.has(i));
       data.compo = placeIds(c, add, new Set(add)); data.lineup = [...new Set(Object.values(data.compo).flat())];
     }
-    try { await Store.put("matches", id, data); S.ui.draft = null;
+    data.derby = !!(d.derby && d.team);
+    let twinData = null;
+    if (data.derby){
+      const oth = otherTeam(d.team), tw = data.twin && S.matches[data.twin], tid = tw ? data.twin : uid("m");
+      data.opponent = teamName(oth, data.season); data.twin = tid;
+      const tb = tw ? strip(tw) : {status:"live", createdAt:Date.now(), clock:{half:1, base:0, running:false, startedAt:null}, lineup:[], gks:[]};
+      twinData = [tid, {...tb, team:oth, opponent:teamName(d.team, data.season), derby:true, twin:id, date:data.date, time:data.time, rdv:data.rdv, place:data.place, address:data.address, refs:data.refs, halfLen:data.halfLen, femaleDouble:data.femaleDouble, season:data.season}];
+    } else if (base.derby){ data.twin = null; }
+    try { await Store.put("matches", id, data); if (twinData) await Store.put("matches", twinData[0], twinData[1]); S.ui.draft = null;
+      if (twinData && !(twinData[1].lineup || []).length) toast(`🔥 Derby : la fiche ${esc(teamName(twinData[1].team, data.season))} est créée aussi, pense à sa convocation`);
       if (!edit && data.date > todayIso()){ toast(`Match programmé : ${fmtLongDate(data.date, data.time)}`); location.hash = "#accueil"; } else location.hash = "#live-" + id; } catch(e){}
   } else if (ev.target.id === "loginform"){
     const FB = Store.fb; const email = $("#lg-email").value.trim(), pwd = $("#lg-pwd").value;
@@ -2780,7 +2860,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261201001704";
+const HBCL_BUILD = "20261201002602";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);

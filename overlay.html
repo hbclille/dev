@@ -192,7 +192,7 @@
 </div>
 <script type="module">
 // tout est dessiné sur une scène 1920×1080, mise à l'échelle de la fenêtre du widget (rien n'est coupé, quelle que soit sa taille)
-const OV_BUILD = "20261201001704";
+const OV_BUILD = "20261201002602";
 // mise à jour automatique : si une nouvelle version de l'overlay est en ligne, la page se recharge toute seule
 setInterval(async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
@@ -242,18 +242,18 @@ const elapsed = m => { const c = clockOf(m); return Math.max(0, (c.base || 0) + 
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const mmss = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-let evs = [];
+let evs = [], evs2 = [], twinId = null, unsub2 = null, lastSnap = [];
 const H = m => (m.halfLen || 30);
 const initials = s => String(s || "?").split(/\s+/).map(w => w[0]).join("").slice(0, 3).toUpperCase();
 const crest = `<img src="img/hbcl.png" alt="">`;
-const oppCrest = m => `<span class="opp">${esc(initials(m.opponent))}</span>`;
+const oppCrest = m => m.derby ? crest : `<span class="opp">${esc(initials(m.opponent))}</span>`;
 const fmtDate = d => d ? new Date(d + "T12:00").toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}) : "";
 const pct = (a, b) => b ? Math.round(100 * a / b) + " %" : "–";
-function stats(m, half){
+function stats(m, half, list = evs){
   const dbl = m.femaleDouble !== false, P = {}, G = {};
   let us = 0, them = 0, tirs = 0, buts = 0, cadres = 0, arrets = 0, sev = 0, sevB = 0, deux = 0, cartons = 0;
   const cum = [];
-  for (const e of [...evs].sort((a, b) => (a.half - b.half) || (a.min - b.min) || ((a.at || 0) - (b.at || 0)))){
+  for (const e of [...list].sort((a, b) => (a.half - b.half) || (a.min - b.min) || ((a.at || 0) - (b.at || 0)))){
     if (half && (e.half || 1) !== half) continue;
     if (e.kind === "tir"){
       const p = P[e.pid] ||= {tirs:0, buts:0}; p.tirs++; tirs++;
@@ -269,6 +269,10 @@ function stats(m, half){
   const top = Object.entries(P).filter(([, x]) => x.buts).sort((a, b) => b[1].buts - a[1].buts).map(([pid, x]) => ({name:(players[pid] || {}).name || "?", ...x}));
   const gk = Object.entries(G).filter(([pid]) => pid !== "_").sort((a, b) => b[1].arrets - a[1].arrets).map(([pid, x]) => ({name:(players[pid] || {}).name || "?", ...x}));
   return {us, them, tirs, buts, cadres, arrets, sev, sevB, deux, cartons, top, gk, cum};
+}
+function derbyCol(m, a, b, n){
+  const side = (nm, x) => `<div class="l">🔥 ${esc(nm)}</div>${x.top.slice(0, n).map(y => `<div class="r"><span>${esc(y.name)}</span><b>${y.buts}</b></div>`).join("") || '<div class="r"><span>–</span></div>'}${x.gk[0] ? `<div class="r"><span>🧤 ${esc(x.gk[0].name)}</span><em>${pct(x.gk[0].arrets, x.gk[0].cadres)}</em><b>${x.gk[0].arrets}</b></div>` : ""}`;
+  return side(teamName(m), a) + side(teamName(matches[twinId] || {}), b);
 }
 function sceneOf(m){
   const f = q.get("scene"); if (f && f !== "auto") return f;
@@ -341,14 +345,14 @@ function renderScene(m){
   if (sc === "post"){
     const a = stats(m), h1 = stats(m, 1);
     const res = s.us > s.them ? "Victoire" : s.us < s.them ? "Défaite" : "Match nul";
-    const key = JSON.stringify([s, a.us, a.tirs, a.cadres, a.deux, Object.keys(players).length]);
+    const key = JSON.stringify([s, a.us, a.tirs, a.cadres, a.deux, Object.keys(players).length, evs2.length]);
     if (fin.dataset.k !== key){ fin.dataset.k = key;
       fin.innerHTML = maskSvg() + `<div class="win" style="${winStyle()}"><span>● Le terrain</span></div>
       <div class="hdr">${crest}<div><div class="tt">Fin du match · ${esc(fmtDate(m.date))}</div><h1>${esc(teamName(m))} – ${esc(m.opponent || "")}</h1></div>
         <div class="res"><b>${s.us} – ${s.them}</b><em><span class="chip">${res}</span>Mi-temps ${h1.us} – ${h1.them}</em></div></div>
       <div class="colL">${tilesHtml(a).slice(0, 4).join("")}</div>
-      <div class="colR"><div class="l">Meilleurs buteurs</div>${a.top.slice(0, 3).map((x, i) => `<div class="r"><span>${["🥇","🥈","🥉"][i]} ${esc(x.name)}</span><b>${x.buts}</b></div>`).join("") || "–"}
-        ${a.gk[0] ? `<div class="l">Gardien</div><div class="r"><span>🧤 ${esc(a.gk[0].name)}</span><b>${a.gk[0].arrets}</b></div><div class="sub">${pct(a.gk[0].arrets, a.gk[0].cadres)} des tirs cadrés</div>` : ""}</div>
+      <div class="colR">${twinId ? derbyCol(m, a, stats(matches[twinId] || {}, 0, evs2), 3) : `<div class="l">Meilleurs buteurs</div>${a.top.slice(0, 3).map((x, i) => `<div class="r"><span>${["🥇","🥈","🥉"][i]} ${esc(x.name)}</span><b>${x.buts}</b></div>`).join("") || "–"}
+        ${a.gk[0] ? `<div class="l">Gardien</div><div class="r"><span>🧤 ${esc(a.gk[0].name)}</span><b>${a.gk[0].arrets}</b></div><div class="sub">${pct(a.gk[0].arrets, a.gk[0].cadres)} des tirs cadrés</div>` : ""}`}</div>
       <div class="foot">Merci d'avoir suivi le match ! <span>Débrief et stats complètes sur le site du club.</span></div>`; }
   }
   show(fin, sc === "post");
@@ -361,14 +365,14 @@ function renderScene(m){
     const n = 2 * H(m), mx = Math.max(5, ...a.cum.map(x => Math.max(x.us, x.them)));
     const X = t => 10 + (1100 * t / n), Y = v => 140 - 130 * v / mx;
     const path = k => "M" + [{t:0, us:0, them:0}, ...a.cum].map(p => `${X(p.t).toFixed(1)},${Y(p[k]).toFixed(1)}`).join("L");
-    const key = JSON.stringify([s, a.us, a.them, a.tirs, a.cadres, a.deux, done, Object.keys(players).length]);
+    const key = JSON.stringify([s, a.us, a.them, a.tirs, a.cadres, a.deux, done, Object.keys(players).length, evs2.length]);
     if (r.dataset.k !== key){ r.dataset.k = key;
       r.innerHTML = maskSvg() + `<div class="win" style="${winStyle()}"><span>● ${done ? "Le terrain" : "En direct"}</span></div>
       <div class="hdr">${crest}<div><div class="tt">${done ? "Résumé du match" : "Le match en chiffres"} · ${esc(fmtDate(m.date))}</div><h1>${esc(teamName(m))} – ${esc(m.opponent || "")}</h1></div>
         <div class="res"><b>${s.us} – ${s.them}</b><em>Mi-temps ${h1.us} – ${h1.them}</em></div></div>
       <div class="colL">${tilesHtml(a).join("")}</div>
-      <div class="colR"><div class="l">Buteurs</div>${a.top.slice(0, 5).map(x => `<div class="r"><span>${esc(x.name)}</span><em>${x.tirs} tirs</em><b>${x.buts}</b></div>`).join("") || "–"}
-        <div class="l">Gardiens</div>${a.gk.slice(0, 2).map(x => `<div class="r"><span>${esc(x.name)}</span><em>${pct(x.arrets, x.cadres)}</em><b>${x.arrets}</b></div>`).join("") || "–"}</div>
+      <div class="colR">${twinId ? derbyCol(m, a, stats(matches[twinId] || {}, 0, evs2), 3) : `<div class="l">Buteurs</div>${a.top.slice(0, 5).map(x => `<div class="r"><span>${esc(x.name)}</span><em>${x.tirs} tirs</em><b>${x.buts}</b></div>`).join("") || "–"}
+        <div class="l">Gardiens</div>${a.gk.slice(0, 2).map(x => `<div class="r"><span>${esc(x.name)}</span><em>${pct(x.arrets, x.cadres)}</em><b>${x.arrets}</b></div>`).join("") || "–"}`}</div>
       <div class="foot chart"><span class="l">Évolution du score</span><svg viewBox="0 0 1120 150" preserveAspectRatio="none"><line x1="${X(H(m))}" y1="0" x2="${X(H(m))}" y2="140" stroke="#555" stroke-dasharray="6 6"/><path d="${path("them")}" fill="none" stroke="#888" stroke-width="4"/><path d="${path("us")}" fill="none" stroke="#F5C400" stroke-width="5"/></svg></div>`; }
   }
   show(r, sc === "recap" || sc === "tmo");
@@ -376,7 +380,7 @@ function renderScene(m){
 function pick(){
   if (q.get("m")) return matches[q.get("m")] ? q.get("m") : null;
   const live = Object.entries(matches).filter(([, m]) => m.status !== "done" && (clockOf(m).running || m.date === today() || (m.clock && m.clock.startedAt && Date.now() - m.clock.startedAt < 4 * 3600e3)));
-  live.sort((a, b) => (clockOf(b[1]).running - clockOf(a[1]).running) || ((b[1].clock || {}).startedAt || 0) - ((a[1].clock || {}).startedAt || 0));
+  live.sort((a, b) => (clockOf(b[1]).running - clockOf(a[1]).running) || ((b[1].clock || {}).startedAt || 0) - ((a[1].clock || {}).startedAt || 0) || ((b[0] === cur) - (a[0] === cur)) || ((a[1].team === "vaselille") - (b[1].team === "vaselille")) * -1);
   if (live.length) return live[0][0];
   if (["wait", "pre"].includes(q.get("scene"))){ // écran d'attente ou avant-match : le prochain match
     const up = Object.entries(matches).filter(([, m]) => m.status !== "done" && (m.date || "") >= today()).sort((a, b) => ((a[1].date || "") + (a[1].time || "")).localeCompare((b[1].date || "") + (b[1].time || "")));
@@ -388,7 +392,10 @@ function pick(){
 }
 function draw(){
   const id = pick();
-  if (id !== cur){ cur = id; lastGoal = null; firstEv = true; evs = []; if (unsubEv) unsubEv(); unsubEv = id ? fs.onSnapshot(fs.query(fs.collection(db, "events"), fs.where("matchId", "==", id)), onEvents) : null; }
+  if (id !== cur){ cur = id; lastGoal = null; firstEv = true; evs = []; lastSnap = []; if (unsubEv) unsubEv(); unsubEv = id ? fs.onSnapshot(fs.query(fs.collection(db, "events"), fs.where("matchId", "==", id)), sn => { lastSnap = sn.docs.map(d => d.data()); onEvents(); }) : null; }
+  // derby : on suit aussi les actions de l'autre équipe du club (buteurs et gardiens des deux côtés)
+  const tw = cur && matches[cur] && matches[cur].derby && matches[cur].twin && matches[matches[cur].twin] ? matches[cur].twin : null;
+  if (tw !== twinId){ twinId = tw; evs2 = []; if (unsub2) unsub2(); unsub2 = tw ? fs.onSnapshot(fs.query(fs.collection(db, "events"), fs.where("matchId", "==", tw)), sn => { if (!evs2.ok) firstEv = true; evs2 = sn.docs.map(d => d.data()); evs2.ok = true; onEvents(); }) : null; }
   const m = cur && matches[cur];
   $("bug").hidden = !m; $("idle").style.display = m || !q.get("bg") || q.get("scene") === "wait" ? "none" : "block";
   renderScene(m);
@@ -467,16 +474,19 @@ function fx(kind, nm, opt = {}){
   }
   clearTimeout(L._t); L._t = setTimeout(() => { L.innerHTML = ""; }, 4200);
 }
-function onEvents(snap){
-  const all = snap.docs.map(d => d.data()); evs = all; draw();
-  excl = all.filter(e => e.kind === "sanc" && e.res === "deux");
-  const goals = all.filter(e => (e.kind === "tir" && e.res === "but") || (e.kind === "gb" && (e.res === "butF" || e.res === "but" || e.res === "arret")) || e.kind === "sanc" || e.kind === "tm").sort((a, b) => (a.at || 0) - (b.at || 0));
+function onEvents(){
+  const all = lastSnap; evs = all; draw();
+  const derby = !!twinId;
+  // en derby, les buts encaissés sont le reflet des buts de l'autre équipe : on prend les tirs des deux équipes et les arrêts des deux gardiens
+  const src = derby ? [...all, ...evs2.filter(e => !(e.kind === "tm"))] : all;
+  excl = src.filter(e => e.kind === "sanc" && e.res === "deux");
+  const goals = src.filter(e => (e.kind === "tir" && e.res === "but") || (e.kind === "gb" && (derby ? e.res === "arret" : (e.res === "butF" || e.res === "but" || e.res === "arret"))) || e.kind === "sanc" || e.kind === "tm").sort((a, b) => (a.at || 0) - (b.at || 0));
   const g = goals[goals.length - 1];
   if (firstEv){ firstEv = false; lastGoal = g ? g.at : null; return; }
   if (g && g.at !== lastGoal){
     lastGoal = g.at;
-    const f = $("flash"), us = g.kind === "tir", nm = (players[g.pid] || {}).name || "";
-    const m = matches[cur] || {};
+    const m = matches[cur] || {}, gm = matches[g.matchId] || m;
+    const f = $("flash"), us = g.kind === "tir", nm = (players[g.pid] || {}).name || "", tnm = derby ? teamName(gm) : "";
     if (g.kind === "tm"){ fx("tm"); return; }
     if (g.kind === "gb" && g.res === "arret"){
       // arrêts consécutifs (sans but encaissé entre deux, moins de 3 min d'écart) → double / triple arrêt
@@ -488,16 +498,18 @@ function onEvents(snap){
     if (g.kind === "sanc") fx(g.res, nm);
     else if (us){
       // série : nos buts d'affilée sans en encaisser
-      let streak = 0; for (let k = goals.length - 1; k >= 0; k--){ const e = goals[k]; if (e.kind === "tir" && e.res === "but") streak++; else if (e.kind === "gb" && (e.res === "but" || e.res === "butF")) break; }
+      let streak = 0; for (let k = goals.length - 1; k >= 0; k--){ const e = goals[k];
+        if (derby){ if (e.kind === "tir" && e.res === "but"){ if (e.matchId === g.matchId) streak++; else break; } continue; }
+        if (e.kind === "tir" && e.res === "but") streak++; else if (e.kind === "gb" && (e.res === "but" || e.res === "butF")) break; }
       fx("but", nm, {seven:!!g.seven, double:m.femaleDouble !== false && (players[g.pid] || {}).sex === "F" && !g.seven, streak});
     }
     else fx("butAdv");
     if (g.kind === "sanc"){
       const k = {deux:["two", "<b style='color:#D7261E'>2 min</b>"], jaune:["y", "<span class='card' style='background:#F5C400;outline:2px solid #111'></span> Carton jaune"], rouge:["r", "<span class='card' style='background:#fff'></span> Carton rouge"]}[g.res] || ["two", "Sanction"];
-      f.className = "flash " + k[0]; f.innerHTML = `${k[1]} · ${nm}`;
+      f.className = "flash " + k[0]; f.innerHTML = `${k[1]} · ${nm}${tnm ? ` <small>${esc(tnm)}</small>` : ""}`;
     } else {
-      f.className = "flash" + (us ? "" : " them");
-      f.innerHTML = us ? `But ! ${nm} ${g.seven ? "<small>7 m</small>" : ""}` : `But ${(matches[cur] || {}).opponent || "adverse"}`;
+      f.className = "flash" + (us ? "" : " them") + (derby && g.matchId !== cur ? " them" : "");
+      f.innerHTML = us ? `But ${tnm ? esc(tnm) + " " : ""}! ${nm} ${g.seven ? "<small>7 m</small>" : ""}` : `But ${(matches[cur] || {}).opponent || "adverse"}`;
     }
     requestAnimationFrame(() => f.classList.add("on"));
     clearTimeout(f._t); f._t = setTimeout(() => f.classList.remove("on"), 6000);
