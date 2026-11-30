@@ -1342,7 +1342,8 @@ function viewLogin(){
     return `<div class="eyebrow">Compte</div><h1>Mon compte</h1>
     <div class="form" style="margin-top:16px">
       <div><div class="eyebrow">Connecté avec</div><b style="font-size:18px">${esc(u.email)}</b><div class="muted" style="margin-top:4px">${roleTxt}</div></div>
-      ${AUTH.role === "pending" ? `<p style="margin:0">Ouvre l'e-mail de validation (pense aux spams), clique sur le lien, puis touche « J'ai validé ».</p>
+      ${AUTH.role === "pending" ? `<p style="margin:0">Ouvre l'e-mail de validation, clique sur le lien, puis touche « J'ai validé ».</p>
+        <p class="muted" style="margin:0;font-size:13px">Pas reçu ? Il vient de <b>noreply@hbcl-stats.firebaseapp.com</b> et arrive souvent dans les <b>spams / courrier indésirable</b> (surtout Yahoo, Hotmail, Outlook) : regarde là, attends 5 minutes, puis « Renvoyer l'e-mail ». Toujours rien ? Crée ton compte avec une adresse Gmail.</p>
         <div class="row"><button class="btn primary" data-act="recheck">J'ai validé mon e-mail</button><button class="btn" data-act="resend-verif">Renvoyer l'e-mail</button></div>` : ""}
       <div class="row">${AUTH.pid && S.players[AUTH.pid] ? `<a class="btn primary" href="#joueur-${AUTH.pid}">Voir mes stats</a>` : ""}${isAdmin() ? `<a class="btn" href="#acces">Gérer les accès</a>` : ""}${!PUB ? `<a class="btn" href="#accueil">Aller aux matchs</a><a class="btn" href="#kit">🎥 Kit live</a>` : ""}<button class="btn sp" data-act="logout">Se déconnecter</button></div>
     </div>
@@ -2473,7 +2474,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261130110201";
+const HBCL_BUILD = "20261130114334";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
