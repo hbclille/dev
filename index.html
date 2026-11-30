@@ -995,7 +995,7 @@ function viewLegal(){
   </section>
   <section id="lg-cookies"><h2>Cookies et stockage</h2>
     <p>Ce site n'utilise <b>aucun cookie publicitaire ni de mesure d'audience</b>. Il stocke seulement dans ton navigateur ce qui est indispensable à son fonctionnement (ta session de connexion Firebase, tes choix d'affichage), ce qui ne demande pas de consentement.</p>
-    <p>Les <b>vidéos Twitch et YouTube</b> (live et replays) déposent leurs propres cookies : elles ne se chargent donc qu'après ton accord, donné en cliquant sur « Afficher les vidéos ». Tant que tu n'as pas accepté, le site ne contacte pas Twitch ni YouTube.</p>
+    <p>Les <b>vidéos Twitch et YouTube</b> (live et replays) déposent leurs propres cookies : elles ne se chargent donc qu'après ton accord, donné en cliquant sur « Afficher les vidéos ». Tant que tu n'as pas accepté, aucun lecteur Twitch ou YouTube n'est chargé. Pour savoir si un live est en cours, le site consulte seulement l'image d'aperçu publique de la chaîne sur Twitch, sans cookie.</p>
     <p>Ton choix actuel : <b>${mediaOk() ? "vidéos acceptées" : "vidéos non chargées"}</b>. ${mediaOk() ? `<button class="btn small" data-act="media-no">Retirer mon accord</button>` : `<button class="btn small" data-act="media-ok">Accepter les vidéos</button>`}</p>
   </section>
   <section id="lg-secu"><h2>Sécurité</h2>
@@ -1889,24 +1889,22 @@ const mediaGate = (what, link) => `<div class="mgate"><b>▶ ${what}</b><span>La
 // le point rouge de « Direct » : match réellement commencé (chrono lancé ou score) ou chaîne Twitch en live
 function updDot(){ const dot = document.querySelector(".livedot"); if (dot) dot.hidden = !(TV.live === true || liveMatches().some(m => !notStarted(m))); }
 function initTwitch(){
-  const ch = twitchChan(); if (!ch || TV.ch === ch || !mediaOk()) return; TV.ch = ch;
-  const load = () => { try {
-    const el = document.createElement("div"); el.id = "tvprobe"; el.style.cssText = "position:fixed;left:-9999px;top:0;width:400px;height:300px;opacity:0;pointer-events:none"; document.body.appendChild(el);
-    const P = TV.player = new Twitch.Player("tvprobe", {channel:ch, parent:[location.hostname], width:400, height:300, muted:true, autoplay:false});
-    const set = v => { if (TV.live !== v){ TV.live = v; try { P.pause(); } catch(e){} updDot(); safeRender(); } };
-    P.addEventListener(Twitch.Player.ONLINE, () => set(true));
-    P.addEventListener(Twitch.Player.OFFLINE, () => set(false));
-    setTimeout(() => { if (TV.live === null) set(false); }, 15000);
-  } catch(e){ TV.live = false; } };
-  if (window.Twitch && window.Twitch.Player) load();
-  else { const sc = document.createElement("script"); sc.src = "https://embed.twitch.tv/embed/v1.js"; sc.onload = load; sc.onerror = () => { TV.live = false; }; document.head.appendChild(sc); }
+  // détection du live sans cookie : l'aperçu public de la chaîne sur le CDN de Twitch redirige vers une image « 404 » quand la chaîne est hors ligne
+  const ch = twitchChan(); if (!ch || TV.ch === ch) return; TV.ch = ch;
+  const check = async () => {
+    try {
+      const r = await fetch(`https://static-cdn.jtvnw.net/previews-ttv/live_user_${ch.toLowerCase()}-80x45.jpg?t=${Math.floor(Date.now() / 60000)}`, {cache:"no-store", credentials:"omit"});
+      const v = r.ok && !/404_preview/.test(r.url);
+      if (TV.live !== v){ TV.live = v; updDot(); safeRender(); }
+    } catch(e){ if (TV.live === null){ TV.live = false; } }
+  };
+  check(); clearInterval(TV.iv); TV.iv = setInterval(check, 45000);
 }
 function twitchEmbed(m){
   const ch = twitchChan(); if (!ch || m.status === "done") return "";
-  // le jour du match (ou dès que Twitch signale un live) : encart / lecteur affiché, même avant le coup d'envoi
-  const today = m.date === todayIso() || !notStarted(m);
-  if (!mediaOk()) return today || TV.live === true ? `<div class="section">${mediaGate("Le match est diffusé en direct sur Twitch", "https://www.twitch.tv/" + ch)}</div>` : "";
-  if (TV.live !== true && !today) return "";
+  // uniquement quand la chaîne est réellement en live
+  if (TV.live !== true) return "";
+  if (!mediaOk()) return `<div class="section">${mediaGate("Le match est diffusé en direct sur Twitch", "https://www.twitch.tv/" + ch)}</div>`;
   return `<div class="tv"><iframe src="https://player.twitch.tv/?channel=${ch}&parent=${location.hostname}&muted=true&autoplay=true" allowfullscreen title="Direct vidéo Twitch"></iframe></div>
     <div class="muted" style="font-size:12px;margin-top:4px">Vidéo en direct sur <a href="https://www.twitch.tv/${ch}" target="_blank" rel="noopener">twitch.tv/${ch}</a> · le son est coupé au départ, touche l'image pour l'activer.</div>`;
 }
@@ -2539,7 +2537,7 @@ document.addEventListener("click", async ev => {
     case "ev-goto": { ev.preventDefault(); const el = document.getElementById("ev-" + t.dataset.id); if (el){ el.scrollIntoView({behavior:"smooth", block:"center"}); el.classList.add("flashsel"); setTimeout(() => el.classList.remove("flashsel"), 1500); } break; }
     case "cal-scroll": { const el = $("#calstrip"); S.ui.calUser = true; if (el) el.scrollBy({left:+t.dataset.d * el.clientWidth * .9, behavior:"smooth"}); break; }
     case "cal-today": S.ui.calScroll = null; calPlace(true); break;
-    case "media-ok": setMedia(true); TV.ch = null; initTwitch(); render(); toast("Vidéos activées"); break;
+    case "media-ok": setMedia(true); render(); toast("Vidéos activées"); break;
     case "media-no": setMedia(false); toast("Accord retiré"); setTimeout(() => location.reload(), 600); break;
     case "legal-go": { ev.preventDefault(); const id = "lg-" + (t.dataset.sec === "privacy" ? "privacy" : t.dataset.sec === "cookies" ? "cookies" : "mentions");
       if (location.hash !== "#legal") location.hash = "#legal"; setTimeout(() => document.getElementById(id)?.scrollIntoView({behavior:"smooth"}), 120); break; }
@@ -2766,7 +2764,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261201000442";
+const HBCL_BUILD = "20261201000723";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
