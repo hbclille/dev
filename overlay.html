@@ -63,6 +63,8 @@
   .card3.on{display:block;animation:up .5s ease}
   @keyframes up{from{opacity:0;transform:translate(-50%,30px)}to{opacity:1;transform:translate(-50%,0)}}
   .card3 .hd{background:var(--y);color:#111;font-weight:900;font-size:24px;letter-spacing:.14em;text-transform:uppercase;padding:10px 24px;display:flex;justify-content:space-between}
+  .derbytag{align-self:center;margin:0 auto 6px;padding:8px 26px;border-radius:999px;background:linear-gradient(90deg,#F2B705,#F28C05,#E5322D);color:#fff;font-weight:900;font-size:30px;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 2px 3px rgba(0,0,0,.35);box-shadow:0 0 26px rgba(242,140,5,.7);animation:dglow 1.6s ease-in-out infinite;width:max-content}
+  @keyframes dglow{50%{box-shadow:0 0 46px rgba(242,90,5,.95);transform:scale(1.04)}}
   .vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:24px;padding:22px 28px 10px;font-weight:900;text-transform:uppercase}
   .vs .t{display:flex;align-items:center;gap:16px;font-size:32px}.vs .t:last-child{justify-content:flex-end;text-align:right}
   .vs .t img,.bigcrest{width:72px;height:72px}
@@ -190,7 +192,7 @@
 </div>
 <script type="module">
 // tout est dessiné sur une scène 1920×1080, mise à l'échelle de la fenêtre du widget (rien n'est coupé, quelle que soit sa taille)
-const OV_BUILD = "20261201000723";
+const OV_BUILD = "20261201001704";
 // mise à jour automatique : si une nouvelle version de l'overlay est en ligne, la page se recharge toute seule
 setInterval(async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
@@ -279,8 +281,14 @@ function sceneOf(m){
   if (!c.running && (((c.half || 1) === 1 && c.base >= H(m) * 60 - 1) || (c.half === 2 && !(c.base > 0)))) return "half";
   return "live";
 }
+const nrm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+function isDerby(m){
+  const o = nrm(m.opponent); if (!o || !m.team) return false;
+  const oth = m.team === "vaselille" ? "lillicoptere" : "vaselille", s = cfg[season(m)] || {};
+  return [DEF[oth], s[oth], oth === "lillicoptere" ? "helicoptere" : "vaselille", oth === "lillicoptere" ? "lille2" : "lille1"].map(nrm).filter(x => x.length > 3).some(n => o.includes(n) || (n.includes(o) && o.length > 5));
+}
 function vsBlock(m, mid){
-  return `<div class="vs"><div class="t">${crest}<span>${esc(teamName(m))}</span></div><div class="mid ${mid ? "" : "v"}">${mid || "VS"}</div><div class="t"><span>${esc(m.opponent || "Adversaire")}</span>${oppCrest(m)}</div></div>`;
+  return `${isDerby(m) ? '<div class="derbytag">🔥 Derby lillois 🔥</div>' : ""}<div class="vs"><div class="t">${crest}<span>${esc(teamName(m))}</span></div><div class="mid ${mid ? "" : "v"}">${mid || "VS"}</div><div class="t"><span>${esc(m.opponent || "Adversaire")}</span>${oppCrest(m)}</div></div>`;
 }
 /* fenêtre centrale (transparente) : laisse voir le milieu de l'image de la caméra, là où se joue le match */
 const WIN = {x:400, y:236, w:1120, h:630};

@@ -249,6 +249,13 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
 .pm-photo img{width:100%;height:100%;object-fit:cover}.pm-photo b{font-family:var(--f-display);font-size:20px}
 .pm-txt{display:flex;flex-direction:column;gap:2px}.pm-txt small{color:var(--muted);font-size:12px}
 .mcard.next{border-style:dashed}
+.mcard.derby{border:2px solid #F2B705;box-shadow:0 0 0 3px color-mix(in srgb,#F2B705 22%,transparent),0 6px 22px -8px rgba(242,140,5,.55);position:relative}
+.chip.derby{background:linear-gradient(90deg,#F2B705,#F28C05,#E5322D);color:#fff;font-weight:800;letter-spacing:.03em;text-shadow:0 1px 1px rgba(0,0,0,.25);animation:derbyglow 1.8s ease-in-out infinite}
+@keyframes derbyglow{50%{box-shadow:0 0 12px 2px rgba(242,140,5,.65)}}
+h1 .chip.derby{font-size:14px;vertical-align:middle;margin-left:6px}
+.calg .cd.m.derby{outline:2px solid #F2B705;outline-offset:1px;box-shadow:0 0 8px rgba(242,140,5,.7)}
+.calg .cd.m.derby::before{content:"🔥";position:absolute;top:-7px;left:-5px;font-size:11px}
+@media (prefers-reduced-motion:reduce){.chip.derby{animation:none}}
 .convoc{font-size:13px;line-height:1.6}
 .addr{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:baseline;font-size:13px;color:var(--ink);text-decoration:none}
 .addr span{font-weight:700;text-decoration:underline}
@@ -919,6 +926,15 @@ function scoreLine(m, evs){
 const mapsUrl = a => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(a);
 const addrLine = m => m.address ? `<a class="addr" href="${mapsUrl(m.address)}" target="_blank" rel="noopener">📍 ${esc(m.address)} <span>Itinéraire</span></a>` : "";
 const isPlayed = m => m.status === "done" || (!notStarted(m) && (!m.date || m.date < todayIso()));
+/* derby : Vaselille contre Lill'icoptère (le nom de l'adversaire désigne l'autre équipe du club) */
+const normTxt = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+function isDerby(m){
+  if (!m || !m.team) return false; const o = normTxt(m.opponent); if (!o) return false;
+  const other = TEAMS.find(t => t.id !== m.team); if (!other) return false;
+  const names = [other.name, other.slot, teamName(other.id, seasonOf(m)), other.id, other.id === "lillicoptere" ? "helicoptere" : "vaselille", other.id === "lillicoptere" ? "hbcl2" : "hbcl1"].map(normTxt).filter(x => x.length > 3);
+  return names.some(n => o.includes(n) || n.includes(o) && o.length > 5);
+}
+const derbyTag = m => isDerby(m) ? '<span class="chip derby">🔥 Derby</span>' : "";
 function matchCard(m){
   const sc = m.score, played = isPlayed(m), upcoming = !played && notStarted(m), nConv = convIds(m).length;
   const res = sc && m.status === "done" ? (sc.us > sc.them ? '<span class="chip w">Victoire</span>' : sc.us < sc.them ? '<span class="chip l">Défaite</span>' : '<span class="chip">Nul</span>')
@@ -930,8 +946,8 @@ function matchCard(m){
     ? (upcoming ? `<a class="btn small primary" href="#compo-${m.id}">Voir la compo</a>` : !played ? `<a class="btn small primary" href="#direct-${m.id}">Suivre en direct</a>` : `<a class="btn small primary" href="#stats-${m.id}">Voir les stats du match</a>${(m.videos || []).length ? `<a class="btn small" href="#stats-${m.id}">▶ Replay</a>` : ""}${m.debrief ? `<a class="btn small" href="#debrief-${m.id}">📝 Lire le débrief</a>` : ""}`)
     : upcoming ? `<a class="btn small primary" href="#edit-${m.id}">Convocation</a><a class="btn small" href="#compo-${m.id}">Compo</a>${m.date === todayIso() ? `<a class="btn small" href="#live-${m.id}">Saisir</a>` : ""}${isAdmin() || !AUTH.captain || AUTH.captain === m.team ? del : ""}`
     : `<a class="btn small primary" href="#live-${m.id}">Saisir</a><a class="btn small" href="#stats-${m.id}">Stats du match</a>${played ? `<a class="btn small" href="#debrief-${m.id}">${m.debrief ? "📝 Débrief" : "+ Débrief"}</a>` : ""}${(m.videos || []).length ? `<a class="btn small" href="#stats-${m.id}">▶ Replay</a>` : ""}${isAdmin() ? del : ""}`;
-  return `<article class="mcard${upcoming ? " next" : ""}">
-    <div class="row"><span class="tlogo">${LOGO[m.team ? logoKey(m.team, seasonOf(m)) : "club"]}</span><span class="chip team">${esc(mTeamName(m))}</span>${res}<span class="sp muted" style="font-size:13px">${esc(upcoming ? fmtLongDate(m.date, m.time) : fmtDate(m.date))}${m.place ? " · " + esc(m.place) : ""}</span></div>${upcoming ? rdvLine(m) : ""}
+  return `<article class="mcard${upcoming ? " next" : ""}${isDerby(m) ? " derby" : ""}">
+    <div class="row"><span class="tlogo">${LOGO[m.team ? logoKey(m.team, seasonOf(m)) : "club"]}</span><span class="chip team">${esc(mTeamName(m))}</span>${derbyTag(m)}${res}<span class="sp muted" style="font-size:13px">${esc(upcoming ? fmtLongDate(m.date, m.time) : fmtDate(m.date))}${m.place ? " · " + esc(m.place) : ""}</span></div>${upcoming ? rdvLine(m) : ""}
     <div class="mscore"><div class="t">${esc(mTeamName(m))}</div><div class="s num">${upcoming ? '<span style="font-size:22px">vs</span>' : sc ? sc.us + " – " + sc.them : "– –"}</div><div class="t">${esc(m.opponent || "Adversaire")}</div></div>
     ${upcoming || !played ? addrLine(m) + refsLine(m) : ""}${conv}<div class="row">${btns}</div>
   </article>`;
@@ -1046,7 +1062,7 @@ function calStrip(team){
     const m = list[0], played = isPlayed(m), sc = m.score || {};
     const res = played ? (sc.us > sc.them ? "w" : sc.us < sc.them ? "l" : "n") : "";
     const tip = list.map(x => `${mTeamName(x)} – ${x.opponent || "?"}${x.time ? " · " + x.time.replace(":", "h") : ""}${isPlayed(x) ? ` · ${(x.score || {}).us ?? "–"}-${(x.score || {}).them ?? "–"}` : ""}`).join("\n");
-    return `<a class="cd m t-${m.team || "club"}${played ? " played " + res : ""}${isT ? " today" : ""}${list.length > 1 ? " multi" : ""}${ev.length ? " hasev" : ""}" href="#${played ? "stats" : "compo"}-${m.id}" title="${esc(tip + (ev.length ? "\n" + evTip : ""))}"><b>${dnum}</b>${played ? `<i>${sc.us ?? ""}-${sc.them ?? ""}</i>` : `<i>${esc((m.opponent || "?").slice(0, 6))}</i>`}</a>`;
+    return `<a class="cd m t-${m.team || "club"}${played ? " played " + res : ""}${isT ? " today" : ""}${list.some(isDerby) ? " derby" : ""}${list.length > 1 ? " multi" : ""}${ev.length ? " hasev" : ""}" href="#${played ? "stats" : "compo"}-${m.id}" title="${esc(tip + (ev.length ? "\n" + evTip : ""))}"><b>${dnum}</b>${played ? `<i>${sc.us ?? ""}-${sc.them ?? ""}</i>` : `<i>${esc((m.opponent || "?").slice(0, 6))}</i>`}</a>`;
   };
   const monthHtml = ([y, mo]) => {
     const key = `${y}-${String(mo + 1).padStart(2, "0")}`, first = new Date(y, mo, 1), nd = new Date(y, mo + 1, 0).getDate();
@@ -1868,8 +1884,8 @@ const daysTo = d => Math.round((new Date(d + "T12:00:00") - new Date(todayIso() 
 function upcomingBlock(list, title){
   if (!list.length) return "";
   return `<div class="section"><h3>${title}</h3><div class="mlist">${list.slice(0, 4).map(m => { const n = daysTo(m.date);
-    return `<article class="mcard next">
-      <div class="row"><span class="tlogo">${LOGO[m.team ? logoKey(m.team, seasonOf(m)) : "club"]}</span><span class="chip team">${esc(mTeamName(m))}</span><span class="chip">${n === 1 ? "Demain" : "Dans " + n + " jours"}</span></div>
+    return `<article class="mcard next${isDerby(m) ? " derby" : ""}">
+      <div class="row"><span class="tlogo">${LOGO[m.team ? logoKey(m.team, seasonOf(m)) : "club"]}</span><span class="chip team">${esc(mTeamName(m))}</span>${derbyTag(m)}<span class="chip">${n === 1 ? "Demain" : "Dans " + n + " jours"}</span></div>
       <div class="mscore"><div class="t">${esc(mTeamName(m))}</div><div class="s num" style="font-size:22px">vs</div><div class="t">${esc(m.opponent || "Adversaire")}</div></div>
       <div class="muted" style="font-size:14px">${esc(fmtLongDate(m.date, m.time))}${m.place ? " · " + esc(m.place) : ""}${convIds(m).length ? ` · ${convIds(m).length} joueurs convoqués` : ""}</div>${rdvLine(m)}${refsLine(m)}${rankLine(m)}
       ${addrLine(m)}<div class="row"><a class="btn small primary" href="#compo-${m.id}">Voir la compo</a></div>
@@ -1933,7 +1949,7 @@ function viewDirect(){
     if (e.kind === "gb") return `<span class="fx th">But ${esc(m.opponent || "adverse")}</span>${e.seven ? " · 7 m" : ""}`;
     return `<span class="fx sc">${SANC_LABEL[e.res]}</span> ${n}`;
   };
-  return `<div class="row" style="align-items:flex-end"><div><div class="eyebrow">${done ? "Terminé" : notStarted(m) ? `Pas encore commencé${m.time ? " · coup d'envoi " + esc(m.time.replace(":", "h")) : ""}` : '<span class="livebadge">● En direct</span>'} · ${esc(fmtDate(m.date))}${m.place ? " · " + esc(m.place) : ""}</div><h1>Direct</h1></div></div>
+  return `<div class="row" style="align-items:flex-end"><div><div class="eyebrow">${done ? "Terminé" : notStarted(m) ? `Pas encore commencé${m.time ? " · coup d'envoi " + esc(m.time.replace(":", "h")) : ""}` : '<span class="livebadge">● En direct</span>'} · ${esc(fmtDate(m.date))}${m.place ? " · " + esc(m.place) : ""}</div><h1>Direct ${derbyTag(m)}</h1></div></div>
   ${lives.length > 1 ? `<div class="row" style="margin-top:8px">${lives.map(x => `<a class="btn small ${x.id === m.id ? "primary" : ""}" href="#direct-${x.id}">${esc(mTeamName(x))} – ${esc(x.opponent || "")}</a>`).join("")}</div>` : ""}
   ${twitchEmbed(m)}
   <div class="board" style="margin-top:14px">
@@ -2764,7 +2780,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261201000723";
+const HBCL_BUILD = "20261201001704";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
