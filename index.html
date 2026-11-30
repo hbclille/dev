@@ -1755,7 +1755,7 @@ function legacyAccess(){
       <div class="fgrid">${TEAMS.map(t => `<label class="f">${t.slot}<input id="tn-${t.id}" value="${esc(teamName(t.id, tnSeason()))}" required></label>`).join("")}</div>
       <div><button class="btn primary" type="submit">Enregistrer les noms pour ${tnSeason().replace("-", "–")}</button></div>
     </form>
-  </div>
+  </div>`;
 }
 const teamSeasons = () => { const [a, b] = curSeason().split("-").map(Number); return [...new Set([`${a + 1}-${b + 1}`, ...seasonsList(), ...Object.keys(S.teamCfg || {})])].sort().reverse(); };
 const tnSeason = () => S.ui.tnSeason || curSeason();
@@ -2766,7 +2766,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261130235610";
+const HBCL_BUILD = "20261130235639";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
