@@ -190,7 +190,7 @@
 </div>
 <script type="module">
 // tout est dessiné sur une scène 1920×1080, mise à l'échelle de la fenêtre du widget (rien n'est coupé, quelle que soit sa taille)
-const OV_BUILD = "20261130235639";
+const OV_BUILD = "20261201000442";
 // mise à jour automatique : si une nouvelle version de l'overlay est en ligne, la page se recharge toute seule
 setInterval(async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
@@ -198,12 +198,24 @@ setInterval(async () => { try {
   if (v && v !== OV_BUILD){ const u = new URL(location.href); if (u.searchParams.get("v") !== v){ u.searchParams.set("v", v); location.replace(u.toString()); } }
 } catch(e){} }, 60000);
 const stage = document.getElementById("stage");
-function fit(){ const s = Math.min(innerWidth / 1920, innerHeight / 1080); stage.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px,${(innerHeight - 1080 * s) / 2}px) scale(${s})`; }
-addEventListener("resize", fit); fit();
+// recalage immédiat quand la fenêtre du widget change (rotation du téléphone, redimensionnement) :
+// événements resize / orientationchange / visualViewport + ResizeObserver + vérification toutes les 250 ms (certaines applis ne préviennent pas)
+let lastWH = "";
+function fit(){
+  const W = document.documentElement.clientWidth || innerWidth, H = document.documentElement.clientHeight || innerHeight;
+  const key = W + "x" + H; if (key === lastWH) return; lastWH = key;
+  const s = Math.min(W / 1920, H / 1080);
+  stage.style.transform = `translate(${(W - 1920 * s) / 2}px,${(H - 1080 * s) / 2}px) scale(${s})`;
+  dispatchEvent(new Event("hbcl-fit"));
+}
+addEventListener("resize", fit); addEventListener("orientationchange", () => { lastWH = ""; fit(); setTimeout(fit, 100); setTimeout(fit, 400); });
+if (window.visualViewport) visualViewport.addEventListener("resize", fit);
+try { new ResizeObserver(fit).observe(document.documentElement); } catch(e){}
+setInterval(fit, 250); fit();
 if (new URLSearchParams(location.search).get("calib")){
   const c = document.createElement("div"); c.className = "calib"; document.body.appendChild(c);
   const upd = () => { const r = innerWidth / innerHeight; c.innerHTML = `<i></i><i></i><i></i><i></i><div>Étire ce cadre rouge<br>jusqu'aux 4 coins de l'écran</div><small>Fenêtre du widget : ${innerWidth} × ${innerHeight} · format ${r.toFixed(2)} ${Math.abs(r - 16 / 9) < .03 ? "✅ 16/9" : "⚠️ pas en 16/9 (vise 1,78)"}</small><small>Les 4 coins jaunes doivent toucher les bords de l'image. Ensuite, enlève « calib=1 » de l'adresse.</small>`; };
-  addEventListener("resize", upd); upd();
+  addEventListener("hbcl-fit", upd); addEventListener("resize", upd); upd();
 }
 const q = new URLSearchParams(location.search);
 if (q.get("bg")) document.body.classList.add("test");
