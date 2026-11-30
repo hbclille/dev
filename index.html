@@ -596,15 +596,25 @@ function applyRole(){
   if (isAdmin() && Store.fb && !AUTH.unsubEditors){
     const re = () => { if (S.route.view === "acces" || S.route.view === "effectif") render(); else updateBadges(); };
     AUTH.unsubEditors = Store.sub("editors", null, docs => { AUTH.editors = docs.sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id, "fr")); re(); });
-    AUTH.unsubs = [Store.sub("admins", null, docs => { AUTH.admins = docs; re(); }), Store.sub("links", null, docs => { AUTH.links = docs; re(); }), Store.sub("requests", null, docs => { AUTH.requests = docs.sort((a, b) => (b.at || 0) - (a.at || 0)); re(); }), Store.sub("ideas", null, docs => { AUTH.ideas = docs.sort((a, b) => (b.at || 0) - (a.at || 0)); re(); })];
+    AUTH.unsubs = [Store.sub("admins", null, docs => { AUTH.admins = docs; re(); }), Store.sub("links", null, docs => { AUTH.links = docs; re(); }), Store.sub("requests", null, docs => { AUTH.requests = docs.sort((a, b) => (b.at || 0) - (a.at || 0)); re(); }), Store.sub("ideas", null, docs => { AUTH.ideas = docs.sort((a, b) => (b.at || 0) - (a.at || 0)); re(); }), Store.sub("signups", null, docs => { AUTH.signups = docs; re(); })];
   }
-  if (!isAdmin() && AUTH.unsubEditors){ AUTH.unsubEditors(); AUTH.unsubs.forEach(f => f && f()); AUTH.unsubEditors = null; AUTH.unsubs = []; AUTH.editors = []; AUTH.links = []; AUTH.requests = []; AUTH.admins = []; AUTH.ideas = []; }
+  if (!isAdmin() && AUTH.unsubEditors){ AUTH.unsubEditors(); AUTH.unsubs.forEach(f => f && f()); AUTH.unsubEditors = null; AUTH.unsubs = []; AUTH.editors = []; AUTH.links = []; AUTH.requests = []; AUTH.admins = []; AUTH.ideas = []; AUTH.signups = []; }
+}
+/* suivi des inscriptions : permet aux admins de repérer les comptes bloqués (e-mail jamais validé, pas de demande…) */
+async function trackSignup(u, extra){
+  try {
+    const FB = Store.fb, email = (u.email || "").toLowerCase(); if (!FB || !email) return;
+    let name = ""; try { name = (JSON.parse(localStorage.getItem("hbcl-signup") || "{}").name || "").slice(0, 80); } catch(e){}
+    const d = {email, verified:!!u.emailVerified, last:Date.now(), created:Date.parse(u.metadata && u.metadata.creationTime) || Date.now(), ...(name ? {name} : {}), ...(extra || {})};
+    await FB.fs.setDoc(FB.fs.doc(FB.db, "signups", email), d, {merge:true});
+  } catch(e){}
 }
 async function resolveRole(u){
   const FB = Store.fb;
   AUTH.user = u || null;
   AUTH.role = "viewer"; AUTH.super = false; AUTH.captain = null;
   if (!u){ return; }
+  trackSignup(u);
   if (!u.emailVerified){ AUTH.role = "pending"; return; }
   const email = (u.email || "").toLowerCase();
   AUTH.super = email === String(FB.ADMIN_EMAIL || "").toLowerCase();
@@ -1648,6 +1658,25 @@ function playerOpts(sel, onlyFree){
 function viewAccess(){
   const eds = AUTH.editors, reqs = AUTH.requests, links = AUTH.links;
   const edSet = new Set(eds.map(e => e.id));
+  // comptes en difficulté : e-mail jamais validé, ou validé mais sans demande, sans fiche reliée et sans rôle
+  const linked = new Set((links || []).map(l => l.id)), reqSet = new Set((reqs || []).map(r => r.id)), adm = new Set((AUTH.admins || []).map(a => a.id));
+  const ago = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
+  const picky = e => /@(yahoo|ymail|laposte|hotmail|outlook|live|msn|orange|wanadoo|free|sfr|neuf|aol)\./i.test(e);
+  const stuck = (AUTH.signups || []).filter(x => x.email && x.email !== String((Store.fb || {}).ADMIN_EMAIL || "").toLowerCase()
+      && (!x.verified || (!reqSet.has(x.email) && !linked.has(x.email) && !edSet.has(x.email) && !adm.has(x.email))))
+    .sort((a, b) => (b.last || 0) - (a.last || 0));
+  const helpMail = x => `mailto:${encodeURIComponent(x.email)}?subject=${encodeURIComponent("Ton compte sur le site du HBCL")}&body=${encodeURIComponent(x.verified
+    ? "Salut ! Ton e-mail est bien validé sur hbclille.github.io, mais ta demande d'accès n'est pas encore partie. Connecte-toi, va dans « Mon compte » et remplis le petit formulaire (équipe, poste) pour que je puisse relier ta fiche joueur.\n\nJules"
+    : "Salut ! Ton compte sur hbclille.github.io est créé mais ton e-mail n'est pas encore validé. Regarde dans tes spams / courrier indésirable : l'e-mail vient de noreply@hbcl-stats.firebaseapp.com. Sinon, connecte-toi puis « Renvoyer l'e-mail », ou utilise « Mot de passe oublié ? ». Si rien n'arrive, recrée un compte avec une adresse Gmail.\n\nJules")}`;
+  const stuckBlock = `<div class="section" id="stuck"><h3>🆘 Comptes en difficulté${stuck.length ? ` · <span style="color:#E5322D">${stuck.length}</span>` : ""}</h3>
+    <p class="muted" style="font-size:13px;margin:0 0 10px">Les personnes qui ont créé un compte mais n'ont pas validé leur e-mail, ou qui l'ont validé sans envoyer de demande. Mis à jour à chacune de leurs connexions.</p>
+    ${stuck.length ? `<div class="stack" style="gap:8px">${stuck.map(x => `<div class="form stuckrow"><div class="row">
+        <b>${esc(x.name || x.email.split("@")[0])}</b><span class="muted">${esc(x.email)}</span>
+        <span class="chip ${x.verified ? "" : "l"}">${x.verified ? "E-mail validé, pas de demande" : "E-mail pas validé"}</span>
+        ${!x.verified && picky(x.email) ? `<span class="chip" title="Ces messageries rangent souvent l'e-mail de validation en spam">⚠️ boîte qui filtre</span>` : ""}
+        <span class="sp muted" style="font-size:12px">créé ${x.created ? ago(x.created) : "?"} · vu ${x.last ? ago(x.last) : "?"}${x.resent ? ` · ${x.resent} renvoi${x.resent > 1 ? "s" : ""}` : ""}</span></div>
+      <div class="row"><a class="btn small primary" href="${helpMail(x)}">Lui écrire</a><button class="btn small" data-act="stuck-del" data-id="${esc(x.email)}">Retirer de la liste</button></div></div>`).join("")}</div>`
+      : `<div class="empty">Personne n'est bloqué pour l'instant 👍</div>`}</div>`;
   const reqBlock = `<div class="section"><h3>Demandes de compte${reqs.length ? ` · <span style="color:#E5322D">${reqs.length}</span>` : ""}</h3>
     ${reqs.length ? `<div class="stack" style="gap:10px">${reqs.map(r => `<div class="form req" data-email="${esc(r.id)}">
       <div class="row"><b>${esc(r.name || "Sans nom")}</b><span class="muted">${esc(r.id)}</span><span class="sp muted" style="font-size:12px">${r.at ? new Date(r.at).toLocaleDateString("fr-FR") : ""}</span></div>
@@ -1681,6 +1710,7 @@ function viewAccess(){
   return `<div class="eyebrow">Administration</div><h1>Accès</h1>
   <p class="muted" style="max-width:68ch">Tout le monde peut consulter les stats sans compte. Un <b>Joueur</b> modifie seulement sa propre fiche. Un <b>Liveur</b> saisit les matchs en direct. Un <b>Capitaine</b> (deux par équipe) prépare les matchs de son équipe et fait les compositions, en plus de la saisie. Un <b>Admin</b> fait tout, y compris valider les comptes${isSuper() ? " ; toi seul peux nommer un admin" : ""}.</p>
   ${reqBlock}
+  ${stuckBlock}
   ${ideaBlock}
   <div class="section"><h3>Créer un compte</h3>
   <form class="form" id="invform">
@@ -2478,7 +2508,7 @@ document.addEventListener("click", async ev => {
     case "login-mode": S.ui.loginMode = t.dataset.mode; render(); break;
     case "forgot": await forgotPwd(); break;
     case "forgot-me": try { await Store.fb.au.sendPasswordResetEmail(Store.fb.auth, AUTH.user.email); toast("E-mail envoyé pour choisir un nouveau mot de passe"); } catch(e){ toast(authMsg(e)); } break;
-    case "resend-verif": try { await Store.fb.au.sendEmailVerification(Store.fb.auth.currentUser); toast("E-mail de validation renvoyé"); } catch(e){ toast(authMsg(e)); } break;
+    case "resend-verif": try { await Store.fb.au.sendEmailVerification(Store.fb.auth.currentUser); trackSignup(Store.fb.auth.currentUser, {resent:Store.fb.fs.increment(1), lastResend:Date.now()}); toast("E-mail de validation renvoyé"); } catch(e){ toast(authMsg(e)); } break;
     case "recheck": await recheck(); break;
     case "del-editor": {
       const key = "ed-" + t.dataset.id;
@@ -2515,6 +2545,7 @@ document.addEventListener("click", async ev => {
       break; }
     case "idea-open": S.ui.idea = "open"; renderIdea(); break;
     case "idea-close": S.ui.idea = null; renderIdea(); break;
+    case "stuck-del": { const {fs, db} = Store.fb || {}; if (fs) try { await fs.deleteDoc(fs.doc(db, "signups", t.dataset.id)); toast("Retiré de la liste"); } catch(e){ toast("Impossible"); } break; }
     case "idea-st": { const {fs, db} = Store.fb || {}; if (fs) try { await fs.updateDoc(fs.doc(db, "ideas", t.dataset.id), {status:t.dataset.st}); } catch(e){ toast("Modification impossible"); } break; }
     case "idea-del": { const id = t.dataset.id; if (S.ui.confirm !== "id-" + id){ S.ui.confirm = "id-" + id; render(); break; } S.ui.confirm = null;
       const {fs, db} = Store.fb || {}; if (fs) try { await fs.deleteDoc(fs.doc(db, "ideas", id)); toast("Idée supprimée"); } catch(e){ toast("Suppression impossible"); } break; }
@@ -2728,7 +2759,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261130232317";
+const HBCL_BUILD = "20261130234738";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
