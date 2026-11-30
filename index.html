@@ -828,6 +828,9 @@ function syncTwin(){
   if (ev2Unsub) ev2Unsub(); ev2Unsub = null; S.events2 = []; S.evTwin = tid;
   if (tid) ev2Unsub = Store.sub("events", ["matchId", tid], docs => { S.events2 = docs.sort(evSort); render(); }, () => {});
 }
+/* « Tout le club » : un derby n'apparaît qu'une fois (la fiche de Lille 1 porte les liens vers celle de Lille 2) */
+const tIdx = id => TEAMS.findIndex(t => t.id === id);
+function oneDerby(list){ const ids = new Set(list.map(m => m.id)); return list.filter(m => !(m.derby && m.twin && ids.has(m.twin) && S.matches[m.twin] && tIdx(m.team) > tIdx(S.matches[m.twin].team))); }
 const evsOf = mid => mid === S.evMatch ? S.events : mid === S.evTwin ? (S.events2 || []) : [];
 const gkOnOf = m => { const g = matchGks(m); return (m.gkOn && g.includes(m.gkOn)) ? m.gkOn : (g[0] || null); };
 const NAV = {stack:[], last:location.hash || "#accueil", back:false};
@@ -955,6 +958,13 @@ function isDerby(m){
   const names = [other.name, other.slot, teamName(other.id, seasonOf(m)), other.id, other.id === "lillicoptere" ? "helicoptere" : "vaselille", other.id === "lillicoptere" ? "hbcl2" : "hbcl1"].map(normTxt).filter(x => x.length > 3);
   return names.some(n => o.includes(n) || n.includes(o) && o.length > 5);
 }
+function twinLinks(m, upcoming, played){
+  const tw = twinOf(m); if (!tw || S.ui.seasonTeam !== "all" || tIdx(m.team) > tIdx(tw.team)) return "";
+  const n = esc(mTeamName(tw)), nc = convIds(tw).length;
+  const b = PUB ? (upcoming ? `<a class="btn small" href="#compo-${tw.id}">Compo ${n}</a>` : played ? `<a class="btn small" href="#stats-${tw.id}">Stats côté ${n}</a>` : "")
+    : upcoming ? `<a class="btn small" href="#edit-${tw.id}">Convocation ${n}</a><a class="btn small" href="#compo-${tw.id}">Compo ${n}</a>` : `<a class="btn small" href="#stats-${tw.id}">Stats côté ${n}</a>`;
+  return b ? `<div class="row derbytwin"><span class="muted" style="font-size:12px">🔥 Côté ${n}${upcoming && !PUB ? ` · ${nc ? `✓ ${nc} convoqué${nc > 1 ? "s" : ""}` : "convocation à faire"}` : ""}</span>${b}</div>` : "";
+}
 const derbyTag = m => isDerby(m) ? '<span class="chip derby">🔥 Derby</span>' : "";
 function matchCard(m){
   const sc = m.score, played = isPlayed(m), upcoming = !played && notStarted(m), nConv = convIds(m).length;
@@ -970,14 +980,15 @@ function matchCard(m){
   return `<article class="mcard${upcoming ? " next" : ""}${isDerby(m) ? " derby" : ""}">
     <div class="row"><span class="tlogo">${LOGO[m.team ? logoKey(m.team, seasonOf(m)) : "club"]}</span><span class="chip team">${esc(mTeamName(m))}</span>${derbyTag(m)}${res}<span class="sp muted" style="font-size:13px">${esc(upcoming ? fmtLongDate(m.date, m.time) : fmtDate(m.date))}${m.place ? " · " + esc(m.place) : ""}</span></div>${upcoming ? rdvLine(m) : ""}
     <div class="mscore"><div class="t">${esc(mTeamName(m))}</div><div class="s num">${upcoming ? '<span style="font-size:22px">vs</span>' : sc ? sc.us + " – " + sc.them : "– –"}</div><div class="t">${esc(m.opponent || "Adversaire")}</div></div>
-    ${upcoming || !played ? addrLine(m) + refsLine(m) : ""}${conv}<div class="row">${btns}</div>
+    ${upcoming || !played ? addrLine(m) + refsLine(m) : ""}${conv}<div class="row">${btns}</div>${twinLinks(m, upcoming, played)}
   </article>`;
 }
 function viewHome(){
   const team = S.ui.seasonTeam;
   const todo = Object.values(S.matches).filter(m => !isPlayed(m) && (team === "all" || m.team === team))
     .sort((a, b) => ((a.date || "9999") + (a.time || "")).localeCompare((b.date || "9999") + (b.time || "")));
-  const live = todo.filter(m => !notStarted(m)), next = todo.filter(m => notStarted(m));
+  const todo1 = team === "all" ? oneDerby(todo) : todo;
+  const live = todo1.filter(m => !notStarted(m)), next = todo1.filter(m => notStarted(m));
   const months = {}; for (const m of next){ const k = m.date ? m.date.slice(0, 7) : "zz"; (months[k] ||= []).push(m); }
   const evs = clubEvents().filter(e => e.date >= todayIso()); for (const e of evs) (months[e.date.slice(0, 7)] ||= []).push({...e, _ev:true});
   const sortKey = x => (x.date || "9999") + (x.time || "");
@@ -1068,7 +1079,8 @@ const hh = t => t ? t.replace(":", "h") : "";
 const rdvLine = m => m.rdv && !isPlayed(m) ? `<div class="rdvline">🕒 Rendez-vous à la salle <b>${esc(hh(m.rdv))}</b>${m.time ? ` · coup d'envoi <b>${esc(hh(m.time))}</b>` : ""}</div>` : "";
 function calStrip(team){
   const sn = curSeason(), y0 = +sn.slice(0, 4), today = todayIso();
-  const ms = matchesArr().filter(m => m.date && seasonOf(m) === sn && (team === "all" || m.team === team));
+  const ms0 = matchesArr().filter(m => m.date && seasonOf(m) === sn && (team === "all" || m.team === team));
+  const ms = team === "all" ? oneDerby(ms0) : ms0;
   const byDay = {}; for (const m of ms) (byDay[m.date] ||= []).push(m);
   let months = []; for (let i = 0; i < 12; i++){ const d = new Date(y0, 6 + i, 1); months.push([d.getFullYear(), d.getMonth()]); }
   // juillet / août seulement s'il y a un match
@@ -1917,11 +1929,11 @@ const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60
 const notStarted = m => !clockOf(m).running && !(clockOf(m).base > 0) && !(m.score && (m.score.us || m.score.them));
 function liveMatches(){
   const today = todayIso();
-  return matchesArr().filter(m => m.status !== "done" && (clockOf(m).running || m.date === today || (m.clock && m.clock.startedAt && Date.now() - m.clock.startedAt < 4 * 3600e3)));
+  return oneDerby(matchesArr().filter(m => m.status !== "done" && (clockOf(m).running || m.date === today || (m.clock && m.clock.startedAt && Date.now() - m.clock.startedAt < 4 * 3600e3))));
 }
 function upcomingMatches(){
   const today = todayIso();
-  return Object.values(S.matches).filter(m => m.status !== "done" && m.date && m.date > today && notStarted(m))
+  return oneDerby(Object.values(S.matches).filter(m => m.status !== "done" && m.date && m.date > today && notStarted(m)))
     .sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
 }
 const fmtLongDate = (d, t) => { if (!d) return "Date à préciser"; const x = new Date(d + "T12:00:00"); const s = x.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}); return s.charAt(0).toUpperCase() + s.slice(1) + (t ? " · " + t.replace(":", "h") : ""); };
@@ -2361,7 +2373,7 @@ function viewSeason(){
     <button class="btn small sp" data-act="season-refresh">Actualiser</button></div>
     ${filterBar()}
     ${standingsBlock(team)}
-    ${(() => { const pm = matchesArr().filter(m => inFilter(m) && isPlayed(m)); return pm.length ? `<div class="section"><h3>Matchs joués · ${pm.length}</h3><div class="mlist">${pm.map(matchCard).join("")}</div></div>` : ""; })()}
+    ${(() => { const pm0 = matchesArr().filter(m => inFilter(m) && isPlayed(m)), pm = S.ui.seasonTeam === "all" ? oneDerby(pm0) : pm0; return pm.length ? `<div class="section"><h3>Matchs joués · ${pm.length}</h3><div class="mlist">${pm.map(matchCard).join("")}</div></div>` : ""; })()}
   ${!played.length ? `<div class="empty" style="margin-top:16px"><b>Pas encore de match saisi pour cette sélection</b><span>Le cumul de la saison se remplit à chaque match saisi.</span></div>` : `
   <div class="section"><div class="kpis">
     <div class="kpi"><div class="l">Bilan</div><div class="v num">${W}V · ${D}N · ${L}D</div><div class="d">${played.length} matchs saisis</div></div>
@@ -2860,7 +2872,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261201002602";
+const HBCL_BUILD = "20261201002941";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
