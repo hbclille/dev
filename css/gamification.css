@@ -150,9 +150,17 @@ html.story-open{overflow:hidden}
 /* ---- joueur « shiny » (toutes ses cartes en or) ---- */
 .shiny{position:relative;box-shadow:0 0 0 3px #F5C400,0 0 18px 2px rgba(245,196,0,.65)!important;animation:shiny-glow 2.6s ease-in-out infinite}
 .shiny img{filter:sepia(.35) saturate(1.4) brightness(1.05)}
-.shiny::after{content:"✨";position:absolute;top:-6px;right:-6px;font-size:16px;animation:shiny-spark 1.8s ease-in-out infinite;pointer-events:none}
+.shiny::after{content:"✨";position:absolute;top:4px;right:4px;font-size:16px;z-index:2;animation:shiny-spark 1.8s ease-in-out infinite;pointer-events:none}
 @keyframes shiny-glow{50%{box-shadow:0 0 0 3px #FFE37A,0 0 28px 6px rgba(245,196,0,.85)}}
 @keyframes shiny-spark{50%{transform:scale(1.35) rotate(20deg);opacity:.7}}
 .shinybanner{margin-bottom:10px;padding:10px 12px;border-radius:10px;background:linear-gradient(90deg,#FFF0A0,#E2A900);color:#241A00;font-size:14px}
 @media (prefers-reduced-motion:reduce){.shiny,.shiny::after{animation:none}}
+/* « shiny d'âne » : 3 bonnets d'âne, pour rire */
+.shiny-donkey{position:relative;box-shadow:0 0 0 3px #9C7A48,0 0 0 6px #E8D7B4,0 0 16px 4px rgba(140,107,62,.55)!important;animation:donkey-wobble 3s ease-in-out infinite}
+.shiny-donkey img{filter:sepia(.6) saturate(.9) hue-rotate(-10deg)}
+.shiny-donkey::after{content:"🫏";position:absolute;top:4px;right:4px;font-size:18px;z-index:2;animation:donkey-hop 1.4s ease-in-out infinite;pointer-events:none}
+@keyframes donkey-wobble{25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
+@keyframes donkey-hop{50%{transform:translateY(-5px) rotate(-12deg)}}
+.shinybanner.donkey{background:linear-gradient(90deg,#E8D7B4,#9C7A48);color:#2A1E0A}
+@media (prefers-reduced-motion:reduce){.shiny-donkey,.shiny-donkey::after{animation:none}}
 
