@@ -117,3 +117,5 @@ a.record:hover{border-color:var(--ink)}
 .lb-info p{margin:0}
 .ph-ctx{font-weight:700;font-size:13px}
 .lb-tools{gap:6px}
+.ph-strip.arc{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+.arc-ph{display:block;width:100%;aspect-ratio:1;background:var(--surface-2);border-radius:8px}

@@ -46,7 +46,7 @@ function ensurePhotoSubs(){
   if (isAdmin()) photoSubs.push(Store.sub("photoFlags", null, d => { S.photoFlags = d; safeRender(); }, () => {}));
 }
 
-const photoById = id => (S.photos || []).find(p => p.id === id);
+const photoById = id => (S.photos || []).find(p => p.id === id) || archiveItem(id);
 function reactsOf(id){
   const c = {}, mine = new Set();
   for (const r of S.photoReacts || []) if (r.photoId === id) for (const k of r.r || []){ c[k] = (c[k] || 0) + 1; if (r.uid === myUid()) mine.add(k); }
@@ -171,9 +171,9 @@ function viewGallery(){
   if (!canPlay()) return head + `<div class="empty" style="margin-top:16px"><b>Valide ton adresse e-mail</b><span>Clique sur le lien reçu par e-mail pour accéder à la galerie.</span></div>`;
   ensurePhotoSubs();
   const tab = S.ui.phTab || "fil";
-  const tabs = `<div class="tabs" role="tablist">${[["fil", "Le fil"], ["top", "🏆 Classements"]].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-act="ph-tab" data-k="${k}">${l}</button>`).join("")}</div>`;
+  const tabs = `<div class="tabs" role="tablist">${[["fil", "Le fil"], ["top", "🏆 Classements"], ...((S.archive || []).length ? [["arc", "🗂️ Archives"]] : [])].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-act="ph-tab" data-k="${k}">${l}</button>`).join("")}</div>`;
   const intro = `<p class="muted" style="margin:4px 0 12px">Matchs, soirées, entraînements… poste tes photos, tague les copains et réagis. Les meilleures finissent dans les stories du club.</p>`;
-  const body = !S.photosLoaded ? `<div class="empty">Chargement des photos…</div>` : tab === "top" ? photoBoards() : photoFeed();
+  const body = tab === "arc" ? archiveView() : !S.photosLoaded ? `<div class="empty">Chargement des photos…</div>` : tab === "top" ? photoBoards() : photoFeed();
   return head + intro + (feat("gamification") ? starBanner() : "") + `<div class="row" style="margin-bottom:12px">${uploadBtn()}</div>` + composer() + tabs + body;
 }
 function photoFeed(){
@@ -288,12 +288,13 @@ async function photosReady(){
   return !!S.photosLoaded;
 }
 /* fond photo d'un visuel 1080×1920 : la photo en plein cadre, assombrie aux couleurs de l'équipe pour garder le texte lisible */
-async function photoBackdrop(x, p, team){
+async function photoBackdrop(x, p, team, even){
   const img = await loadImg(await PhotoStore.url(p)); if (!img) return false;
   const r = Math.max(SW / img.width, SH / img.height), w = img.width * r, h = img.height * r;
   x.drawImage(img, (SW - w) / 2, (SH - h) * .3, w, h);
   const [a, b] = TEAM_COL[team] || ["#2a2610", "#0f0f0d"], g = x.createLinearGradient(0, 0, 0, SH);
-  g.addColorStop(0, b + "66"); g.addColorStop(.3, b + "26"); g.addColorStop(.52, b + "B3"); g.addColorStop(1, b + "F5");
+  if (even){ g.addColorStop(0, b + "A6"); g.addColorStop(.55, b + "BF"); g.addColorStop(1, b + "F2"); }   // texte sur toute la hauteur
+  else { g.addColorStop(0, b + "66"); g.addColorStop(.3, b + "26"); g.addColorStop(.52, b + "B3"); g.addColorStop(1, b + "F5"); }   // texte en bas
   x.fillStyle = g; x.fillRect(0, 0, SW, SH);
   return true;
 }
@@ -334,4 +335,36 @@ function starBanner(){
   const m = photoMonths()[lastYm()];
   return `<a class="section ph-star" href="#joueur-${pid}"><span class="ph-star-pic${FRAME_CLS.star}">${pl(pid).photo ? `<img src="${esc(pl(pid).photo)}" alt="">` : esc(initials(pl(pid).name))}</span>
     <div><small>🌟 Star de la galerie · ${esc(ymLabel(lastYm()))}</small><b>${esc(pl(pid).name)}</b><span>${m.starN} photos en un mois : cadre « flash » jusqu'à la fin du mois !</span></div></a>`;
+}
+
+/* ---- archives : les photos historiques du site du club (handballclublille.fr), à part du fil et des classements ----
+   Index dans config/archive (items : id, src d'origine, page, w, h, titre) ; images rangées comme les photos de la galerie
+   (photoData/{id} en grand, photoData/{id}_t en miniature). Elles servent aussi de fond aux visuels à partager. */
+const ARC_THUMBS = {};
+function archiveItem(id){
+  const a = (S.archive || []).find(x => x.id === id); if (!a) return null;
+  return {id:a.id, store:"inline", thumb:ARC_THUMBS[a.id] || "", by:"Site du club", caption:a.title || "", pids:[], at:a.at || 0, archive:true, w:a.w, h:a.h};
+}
+let arcLoading = false;
+async function loadArchiveThumbs(){
+  if (arcLoading || !canPlay()) return; arcLoading = true;
+  for (const a of S.archive || []){
+    if (ARC_THUMBS[a.id]) continue;
+    try { const d = await Store.get("photoData", a.id + "_t"); if (d) ARC_THUMBS[a.id] = d.data; } catch(e){}
+  }
+  arcLoading = false; safeRender();
+}
+const ARC_PAGES = {"/phototheque/":"Photothèque", "/le-hbcl-au-tournoi-de-genech/":"Tournoi de Genech", "/a-propos-de/":"À propos", "/contact/":"Contact", "/infos_pratiques/":"Infos pratiques"};
+function archiveView(){
+  const items = S.archive || []; if (!items.length) return `<div class="empty">Pas encore d'archives.</div>`;
+  if (items.some(a => !ARC_THUMBS[a.id])) loadArchiveThumbs();
+  const groups = {}; for (const a of items) (groups[a.page] ||= []).push(a);
+  return `<p class="muted" style="margin:12px 0">Les photos historiques du site du club. Elles ne comptent pas dans le fil ni les classements, mais servent de fond aux visuels à partager.</p>`
+    + Object.entries(groups).map(([pg, list]) => `<section class="ph-group"><h3>🗂️ ${esc(ARC_PAGES[pg] || pg)} <small class="muted">${list.length} photo${list.length > 1 ? "s" : ""}</small></h3>
+      <div class="ph-strip arc">${list.map(a => `<button class="ph-img" data-act="ph-open" data-id="${a.id}">${ARC_THUMBS[a.id] ? `<img src="${ARC_THUMBS[a.id]}" alt="${esc(a.title || "")}" loading="lazy">` : `<span class="arc-ph"></span>`}</button>`).join("")}</div></section>`).join("");
+}
+/* une photo d'archive au hasard (stable dans la journée) pour un visuel, de préférence au format paysage ou portrait selon le besoin */
+function archivePick(seed){
+  const items = (S.archive || []).filter(a => a.w && a.h); if (!items.length || !canPlay()) return null;
+  const a = items[hashStr(String(seed) + todayIso()) % items.length]; return archiveItem(a.id);
 }

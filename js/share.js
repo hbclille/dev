@@ -36,7 +36,7 @@ async function shareResult(m, evs){
   const st = matchStats(m, evs), us = st.T.us, them = st.T.them, team = m.team, ink = inkOf(team), acc = accentOf(team);
   const {c, x} = canvasBase(team), logo = await loadImg("img/hbcl.png");
   // la photo du match la plus réagie de la galerie sert de fond
-  const best = typeof photosReady === "function" && await photosReady() ? matchPhotos(m)[0] : null;
+  const best = typeof photosReady === "function" && await photosReady() ? (matchPhotos(m)[0] || archivePick(m.id)) : null;
   const ink2 = best && await photoBackdrop(x, best, team) ? "#F5F1DF" : null;
   if (ink2) return shareResultOn(c, x, m, evs, logo, best);
   if (logo) x.drawImage(logo, SW / 2 - 110, 120, 220, 220);
@@ -112,7 +112,12 @@ async function sharePlayer(pid){
 const siteHost = () => typeof PUBLIC_HOST !== "undefined" ? PUBLIC_HOST : "hbclille.github.io";
 async function shareNext(m){
   await document.fonts.ready;
-  const team = m.team, ink = inkOf(team), acc = accentOf(team), {c, x} = canvasBase(team), logo = await loadImg("img/hbcl.png");
+  const team = m.team, {c, x} = canvasBase(team), logo = await loadImg("img/hbcl.png");
+  // une photo des archives du club en fond (membres connectés, lot photos)
+  const bg = typeof photosReady === "function" && await photosReady() ? archivePick(m.id) : null;
+  const onPhoto = !!(bg && await photoBackdrop(x, bg, team, true));
+  const ink = onPhoto ? "#F5F1DF" : inkOf(team), acc = onPhoto ? "#F5C400" : accentOf(team);
+  if (onPhoto){ x.shadowColor = "rgba(0,0,0,.5)"; x.shadowBlur = 16; }
   if (logo) x.drawImage(logo, SW / 2 - 100, 110, 200, 200);
   const k = typeof kickoff === "function" ? kickoff(m) : null, days = k ? Math.round((new Date(m.date) - new Date(todayIso())) / 864e5) : null;
   txt(x, days === 0 ? "C'EST CE SOIR !" : days === 1 ? "C'EST DEMAIN !" : "PROCHAIN MATCH", SW / 2, 420, 92, {f:DISPLAY, w:900, c:acc});
