@@ -20,6 +20,7 @@ const seenMonths = () => { try { return JSON.parse(localStorage.getItem(RECAP_LI
 const markSeen = ym => { try { const l = seenMonths(); if (!l.includes(ym)){ l.push(ym); localStorage.setItem(RECAP_LIST, JSON.stringify(l)); } localStorage.setItem(RECAP_SEEN, ym); } catch(e){} };
 const MOIS_COURT = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 function recapRing(){
+  if (!feat("gamification")) return "";
   const months = recapMonths(); if (!months.length) return "";
   const seen = seenMonths();
   return `<div class="storyring" role="list" aria-label="Rétros des mois passés">${months.map(ym => { const [y, mo] = ym.split("-");
@@ -128,7 +129,7 @@ addEventListener("keydown", e => { if (!S.ui.story) return; if (e.key === "Escap
 /* ouverture automatique : première visite du mois, s'il y a eu des matchs le mois précédent */
 let recapChecked = false;
 async function maybeAutoRecap(){
-  if (recapChecked || !S.loaded || !S.loaded.matches || !S.loaded.players) return;
+  if (recapChecked || !feat("gamification") || !S.loaded || !S.loaded.matches || !S.loaded.players) return;
   if (["live", "edit", "nouveau", "compo"].includes(S.route.view)) return;
   recapChecked = true;
   const ym = prevYm(); let seen = null; try { seen = localStorage.getItem(RECAP_SEEN); } catch(e){}

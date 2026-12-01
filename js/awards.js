@@ -134,6 +134,7 @@ function playerCards(pid, preview){
 
 /* ---- affichages ---- */
 function awardsBlock(m, evs, title = "Les trophées du match"){
+  if (!feat("gamification")) return "";
   const aw = matchAwards(m, evs), keys = AWARD_ORDER.filter(k => aw[k]);
   if (!keys.length) return "";
   return `<div class="section"><h3>${title}</h3><div class="awards">${keys.map(k => { const a = AWARDS[k], x = aw[k], p = pl(x.pid);
@@ -141,6 +142,7 @@ function awardsBlock(m, evs, title = "Les trophées du match"){
       <b>${esc(p.name)}</b><small>${esc(x.why)}</small>${a.sub ? `<em>${a.sub}</em>` : ""}</a>`; }).join("")}</div></div>`;
 }
 function trophyShelf(pid){
+  if (!feat("gamification")) return "";
   const {bySeason} = playerTrophies(pid), sel = selSeason();
   const seasons = Object.keys(bySeason).filter(s => sel === "all" || s === sel).sort().reverse();
   if (!seasons.length) return `<div class="section"><h3>Palmarès</h3><p class="muted" style="margin:0">Pas encore de trophée${sel === "all" ? "" : " cette saison"}. MVP, meilleur buteur, meilleur gardien… tout se joue au prochain match !</p></div>`;
@@ -187,7 +189,7 @@ function photoFrame(pid){
   return low === 1 ? "argent" : low === 0 ? "bronze" : null;
 }
 const FRAME_CLS = {bronze:" frame-bronze", argent:" frame-argent", shiny:" shiny", donkey:" shiny-donkey"};
-const shinyCls = pid => FRAME_CLS[photoFrame(pid)] || "";
+const shinyCls = pid => feat("gamification") ? FRAME_CLS[photoFrame(pid)] || "" : "";
 const FRAME_BANNER = {
   bronze:"🥉 <b>Cadre bronze</b> : toutes les cartes au moins en bronze. Prochaine étape : tout en argent !",
   argent:"🥈 <b>Cadre argent</b> : toutes les cartes au moins en argent. Encore un effort pour le shiny !",
@@ -195,6 +197,7 @@ const FRAME_BANNER = {
   donkey:"🫏 <b>Shiny d'âne</b> : 5 bonnets d'âne, la photo porte fièrement les oreilles. On ne se prend pas au sérieux !",
 };
 function cardsBlock(pid){
+  if (!feat("gamification")) return "";
   const cards = playerCards(pid), got = cards.filter(c => c.unlocked).length, pv = S.ui.cardPreview === pid;
   const prev = pv ? CARD_SETS.flatMap(c => c.tiers.map(n => {
     const x = playerCards(pid, true).find(y => y.key === c.key); const tier = c.tiers.filter(t => n >= t).length - 1;
