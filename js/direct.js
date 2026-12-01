@@ -62,7 +62,7 @@ function viewDirect(){
     const last = matchesArr().find(x => x.status === "done");
     const up = upcomingMatches();
     return `<div class="eyebrow">En direct</div><h1>Direct</h1>
-      ${upcomingBlock(up, up.length > 1 ? "Prochains matchs" : "Prochain match")}
+      ${feat("prochain") ? nextMatchHero() : upcomingBlock(up, up.length > 1 ? "Prochains matchs" : "Prochain match")}
       ${PUB ? "" : `<div class="row" style="margin-top:12px"><a class="btn" href="#kit">🎥 Kit live : tout pour lancer le stream</a></div>`}
       <div class="empty" style="margin-top:16px"><b>Pas de match en cours</b><span>Dès qu'un match commence, le score s'affiche ici en direct, sans recharger la page.</span>
       ${last && !last.summary ? `<a class="btn" href="#stats-${last.id}">Voir le dernier match : ${esc(mTeamName(last))} – ${esc(last.opponent || "")}</a>` : ""}</div>

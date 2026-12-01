@@ -54,6 +54,7 @@ document.addEventListener("click", async ev => {
   const m = S.route.id ? S.matches[S.route.id] : null;
   switch (act){
     case "tab": S.ui.tab = t.dataset.tab; S.ui.confirm = null; render(); break;
+    case "ics": { const m = S.matches[t.dataset.id]; if (m) downloadIcs(m); break; }
     /* gamification : cartes et rétro du mois */
     case "card-open": cardHost().innerHTML = cardModal(t.dataset.id, t.dataset.k, t.dataset.n != null ? +t.dataset.n : null); break;
     case "card-preview": S.ui.cardPreview = S.ui.cardPreview === t.dataset.id ? null : t.dataset.id; S.ui.framePreview = null; render(); break;

@@ -1,0 +1,16 @@
+/* HBCL · Styles des lots (nouveautés livrées séparément) : prochain match, partage, records, pronostics */
+
+/* ---- prochain match ---- */
+.nexthero{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:14px 0}
+.nh{position:relative;overflow:hidden;border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--team,#F5C400) 22%,var(--surface)),var(--surface) 65%)}
+.nh.t-vaselille{--team:#7FB2F0}.nh.t-lillicoptere{--team:#F5C400}
+.nh.derby{border:2px solid #F2B705}
+.nh-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.nh-top .eyebrow{margin:0}
+.nh-vs{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;font-family:"Big Shoulders Display",Impact,sans-serif;text-transform:uppercase}
+.nh-vs b{font-size:28px;line-height:1}
+.nh-vs span{font-size:14px;color:var(--muted)}
+.nh-when{font-size:14px;color:var(--muted)}
+.nh-cd{font-size:34px;font-weight:900;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.nh .rdvline,.nh .addr{margin:0}

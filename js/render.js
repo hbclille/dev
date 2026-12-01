@@ -103,7 +103,7 @@ function matchCard(m){
   return `<article class="mcard${upcoming ? " next" : ""}${isDerby(m) ? " derby" : ""}">
     <div class="row"><span class="tlogo">${LOGO[m.team ? logoKey(m.team, seasonOf(m)) : "club"]}</span><span class="chip team">${esc(mTeamName(m))}</span>${derbyTag(m)}${res}<span class="sp muted" style="font-size:13px">${esc(upcoming ? fmtLongDate(m.date, m.time) : fmtDate(m.date))}${m.place ? " · " + esc(m.place) : ""}</span></div>${upcoming ? rdvLine(m) : ""}
     <div class="mscore"><div class="t">${esc(mTeamName(m))}</div><div class="s num">${upcoming ? '<span style="font-size:22px">vs</span>' : sc ? sc.us + " – " + sc.them : "– –"}</div><div class="t">${esc(m.opponent || "Adversaire")}</div></div>
-    ${upcoming || !played ? addrLine(m) + refsLine(m) : ""}${conv}<div class="row">${btns}</div>${twinLinks(m, upcoming, played)}
+    ${upcoming || !played ? addrLine(m) + refsLine(m) : ""}${conv}<div class="row">${btns}${upcoming ? icsBtn(m) : ""}</div>${twinLinks(m, upcoming, played)}
   </article>`;
 }
 function viewHome(){
@@ -120,6 +120,7 @@ function viewHome(){
   const st = 'style="border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px"';
   return `<div class="row" style="align-items:flex-end"><div><div class="eyebrow">Handball Club de Lille</div><h1>Calendrier</h1></div>
     ${PUB ? "" : `<div class="row sp">${isAdmin() ? `<button class="btn" data-act="ev-new">+ Événement du club</button>` : ""}<a class="btn primary" href="#nouveau">+ Programmer un match</a></div>`}</div>
+    ${nextMatchHero()}
     ${recapRing()}
     ${S.ui.evEdit ? evForm() : ""}
     <div class="row filters"><label class="f" style="flex-direction:row;align-items:center;gap:8px">Équipe <select id="season-team" ${st}><option value="all" ${team === "all" ? "selected" : ""}>Tout le club</option>${TEAMS.map(t => `<option value="${t.id}" ${team === t.id ? "selected" : ""}>${esc(teamOpt(t.id, curSeason()))}</option>`).join("")}</select></label>
