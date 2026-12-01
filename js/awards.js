@@ -173,32 +173,39 @@ function cardFace(pid, c, big){
     ${c.unlocked ? '<i class="hc-shine"></i>' : `<div class="hc-lock">🔒<small>${c.n}/${c.next} ${c.icon}</small></div>`}
   </div>`;
 }
-/* « shiny » : toutes les cartes possibles (hors bonnet d'âne) au niveau or → photo dorée partout sur le site */
-function isShiny(pid){
-  if (S.ui.cardPreview === pid) return S.ui.donkeyPreview !== pid;   // aperçu admin
-  if (!S.allEvents) return false;
-  const cs = playerCards(pid).filter(c => !c.fun);
-  return cs.length > 0 && cs.every(c => c.tier === "or");
+/* cadre de la photo, partout sur le site : le niveau le plus bas atteint sur toutes les cartes possibles (hors bonnet d'âne)
+   tous en bronze → cadre bronze ; tous en argent → cadre argent ; tous en or → « shiny » (collection complète).
+   À part, pour rire : bonnet d'âne au niveau or → « shiny d'âne ». */
+const FRAME_LABEL = {bronze:"Cadre bronze", argent:"Cadre argent", shiny:"Joueur shiny", donkey:"Shiny d'âne"};
+function photoFrame(pid){
+  const pv = S.ui.framePreview; if (pv && pv.pid === pid) return pv.lvl;   // aperçu admin
+  if (!S.allEvents) return null;
+  const cards = playerCards(pid), main = cards.filter(c => !c.fun);
+  const rank = c => c.tier ? TIER.indexOf(c.tier) : -1, low = main.length ? Math.min(...main.map(rank)) : -1;
+  if (low === 2) return "shiny";
+  const d = cards.find(c => c.key === "donkey"); if (d && d.tier === "or") return "donkey";
+  return low === 1 ? "argent" : low === 0 ? "bronze" : null;
 }
-/* « shiny d'âne » : carte Bonnet d'âne au niveau or (5 bonnets) → photo en version âne, pour rire */
-function isDonkeyShiny(pid){
-  if (S.ui.donkeyPreview === pid) return true;   // aperçu admin
-  if (!S.allEvents) return false;
-  const c = playerCards(pid).find(x => x.key === "donkey");
-  return !!(c && c.tier === "or");
-}
-const shinyCls = pid => isShiny(pid) ? " shiny" : isDonkeyShiny(pid) ? " shiny-donkey" : "";
+const FRAME_CLS = {bronze:" frame-bronze", argent:" frame-argent", shiny:" shiny", donkey:" shiny-donkey"};
+const shinyCls = pid => FRAME_CLS[photoFrame(pid)] || "";
+const FRAME_BANNER = {
+  bronze:"🥉 <b>Cadre bronze</b> : toutes les cartes au moins en bronze. Prochaine étape : tout en argent !",
+  argent:"🥈 <b>Cadre argent</b> : toutes les cartes au moins en argent. Encore un effort pour le shiny !",
+  shiny:"✨ <b>Joueur shiny</b> : toutes les cartes en or, collection complète ! La photo brille désormais partout sur le site.",
+  donkey:"🫏 <b>Shiny d'âne</b> : 5 bonnets d'âne, la photo porte fièrement les oreilles. On ne se prend pas au sérieux !",
+};
 function cardsBlock(pid){
   const cards = playerCards(pid), got = cards.filter(c => c.unlocked).length, pv = S.ui.cardPreview === pid;
   const prev = pv ? CARD_SETS.flatMap(c => c.tiers.map(n => {
     const x = playerCards(pid, true).find(y => y.key === c.key); const tier = c.tiers.filter(t => n >= t).length - 1;
     return {...x, n, tier:c.tiers.length > 1 ? TIER[tier] : "or"}; })) : [];
-  return `<div class="section">${isShiny(pid) ? `<div class="shinybanner">✨ <b>Joueur shiny</b> : toutes les cartes en or ! La photo brille désormais partout sur le site.</div>` : isDonkeyShiny(pid) ? `<div class="shinybanner donkey">🫏 <b>Shiny d'âne</b> : 5 bonnets d'âne, la photo porte fièrement les oreilles. On ne se prend pas au sérieux !</div>` : ""}<h3>Cartes <span class="muted" style="font-size:13px;font-weight:500">${got}/${cards.length} débloquée${got > 1 ? "s" : ""}</span>
+  const fr = photoFrame(pid), fpv = S.ui.framePreview && S.ui.framePreview.pid === pid ? S.ui.framePreview.lvl : null;
+  return `<div class="section">${fr ? `<div class="shinybanner f-${fr}">${FRAME_BANNER[fr]}</div>` : ""}<h3>Cartes <span class="muted" style="font-size:13px;font-weight:500">${got}/${cards.length} débloquée${got > 1 ? "s" : ""}</span>
     ${isAdmin() ? `<button class="btn small" data-act="card-preview" data-id="${pid}" style="float:right">${pv ? "Fermer l'aperçu" : "👀 Aperçu de toutes les cartes"}</button>` : ""}</h3>
     <div class="cardrow">${cards.map(c => `<button class="cardbtn" data-act="${c.unlocked ? "card-open" : "card-locked"}" data-id="${pid}" data-k="${c.key}" aria-label="Carte ${esc(c.name)}">${cardFace(pid, c, false)}</button>`).join("")}</div>
     <p class="muted" style="font-size:12px;margin:8px 0 0">Bronze au 1er trophée, argent au 3e, or au 5e. Touche une carte débloquée pour l'agrandir.</p>
     ${pv ? `<div class="cardpreview"><span class="eyebrow">Aperçu admin : toutes les cartes et tous les niveaux (rien n'est attribué pour de vrai)</span>
-      <button class="btn small" data-act="donkey-preview" data-id="${pid}" style="margin:6px 0">${S.ui.donkeyPreview === pid ? "✨ Revenir au shiny doré" : "🫏 Voir le shiny d'âne"}</button>
+      <div class="row" style="margin:6px 0;gap:6px"><span class="muted" style="font-size:12px">Cadre de la photo :</span>${["bronze", "argent", "shiny", "donkey"].map(l => `<button class="btn small ${fpv === l ? "primary" : ""}" data-act="frame-preview" data-id="${pid}" data-lvl="${l}">${FRAME_LABEL[l]}</button>`).join("")}</div>
       <div class="cardrow">${prev.map(c => `<button class="cardbtn" data-act="card-open" data-id="${pid}" data-k="${c.key}" data-n="${c.n}">${cardFace(pid, c, false)}</button>`).join("")}</div></div>` : ""}</div>`;
 }
 function cardHost(){ let h = document.getElementById("cardlayer"); if (!h){ h = document.createElement("div"); h.id = "cardlayer"; document.body.appendChild(h); } return h; }

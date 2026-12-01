@@ -164,6 +164,15 @@ html.story-open{overflow:hidden}
 .shiny-donkey::after{content:"🫏";position:absolute;top:4px;right:4px;font-size:18px;z-index:2;animation:donkey-hop 1.4s ease-in-out infinite;pointer-events:none}
 @keyframes donkey-wobble{25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
 @keyframes donkey-hop{50%{transform:translateY(-5px) rotate(-12deg)}}
-.shinybanner.donkey{background:linear-gradient(90deg,#E8D7B4,#9C7A48);color:#2A1E0A}
+.shinybanner.f-bronze{background:linear-gradient(90deg,#E0A066,#8A4F22);color:#FFF4E4}
+.shinybanner.f-argent{background:linear-gradient(90deg,#F4F7FA,#A9B4C0);color:#1E252D}
+.shinybanner.f-donkey{background:linear-gradient(90deg,#E8D7B4,#9C7A48);color:#2A1E0A}
 @media (prefers-reduced-motion:reduce){.shiny-donkey,.shiny-donkey::after{animation:none}}
+/* cadres bronze et argent (collection en cours) */
+.frame-bronze,.frame-argent,.shiny,.shiny-donkey{position:relative}
+.frame-bronze::before,.frame-argent::before,.shiny::before,.shiny-donkey::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:1;pointer-events:none}
+.frame-bronze::before{box-shadow:inset 0 0 0 4px #E0A066,inset 0 0 0 7px #7A4A22}
+.frame-argent::before{box-shadow:inset 0 0 0 4px #F4F7FA,inset 0 0 0 7px #8E99A6,inset 0 0 14px rgba(255,255,255,.5)}
+.shiny::before{box-shadow:inset 0 0 0 4px #FFE37A,inset 0 0 0 7px #C28A00,inset 0 0 18px rgba(255,220,80,.7)}
+.shiny-donkey::before{box-shadow:inset 0 0 0 4px #E8D7B4,inset 0 0 0 7px #9C7A48}
 

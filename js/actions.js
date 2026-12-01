@@ -56,8 +56,8 @@ document.addEventListener("click", async ev => {
     case "tab": S.ui.tab = t.dataset.tab; S.ui.confirm = null; render(); break;
     /* gamification : cartes et rétro du mois */
     case "card-open": cardHost().innerHTML = cardModal(t.dataset.id, t.dataset.k, t.dataset.n != null ? +t.dataset.n : null); break;
-    case "card-preview": S.ui.cardPreview = S.ui.cardPreview === t.dataset.id ? null : t.dataset.id; S.ui.donkeyPreview = null; render(); break;
-    case "donkey-preview": S.ui.donkeyPreview = S.ui.donkeyPreview === t.dataset.id ? null : t.dataset.id; render(); break;
+    case "card-preview": S.ui.cardPreview = S.ui.cardPreview === t.dataset.id ? null : t.dataset.id; S.ui.framePreview = null; render(); break;
+    case "frame-preview": { const f = S.ui.framePreview; S.ui.framePreview = f && f.pid === t.dataset.id && f.lvl === t.dataset.lvl ? null : {pid:t.dataset.id, lvl:t.dataset.lvl}; render(); break; }
     case "card-close": cardHost().innerHTML = ""; break;
     case "card-locked": { const c = playerCards(t.dataset.id).find(x => x.key === t.dataset.k); if (c) toast(`Carte « ${esc(c.name)} » : ${c.n}/${c.next} ${c.icon} pour la débloquer`); break; }
     case "recap-open": openRecap(t.dataset.ym || prevYm()); break;
