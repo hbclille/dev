@@ -32,6 +32,18 @@ function labelTables(){
     tb.querySelectorAll("tbody tr").forEach(tr => [...tr.children].forEach((td, k) => { if (heads[k] && !td.hasAttribute("data-l")) td.setAttribute("data-l", heads[k]); }));
   });
 }
+/* Les lecteurs vidéo et le chat (iframes) ne doivent pas se recharger à chaque but saisi :
+   le bloc entre <!--keep:clé--> et <!--/keep--> est gardé tel quel si sa clé n'a pas changé ; seul le reste de la page est redessiné. */
+function paintApp(app, html){
+  const mk = html.match(/<!--keep:([^>]*?)-->([\s\S]*?)<!--\/keep-->/), old = app.querySelector(":scope > [data-keep]");
+  if (mk && old && old.dataset.keep === mk[1]){
+    [...app.childNodes].forEach(n => { if (n !== old) n.remove(); });
+    old.insertAdjacentHTML("beforebegin", html.slice(0, mk.index));
+    old.insertAdjacentHTML("afterend", html.slice(mk.index + mk[0].length));
+    return;
+  }
+  app.innerHTML = html;
+}
 function render(){
   syncTwin(); migrateBirths(); maybeAutoRecap();
   banner();
@@ -65,7 +77,7 @@ function render(){
   else if (v === "legal") html = viewLegal();
   else if (v === "acces") html = viewAccess();
   else if (v === "galerie") html = feat("photos") ? viewGallery() : viewHome();
-  app.innerHTML = backBar() + html;
+  paintApp(app, backBar() + html);
   renderLayer();
   labelTables(); calPlace();
   drawCharts();
