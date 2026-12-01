@@ -58,7 +58,7 @@ document.addEventListener("click", async ev => {
     case "card-open": cardHost().innerHTML = cardModal(t.dataset.id, t.dataset.k); break;
     case "card-close": cardHost().innerHTML = ""; break;
     case "card-locked": { const c = playerCards(t.dataset.id).find(x => x.key === t.dataset.k); if (c) toast(`Carte « ${esc(c.name)} » : ${c.n}/${c.next} ${c.icon} pour la débloquer`); break; }
-    case "recap-open": openRecap(($("#recap-ym") || {}).value || prevYm()); break;
+    case "recap-open": openRecap(t.dataset.ym || prevYm()); break;
     case "story-close": S.ui.story = null; drawStory(); break;
     case "story-next": storyGo(1); break;
     case "story-prev": storyGo(-1); break;

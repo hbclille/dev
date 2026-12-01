@@ -120,6 +120,7 @@ function viewHome(){
   const st = 'style="border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px"';
   return `<div class="row" style="align-items:flex-end"><div><div class="eyebrow">Handball Club de Lille</div><h1>Calendrier</h1></div>
     ${PUB ? "" : `<div class="row sp">${isAdmin() ? `<button class="btn" data-act="ev-new">+ Événement du club</button>` : ""}<a class="btn primary" href="#nouveau">+ Programmer un match</a></div>`}</div>
+    ${recapRing()}
     ${S.ui.evEdit ? evForm() : ""}
     <div class="row filters"><label class="f" style="flex-direction:row;align-items:center;gap:8px">Équipe <select id="season-team" ${st}><option value="all" ${team === "all" ? "selected" : ""}>Tout le club</option>${TEAMS.map(t => `<option value="${t.id}" ${team === t.id ? "selected" : ""}>${esc(teamOpt(t.id, curSeason()))}</option>`).join("")}</select></label>
       <a class="sp muted" href="#saison" style="font-size:14px">Matchs joués et stats → Saison</a></div>

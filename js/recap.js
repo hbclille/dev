@@ -9,10 +9,22 @@ const prevYm = () => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth
 const RECAP_SEEN = "hbcl-recap-seen";
 const STORY_MS = 7000;
 
-/* mois qui ont au moins un match joué et saisi (du plus récent au plus ancien) */
+/* mois qui ont au moins un match joué (du plus récent au plus ancien) ; le mois en cours n'a sa rétro qu'une fois terminé */
 function recapMonths(){
-  const by = eventsByMatch();
-  return [...new Set(matchesArr().filter(m => m.date && isPlayed(m) && (by[m.id] || []).length).map(m => m.date.slice(0, 7)))].sort().reverse();
+  const now = todayIso().slice(0, 7);
+  return [...new Set(matchesArr().filter(m => m.date && isPlayed(m) && m.date.slice(0, 7) < now).map(m => m.date.slice(0, 7)))].sort().reverse();
+}
+/* rétros déjà regardées sur cet appareil (pour les pastilles façon Instagram) */
+const RECAP_LIST = "hbcl-recap-vus";
+const seenMonths = () => { try { return JSON.parse(localStorage.getItem(RECAP_LIST) || "[]"); } catch(e){ return []; } };
+const markSeen = ym => { try { const l = seenMonths(); if (!l.includes(ym)){ l.push(ym); localStorage.setItem(RECAP_LIST, JSON.stringify(l)); } localStorage.setItem(RECAP_SEEN, ym); } catch(e){} };
+const MOIS_COURT = ["janv.", "févr.", "mars", "avril", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+function recapRing(){
+  const months = recapMonths(); if (!months.length) return "";
+  const seen = seenMonths();
+  return `<div class="storyring" role="list" aria-label="Rétros des mois passés">${months.map(ym => { const [y, mo] = ym.split("-");
+    return `<button class="sr-item ${seen.includes(ym) ? "seen" : "new"}" role="listitem" data-act="recap-open" data-ym="${ym}" aria-label="Rétro de ${ymLabel(ym)}${seen.includes(ym) ? " (déjà vue)" : " (nouvelle)"}">
+      <span class="sr-ring"><span class="sr-face"><img src="img/hbcl-96.png" alt=""><b>${MOIS_COURT[+mo - 1]}</b></span></span><small>${MOIS_COURT[+mo - 1]} ${y.slice(2)}</small></button>`; }).join("")}</div>`;
 }
 
 function recapData(ym){
@@ -87,10 +99,11 @@ function recapSlides(ym){
 /* ---- lecteur de stories ---- */
 let storyTimer = null;
 function storyHost(){ let h = document.getElementById("stories"); if (!h){ h = document.createElement("div"); h.id = "stories"; document.body.appendChild(h); } return h; }
-function openRecap(ym){
+async function openRecap(ym){
+  if (!S.allEvents) await loadSeason();
   const slides = recapSlides(ym); if (!slides.length){ toast("Pas de match saisi ce mois-là"); return; }
-  S.ui.story = {ym, i:0, slides}; try { localStorage.setItem(RECAP_SEEN, ym); } catch(e){}
-  drawStory();
+  S.ui.story = {ym, i:0, slides}; markSeen(ym);
+  drawStory(); safeRender();
 }
 function drawStory(){
   const st = S.ui.story, h = storyHost(); clearTimeout(storyTimer);
@@ -121,12 +134,9 @@ async function maybeAutoRecap(){
   const ym = prevYm(); let seen = null; try { seen = localStorage.getItem(RECAP_SEEN); } catch(e){}
   if (seen && seen >= ym) return;
   if (!matchesArr().some(m => (m.date || "").startsWith(ym) && isPlayed(m))) return;
-  if (!S.allEvents) await loadSeason();
   if (recapMonths().includes(ym)) openRecap(ym);
 }
 function recapButton(){
-  const months = recapMonths(); if (!months.length) return "";
-  return `<div class="section recapcta"><div><h3 style="margin:0">📸 La rétro du mois</h3><p class="muted" style="margin:4px 0 0">Résultats, stars et faits marquants de chaque équipe, en stories.</p></div>
-    <div class="row"><select id="recap-ym" aria-label="Mois">${months.map(ym => `<option value="${ym}">${cap(ymLabel(ym))}</option>`).join("")}</select>
-    <button class="btn primary" data-act="recap-open">Voir la rétro</button></div></div>`;
+  const ring = recapRing(); if (!ring) return "";
+  return `<div class="section recapcta"><h3 style="margin:0 0 2px">📸 Les rétros du mois</h3><p class="muted" style="margin:0 0 8px">Résultats, stars et faits marquants de chaque équipe, en stories. Pastille en couleur = pas encore vue.</p>${ring}</div>`;
 }
