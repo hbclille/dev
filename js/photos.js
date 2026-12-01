@@ -95,7 +95,7 @@ async function publishPhotos(){
   const u = S.ui.upl; if (!u || u.busy) return;
   const cap = (document.getElementById("upl-cap") || {}).value || ""; u.caption = cap.trim().slice(0, 280);
   u.busy = true; render();
-  const base = {uid:myUid(), by:myName().slice(0, 40), caption:u.caption, pids:u.pids.filter(id => !noTag(id)).slice(0, 30), matchId:null, eventId:null, at:Date.now()};
+  const base = {uid:myUid(), by:myName().slice(0, 40), byPid:AUTH.pid || null, caption:u.caption, pids:u.pids.filter(id => !noTag(id)).slice(0, 30), matchId:null, eventId:null, at:Date.now()};
   if (u.ctx.startsWith("m-")) base.matchId = u.ctx.slice(2); else if (u.ctx.startsWith("e-")) base.eventId = u.ctx.slice(2);
   let ok = 0;
   for (const it of u.items){
@@ -174,7 +174,7 @@ function viewGallery(){
   const tabs = `<div class="tabs" role="tablist">${[["fil", "Le fil"], ["top", "🏆 Classements"]].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-act="ph-tab" data-k="${k}">${l}</button>`).join("")}</div>`;
   const intro = `<p class="muted" style="margin:4px 0 12px">Matchs, soirées, entraînements… poste tes photos, tague les copains et réagis. Les meilleures finissent dans les stories du club.</p>`;
   const body = !S.photosLoaded ? `<div class="empty">Chargement des photos…</div>` : tab === "top" ? photoBoards() : photoFeed();
-  return head + intro + `<div class="row" style="margin-bottom:12px">${uploadBtn()}</div>` + composer() + tabs + body;
+  return head + intro + (feat("gamification") ? starBanner() : "") + `<div class="row" style="margin-bottom:12px">${uploadBtn()}</div>` + composer() + tabs + body;
 }
 function photoFeed(){
   const ps = S.photos || []; if (!ps.length) return `<div class="empty"><b>Aucune photo pour l'instant</b><span>Lance la galerie avec la première photo !</span></div>`;
@@ -296,4 +296,42 @@ async function photoBackdrop(x, p, team){
   g.addColorStop(0, b + "66"); g.addColorStop(.3, b + "26"); g.addColorStop(.52, b + "B3"); g.addColorStop(1, b + "F5");
   x.fillStyle = g; x.fillRect(0, 0, SW, SH);
   return true;
+}
+
+/* ---- récompenses de la galerie (avec le lot gamification) ----
+   Cartes « bonus » : 📸 Star des tribunes (tagué·e sur des photos), 📷 Paparazzi (photos publiées), 🏆 En couverture (sur la photo du mois).
+   Elles ne comptent pas pour le cadre shiny (qui reste sportif) : c'est une collection à part.
+   🌟 Star du mois : le joueur le plus photographié du mois dernier porte un cadre « flash » pendant tout le mois suivant. */
+const ymOf = t => new Date(t).toISOString().slice(0, 7);
+let phMemo = null;
+function photoMonths(){
+  const ps = S.photos || [], rs = S.photoReacts || [];
+  if (phMemo && phMemo.ps === ps && phMemo.rs === rs) return phMemo.v;
+  const cur = ymOf(Date.now()), by = {};
+  for (const p of ps){ const ym = ymOf(p.at); (by[ym] ||= []).push(p); }
+  const v = {};
+  for (const [ym, list] of Object.entries(by)){
+    if (ym >= cur) continue;   // le mois en cours n'est pas encore joué
+    const top = [...list].sort((a, b) => reactsOf(b.id).n - reactsOf(a.id).n || a.at - b.at)[0];
+    const tags = {}; for (const p of list) for (const id of p.pids || []) if (S.players[id]) tags[id] = (tags[id] || 0) + 1;
+    const star = Object.entries(tags).sort((a, b) => b[1] - a[1])[0];
+    v[ym] = {top:top && reactsOf(top.id).n ? top : null, star:star && star[1] >= 2 ? star[0] : null, starN:star ? star[1] : 0};
+  }
+  phMemo = {ps, rs, v}; return v;
+}
+function photoCount(pid, key){
+  if (!feat("photos") || !S.photosLoaded) return 0;
+  const ps = S.photos || [];
+  if (key === "phTag") return ps.filter(p => (p.pids || []).includes(pid)).length;
+  if (key === "phShot") return ps.filter(p => p.byPid === pid).length;
+  if (key === "phCover") return Object.values(photoMonths()).filter(x => x.top && (x.top.pids || []).includes(pid)).length;
+  return 0;
+}
+const lastYm = () => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return ymOf(d); };
+const starOfMonth = () => feat("photos") && S.photosLoaded ? ((photoMonths()[lastYm()] || {}).star || null) : null;
+function starBanner(){
+  const pid = starOfMonth(); if (!pid) return "";
+  const m = photoMonths()[lastYm()];
+  return `<a class="section ph-star" href="#joueur-${pid}"><span class="ph-star-pic${FRAME_CLS.star}">${pl(pid).photo ? `<img src="${esc(pl(pid).photo)}" alt="">` : esc(initials(pl(pid).name))}</span>
+    <div><small>🌟 Star de la galerie · ${esc(ymLabel(lastYm()))}</small><b>${esc(pl(pid).name)}</b><span>${m.starN} photos en un mois : cadre « flash » jusqu'à la fin du mois !</span></div></a>`;
 }

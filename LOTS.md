@@ -16,7 +16,7 @@ et « livrer » un lot = passer sa ligne à `true` (et publier ses règles Fireb
 | `partage` | visuels story 1080×1920 : résultat du match, stats de saison d'un joueur | non | **en prod le 01/12/2026** |
 | `records` | records du club / de la saison, course au meilleur buteur et gardien, jalons de carrière | non | prêt |
 | `pronos` | pronostics de score avant match + classement, vote « MVP du public » 48 h après | **oui** (pronos, votes) | prêt, règles à publier |
-| `photos` | galerie (onglet Photos) : publication par tout compte connecté, lien match / événement du club / rien, tags joueurs (refus possible), réactions, classements, « Ses photos » sur la fiche, photos dans la rétro du mois et en fond du visuel résultat | **oui** (photos, photoData, photoReacts, photoFlags, champ noTag) : publiées en test le 01/12, à publier en prod | en test |
+| `photos` | galerie (onglet Photos) + récompenses (cartes 📸 Star des tribunes, 📷 Paparazzi, 🏆 En couverture ; cadre « flash » Star du mois) : publication par tout compte connecté, lien match / événement du club / rien, tags joueurs (refus possible), réactions, classements, « Ses photos » sur la fiche, photos dans la rétro du mois et en fond du visuel résultat | **oui** (photos, photoData, photoReacts, photoFlags, champ noTag) : publiées en test le 01/12, à publier en prod | en test |
 
 ## Historique
 
