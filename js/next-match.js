@@ -12,7 +12,7 @@ function countdownTxt(ms){
   if (ms <= 0) return "C'est l'heure !";
   const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), mi = Math.floor(s % 3600 / 60), se = s % 60;
   const p2 = n => String(n).padStart(2, "0");
-  return d >= 1 ? `J-${d} · ${p2(h)}h${p2(mi)}` : `${p2(h)}:${p2(mi)}:${p2(se)}`;
+  return `${p2(d * 24 + h)}:${p2(mi)}:${p2(se)}`;   // le jour du match : heures, minutes, secondes (avant, l'encart affiche seulement J-x)
 }
 
 /* un encart par équipe (le prochain match de chacune), derby compris une seule fois */
@@ -31,14 +31,15 @@ function nextMatchHero(){
       <div class="nh-vs"><b>${esc(mTeamName(m))}</b><span>vs</span><b>${esc(m.opponent || "?")}</b></div>
       <div class="nh-when">${esc(fmtDate(m.date))}${m.time ? " · " + esc(hh(m.time)) : ""} · ${home ? "🏠 à domicile" : "🚌 à l'extérieur"}</div>
       ${!notStarted(m) ? `<a class="nh-live" href="#direct-${m.id}">🔴 En direct · ${m.score ? `${m.score.us} – ${m.score.them}` : "suivre le match"}</a>`
-        : k ? `<div class="nh-cd num" data-countdown="${k.getTime()}">${m.date === today ? "Aujourd'hui · " : ""}${countdownTxt(k - Date.now())}</div>` : ""}
+        : m.date === today && k ? `<div class="nh-cd num" data-countdown="${k.getTime()}">${countdownTxt(k - Date.now())}</div>`
+        : `<div class="nh-cd num">J-${Math.round((new Date(m.date + "T12:00:00") - new Date(today + "T12:00:00")) / 864e5)}</div>`}
       ${rdvLine(m)}${addrLine(m)}
       ${pronoBox(m)}
       <div class="row"><button class="btn small" data-act="ics" data-id="${m.id}">📅 Ajouter à mon agenda</button>${shareNextBtn(m)}${convIds(m).length ? `<a class="btn small" href="#compo-${m.id}">Voir la compo</a>` : ""}</div>
     </article>`; }).join("")}</div>`;
 }
 /* rafraîchit les comptes à rebours chaque seconde sans tout redessiner */
-setInterval(() => { for (const el of document.querySelectorAll("[data-countdown]")) el.textContent = (el.textContent.startsWith("Aujourd") ? "Aujourd'hui · " : "") + countdownTxt(+el.dataset.countdown - Date.now()); }, 1000);
+setInterval(() => { for (const el of document.querySelectorAll("[data-countdown]")) el.textContent = countdownTxt(+el.dataset.countdown - Date.now()); }, 1000);
 
 /* ---- fichier calendrier (.ics) : s'ouvre dans l'agenda du téléphone ---- */
 const icsEsc = s => String(s || "").replace(/\\/g, "\\\\").replace(/[,;]/g, m => "\\" + m).replace(/\n/g, "\\n");
