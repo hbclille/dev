@@ -1741,6 +1741,23 @@ function playerOpts(sel, onlyFree){
   const linked = new Set(AUTH.links.map(l => l.pid));
   return `<option value="">— aucune fiche —</option>` + playersArr().filter(p => p.active !== false && (!onlyFree || !linked.has(p.id) || p.id === sel)).map(p => `<option value="${p.id}" ${sel === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("");
 }
+/* version de test : recopier les données publiques du vrai site (joueurs, matchs, actions, réglages) dans la base de test */
+async function copyFromProd(){
+  const F = Store.fb, W = window.HBCL_FB; if (!W || !W.IS_DEV || !isAdmin()) return;
+  const app = W.initializeApp(W.prodConfig, "prod-read-" + Date.now()), pdb = F.fs.getFirestore(app);
+  let n = 0;
+  try {
+    for (const c of ["players", "matches", "events", "config"]){
+      const snap = await F.fs.getDocs(F.fs.collection(pdb, c));
+      let batch = F.fs.writeBatch(F.db), k = 0;
+      for (const d of snap.docs){ batch.set(F.fs.doc(F.db, c, d.id), d.data()); k++; n++; if (k >= 400){ await batch.commit(); batch = F.fs.writeBatch(F.db); k = 0; } }
+      if (k) await batch.commit();
+      toast(`${c} : ${snap.size} copiés`);
+    }
+    toast(`✓ ${n} éléments recopiés depuis le vrai site`);
+  } catch(e){ console.error(e); toast("Copie interrompue : " + (e.code || e.message)); }
+  finally { try { await W.deleteApp(app); } catch(e){} }
+}
 function viewAccess(){
   const eds = AUTH.editors, reqs = AUTH.requests, links = AUTH.links;
   const edSet = new Set(eds.map(e => e.id));
@@ -1794,6 +1811,9 @@ function viewAccess(){
         <button class="btn small sp ${S.ui.confirm === "id-" + i.id ? "danger" : ""}" data-act="idea-del" data-id="${esc(i.id)}">${S.ui.confirm === "id-" + i.id ? "Confirmer" : "Supprimer"}</button></div>
     </div>`).join("")}</div>` : `<div class="empty">Aucune idée pour l'instant. Le bouton « 💡 Une idée ? » est en bas à droite de toutes les pages.</div>`}</div>`;
   return `<div class="eyebrow">Administration</div><h1>Accès</h1>
+  ${window.HBCL_FB && window.HBCL_FB.IS_DEV ? `<div class="section derbyhint" style="border-color:#7C3AED;background:color-mix(in srgb,#7C3AED 12%,var(--surface))"><h3 style="margin:0 0 6px">🧪 Version test : données</h3>
+    <p style="margin:0 0 8px">Recopie ici les joueurs, matchs, actions et réglages du vrai site, pour tester sur du réaliste. Ça remplace les données de test du même nom ; le vrai site n'est jamais modifié. Les comptes et les accès restent propres à la version test.</p>
+    <button class="btn primary" data-act="copy-prod">Recopier les données du vrai site</button></div>` : ""}
   <p class="muted" style="max-width:68ch">Tout le monde peut consulter les stats sans compte. Un <b>Joueur</b> modifie seulement sa propre fiche. Un <b>Liveur</b> saisit les matchs en direct. Un <b>Capitaine</b> (deux par équipe) prépare les matchs de son équipe et fait les compositions, en plus de la saisie. Un <b>Admin</b> fait tout, y compris valider les comptes${isSuper() ? " ; toi seul peux nommer un admin" : ""}.</p>
   ${reqBlock}
   ${stuckBlock}
@@ -2660,6 +2680,7 @@ document.addEventListener("click", async ev => {
     case "media-no": setMedia(false); toast("Accord retiré"); setTimeout(() => location.reload(), 600); break;
     case "legal-go": { ev.preventDefault(); const id = "lg-" + (t.dataset.sec === "privacy" ? "privacy" : t.dataset.sec === "cookies" ? "cookies" : "mentions");
       if (location.hash !== "#legal") location.hash = "#legal"; setTimeout(() => document.getElementById(id)?.scrollIntoView({behavior:"smooth"}), 120); break; }
+    case "copy-prod": { t.disabled = true; t.textContent = "Copie en cours…"; await copyFromProd(); t.disabled = false; t.textContent = "Recopier les données du vrai site"; break; }
     case "acct-del": { if (S.ui.confirm !== "acct-del"){ S.ui.confirm = "acct-del"; render(); break; } S.ui.confirm = null;
       const FB = Store.fb, u = FB && FB.auth.currentUser; if (!u) break; const em = u.email;
       try { await u.delete();
@@ -2895,7 +2916,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261201083744";
+const HBCL_BUILD = "20261201083900";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
@@ -2909,7 +2930,7 @@ const HBCL_BUILD = "20261201083744";
 /* Firebase: config in firebase-config.js. Without config the site runs in demo mode. */
 const V = "10.12.2";
 try {
-  const { firebaseConfig, ADMIN_EMAIL } = await import("./firebase-config.js");
+  const { firebaseConfig, ADMIN_EMAIL, IS_DEV, prodConfig } = await import("./firebase-config.js");
   if (!firebaseConfig || !firebaseConfig.apiKey || String(firebaseConfig.apiKey).startsWith("A_REMPLIR")){ window.HBCL_FB = null; }
   else {
     const appMod = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
@@ -2919,7 +2940,7 @@ try {
     const db = fs.initializeFirestore(app, {ignoreUndefinedProperties:true});
     const auth = au.getAuth(app);
     auth.languageCode = "fr";
-    window.HBCL_FB = {db, auth, fs, au, ADMIN_EMAIL, config:firebaseConfig, initializeApp:appMod.initializeApp, deleteApp:appMod.deleteApp};
+    window.HBCL_FB = {db, auth, fs, au, ADMIN_EMAIL, IS_DEV:!!IS_DEV, prodConfig, config:firebaseConfig, initializeApp:appMod.initializeApp, deleteApp:appMod.deleteApp};
   }
 } catch(e){ console.error(e); window.HBCL_FB = {error:String(e)}; }
 window.dispatchEvent(new Event("hbcl-fb"));

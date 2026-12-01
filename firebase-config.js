@@ -11,7 +11,7 @@ const devConfig = {
   messagingSenderId: "1019519087797",
   appId: "1:1019519087797:web:e05f6303cb813e2b8a7afc"
 };
-const prodConfig = {
+export const prodConfig = {
   apiKey: "AIzaSyCgU-GXx7gzyfPbihNqZNjAfKeM2Oiu67Q",
   authDomain: "hbcl-stats.firebaseapp.com",
   projectId: "hbcl-stats",
