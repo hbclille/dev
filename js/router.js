@@ -61,7 +61,7 @@ function onRoute(){
     if (evUnsub) evUnsub(); evUnsub = null; S.events = []; S.evMatch = id; S.evLoaded = false;
     if (id) evUnsub = Store.sub("events", ["matchId", id], docs => { S.events = docs.sort(evSort); S.evLoaded = true; render(); }, () => { S.evLoaded = true; render(); });
   }
-  if (["saison", "joueur", "effectif"].includes(S.route.view) && !S.allEvents) loadSeason();   // l'effectif en a besoin pour les joueurs « shiny »
+  if ((["saison", "joueur", "effectif"].includes(S.route.view) || (S.route.view === "stats" && feat("records"))) && !S.allEvents) loadSeason();   // l'effectif en a besoin pour les joueurs « shiny »
   if (S.route.view !== "joueur") S.ui.editP = null;
   render(); window.scrollTo(0, 0);
 }

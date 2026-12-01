@@ -66,7 +66,7 @@ function awardedMatches(filter = () => true){
   const key = (S.allEvents || []).length + "|" + Object.values(S.matches).map(m => m.id + (m.status || "") + (m.date || "")).join() + "|" + Object.keys(S.players).length;
   if (awCache.key !== key){
     const by = eventsByMatch();
-    awCache = {key, list:matchesArr().filter(m => isPlayed(m) && (by[m.id] || []).length).reverse().map(m => ({m, evs:by[m.id], aw:matchAwards(m, by[m.id])}))};
+    awCache = {key, list:matchesArr().filter(m => isPlayed(m) && (by[m.id] || []).length).reverse().map(m => ({m, evs:by[m.id], aw:matchAwards(m, by[m.id]), st:matchStats(m, by[m.id])}))};
   }
   return awCache.list.filter(x => filter(x.m));
 }
