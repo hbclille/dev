@@ -10,7 +10,8 @@ const LOTS = {
   pronos:       false,  // pronostics avant match et vote « MVP du public » (règles Firebase à publier)
   chat:         true,   // chat Twitch à côté du direct vidéo, sur la page Direct
   photos:       false,
-  activite:     false,  // fréquentation (console admin), « Supporter du mois » et sa carte (règles Firebase à publier)  // galerie photo du club : publication, tags, réactions, classements (règles Firebase à publier)
+  activite:     false,
+  aide:         false,  // bulles d'aide à la première visite de chaque page, bouton « ? » pour les revoir  // fréquentation (console admin), « Supporter du mois » et sa carte (règles Firebase à publier)  // galerie photo du club : publication, tags, réactions, classements (règles Firebase à publier)
 };
 const ON_TEST = /^\/dev(\/|$)/.test(location.pathname) || location.hostname === "localhost";   // localhost : tests automatiques
 const feat = k => ON_TEST || !!LOTS[k];

@@ -229,7 +229,7 @@ function cardFace(pid, c, big){
    À part, pour rire : bonnet d'âne au niveau or → « shiny d'âne ». */
 const FRAME_LABEL = {bronze:"Cadre bronze", argent:"Cadre argent", shiny:"Joueur shiny", donkey:"Shiny d'âne", star:"Star du mois"};
 function photoFrame(pid){
-  const pv = S.ui.framePreview; if (pv && pv.pid === pid) return pv.lvl;   // aperçu admin
+  const pv = S.ui.framePreview; if (pv && pv.pid === pid && S.route.view === "joueur" && S.route.id === pid) return pv.lvl;   // aperçu admin : seulement sur la fiche, le temps de l'aperçu
   if (!S.allEvents) return null;
   const cards = playerCards(pid), main = cards.filter(c => !c.fun && !c.bonus);
   const rank = c => c.tier ? TIER.indexOf(c.tier) : -1, low = main.length ? Math.min(...main.map(rank)) : -1;

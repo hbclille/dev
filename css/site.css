@@ -457,3 +457,14 @@ img,svg,canvas,select,input{max-width:100%}
 .tvchat-tools .off,.tvblock.chat-off .tvchat-tools .on{display:none}.tvblock.chat-off .tvchat-tools .off{display:inline}
 .tvchat-help{flex-basis:100%}
 .tvblock.chat-off .tvchat-help{display:none}
+/* bulles d'aide (lot aide) */
+.tip-scrim{position:fixed;inset:0;z-index:95;background:transparent}
+.tip-scrim.full{background:rgba(0,0,0,.55)}
+.tip-hole{position:fixed;z-index:96;border-radius:12px;box-shadow:0 0 0 3px var(--brand),0 0 0 9999px rgba(0,0,0,.55);pointer-events:none;transition:all .25s ease}
+.tip-bub{position:fixed;z-index:97;background:var(--surface);color:var(--ink);border-radius:14px;padding:14px 16px 12px;box-shadow:0 12px 40px rgba(0,0,0,.35);border:2px solid var(--brand);transition:top .25s ease,left .25s ease}
+.tip-bub.center{left:50%!important;top:50%!important;transform:translate(-50%,-50%);width:min(360px,calc(100vw - 24px))}
+.tip-bub .tip-t{display:block;font-size:16px;margin-bottom:4px}
+.tip-bub p{margin:0 0 10px;font-size:14px;line-height:1.45}
+.tip-foot{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.tip-dots{display:flex;gap:4px;margin-right:auto}.tip-dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.tip-dots i.on{background:var(--brand)}
+.tipfab{position:fixed;left:16px;bottom:16px;z-index:40;width:40px;height:40px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font:800 18px/1 inherit;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}

@@ -18,6 +18,7 @@ et « livrer » un lot = passer sa ligne à `true` (et publier ses règles Fireb
 | `pronos` | pronostics de score avant match + classement, vote « MVP du public » 48 h après | **oui** (pronos, votes) | prêt, règles à publier |
 | `chat` | chat Twitch à côté du direct vidéo (page Direct), masquable, bouton « écrire dans une fenêtre Twitch » | non | **en prod le 01/12/2026** |
 | `activite` | fréquentation : console admin (page Accès, par mois / par année : visites, membres, temps passé, classement), 👑 Supporter du mois (carte à collectionner, rétro du mois) | **oui** (stats, activity) : publiées en test le 01/12 | en test |
+| `aide` | bulles d'aide à la 1re visite de chaque page (visite guidée, étapes sautées si l'élément n'est pas affiché), bouton « ? » pour la revoir | non | en test |
 | `photos` | galerie (onglet Photos) + récompenses (cartes 📸 Star des tribunes, 📷 Paparazzi, 🏆 En couverture ; cadre « flash » Star du mois) : publication par tout compte connecté, lien match / événement du club / rien, tags joueurs (refus possible), réactions, classements, « Ses photos » sur la fiche, photos dans la rétro du mois et en fond du visuel résultat | **oui** (photos, photoData, photoReacts, photoFlags, champ noTag) : publiées en test le 01/12, à publier en prod | en test |
 
 ## Historique
@@ -36,3 +37,4 @@ et « livrer » un lot = passer sa ligne à `true` (et publier ses règles Fireb
 | Direct : le lecteur Twitch ne se recharge plus à chaque but saisi (bloc vidéo gardé entre deux affichages) | prod | 2026-12-01 | 2026-12-01 | correctif, sans interrupteur |
 | Archives photo : 45 photos du site du club (photothèque, tournoi de Genech, bandeaux) importées en test (config/archive + photoData arcNNN), onglet Archives de la galerie, fond des visuels (annonce du prochain match, résultat sans photo de match) | dev | 2026-12-01 | | à refaire sur la base prod quand la galerie sortira (import depuis le navigateur de Jules) |
 | Cartes secrètes : les cartes pas encore débloquées sont des « ? » (ni nom ni objectif), pastille NOUVEAU sur sa propre fiche jusqu'à l'ouverture, niveau suivant affiché une fois la carte découverte | dev | 2026-12-01 | | dans le lot gamification |
+| Cadres photo : l'aperçu admin d'un cadre (shiny, argent…) ne s'applique plus qu'à la fiche ouverte et s'efface en la quittant | dev | 2026-12-01 | | correctif |

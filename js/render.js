@@ -82,6 +82,7 @@ function render(){
   labelTables(); calPlace();
   drawCharts();
   tick();
+  tipsHook();
 }
 
 const mapsUrl = a => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(a);

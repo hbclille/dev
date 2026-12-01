@@ -63,6 +63,7 @@ function onRoute(){
     if (id) evUnsub = Store.sub("events", ["matchId", id], docs => { S.events = docs.sort(evSort); S.evLoaded = true; render(); }, () => { S.evLoaded = true; render(); });
   }
   if ((["saison", "joueur", "effectif"].includes(S.route.view) || (S.route.view === "stats" && feat("records"))) && !S.allEvents) loadSeason();   // l'effectif en a besoin pour les joueurs « shiny »
+  if (S.route.view !== "joueur" || (S.ui.framePreview && S.ui.framePreview.pid !== S.route.id)){ S.ui.framePreview = null; S.ui.cardPreview = null; }
   if (S.route.view !== "joueur") S.ui.editP = null;
   if (S.route.view !== "galerie") S.ui.phFilter = "";
   render(); window.scrollTo(0, 0);
