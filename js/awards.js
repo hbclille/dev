@@ -77,13 +77,16 @@ function playerTrophies(pid){
 }
 
 /* ---- cartes à collectionner : bronze au 1er trophée, argent au 3e, or au 5e ---- */
+/* who : cartes possibles selon le profil (gardien ou joueur de champ, joueuse) */
 const CARD_SETS = [
-  {key:"mvp", name:"Étoile du match", tiers:[1, 3, 5], icon:"⭐"},
-  {key:"top", name:"Canonnier", tiers:[1, 3, 5], icon:"🎯"},
-  {key:"topF", name:"Reine du filet", tiers:[1, 3, 5], icon:"💫", onlyF:true},
-  {key:"gk", name:"Le Mur", tiers:[1, 3, 5], icon:"🧤"},
-  {key:"donkey", name:"Bonnet d'âne", tiers:[3], icon:"🫏", fun:true},
+  {key:"mvp", name:"Étoile du match", tiers:[1, 3, 5], icon:"⭐", who:() => true},
+  {key:"top", name:"Canonnier", tiers:[1, 3, 5], icon:"🎯", who:(p, gk) => !gk},
+  {key:"topF", name:"Reine du filet", tiers:[1, 3, 5], icon:"💫", who:(p, gk) => !gk && p.sex === "F"},
+  {key:"gk", name:"Le Mur", tiers:[1, 3, 5], icon:"🧤", who:(p, gk) => gk},
+  {key:"donkey", name:"Bonnet d'âne", tiers:[3], icon:"🫏", fun:true, who:(p, gk) => !gk},
 ];
+/* gardien : coché comme tel, poste « Gardien », ou trophée de meilleur gardien déjà gagné */
+const isKeeper = (p, all) => !!p.gk || p.poste === "Gardien" || (all && all.gk.length > 0);
 const TIER = ["bronze", "argent", "or"];
 const CARD_TXT = {
   mvp:["Quand {p} entre sur le terrain, le chrono demande un autographe.", "{n} fois MVP. Rumeur : {p} dort avec le ballon sous l'oreiller.", "Le banc adverse a demandé une copie du plan de jeu de {p}.", "{p} ne joue pas au hand : {p} le raconte."],
@@ -93,10 +96,11 @@ const CARD_TXT = {
   donkey:["{n} bonnets d'âne au compteur. Le prochain match, c'est le bon. Promis, {p} !", "{p} vise la lune. Parfois le filet. Souvent la lune.", "{p} fait trembler la tribune plus souvent que le filet. Mais quel panache !"],
 };
 const hashStr = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
-function playerCards(pid){
-  const p = pl(pid), {all} = playerTrophies(pid);
-  return CARD_SETS.filter(c => !c.onlyF || p.sex === "F").map(c => {
-    const n = all[c.key].length, tier = c.tiers.filter(t => n >= t).length - 1;
+function playerCards(pid, preview){
+  const p = pl(pid), {all} = playerTrophies(pid), gk = isKeeper(p, all);
+  // aperçu (admin) : toutes les cartes, débloquées au plus haut niveau, pour voir à quoi elles ressemblent
+  return CARD_SETS.filter(c => preview || c.who(p, gk) || all[c.key].length).map(c => {
+    const n = preview ? c.tiers[c.tiers.length - 1] : all[c.key].length, tier = c.tiers.filter(t => n >= t).length - 1;
     const next = c.tiers.find(t => n < t) || null;
     const tiers3 = c.tiers.length === 1 ? ["or"] : TIER;
     const txts = CARD_TXT[c.key], first = String(p.name || "").split(" ")[0];
@@ -133,14 +137,21 @@ function cardFace(pid, c, big){
   </div>`;
 }
 function cardsBlock(pid){
-  const cards = playerCards(pid), got = cards.filter(c => c.unlocked).length;
-  return `<div class="section"><h3>Cartes <span class="muted" style="font-size:13px;font-weight:500">${got}/${cards.length} débloquée${got > 1 ? "s" : ""}</span></h3>
+  const cards = playerCards(pid), got = cards.filter(c => c.unlocked).length, pv = S.ui.cardPreview === pid;
+  const prev = pv ? CARD_SETS.flatMap(c => (c.tiers.length > 1 ? c.tiers : [c.tiers[0]]).map(n => {
+    const x = playerCards(pid, true).find(y => y.key === c.key); const tier = c.tiers.filter(t => n >= t).length - 1;
+    return {...x, n, tier:c.tiers.length > 1 ? TIER[tier] : "or"}; })) : [];
+  return `<div class="section"><h3>Cartes <span class="muted" style="font-size:13px;font-weight:500">${got}/${cards.length} débloquée${got > 1 ? "s" : ""}</span>
+    ${isAdmin() ? `<button class="btn small" data-act="card-preview" data-id="${pid}" style="float:right">${pv ? "Fermer l'aperçu" : "👀 Aperçu de toutes les cartes"}</button>` : ""}</h3>
     <div class="cardrow">${cards.map(c => `<button class="cardbtn" data-act="${c.unlocked ? "card-open" : "card-locked"}" data-id="${pid}" data-k="${c.key}" aria-label="Carte ${esc(c.name)}">${cardFace(pid, c, false)}</button>`).join("")}</div>
-    <p class="muted" style="font-size:12px;margin:8px 0 0">Bronze au 1er trophée, argent au 3e, or au 5e. Touche une carte débloquée pour l'agrandir.</p></div>`;
+    <p class="muted" style="font-size:12px;margin:8px 0 0">Bronze au 1er trophée, argent au 3e, or au 5e. Touche une carte débloquée pour l'agrandir.</p>
+    ${pv ? `<div class="cardpreview"><span class="eyebrow">Aperçu admin : toutes les cartes et tous les niveaux (rien n'est attribué pour de vrai)</span>
+      <div class="cardrow">${prev.map(c => `<button class="cardbtn" data-act="card-open" data-id="${pid}" data-k="${c.key}" data-n="${c.n}">${cardFace(pid, c, false)}</button>`).join("")}</div></div>` : ""}</div>`;
 }
 function cardHost(){ let h = document.getElementById("cardlayer"); if (!h){ h = document.createElement("div"); h.id = "cardlayer"; document.body.appendChild(h); } return h; }
-function cardModal(pid, key){
-  const c = playerCards(pid).find(x => x.key === key); if (!c) return "";
+function cardModal(pid, key, n){
+  let c = playerCards(pid, n != null).find(x => x.key === key); if (!c) return "";
+  if (n != null){ const tier = c.tiers.filter(t => n >= t).length - 1; c = {...c, n, tier:c.tiers.length > 1 ? TIER[tier] : "or"}; }
   return `<div class="scrim cardscrim" data-act="card-close"><div class="cardstage" data-stop>${cardFace(pid, c, true)}
     <button class="btn small" data-act="card-close" style="margin-top:14px">Fermer</button></div></div>`;
 }
