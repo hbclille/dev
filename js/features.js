@@ -11,3 +11,15 @@ const LOTS = {
 };
 const ON_TEST = /^\/dev(\/|$)/.test(location.pathname) || location.hostname === "localhost";   // localhost : tests automatiques
 const feat = k => ON_TEST || !!LOTS[k];
+
+/* Adresse publique : l'appli est intégrée dans la page du site du club (WordPress) ; c'est elle qu'on donne aux gens.
+   La version test garde son adresse. */
+const PUBLIC_URL = ON_TEST ? location.origin + location.pathname.replace(/index\.html$/, "") : "https://handballclublille.fr/hbcl-stats/";
+const PUBLIC_HOST = PUBLIC_URL.replace(/^https?:\/\//, "").replace(/\/$/, "");
+const EMBED_ORIGINS = ["https://handballclublille.fr", "https://www.handballclublille.fr"];
+const IN_FRAME = (() => { try { return window.top !== window.self; } catch(e){ return true; } })();
+/* Twitch exige la liste de tous les sites qui affichent son lecteur (la page du club l'intègre dans une iframe) */
+const twitchParents = () => [...new Set([location.hostname, ...EMBED_ORIGINS.map(o => o.replace("https://", ""))])].map(h => "parent=" + h).join("&");
+/* dans l'iframe du site du club : on donne la page en cours à la page parente, pour que son adresse soit partageable */
+function tellParent(){ if (!IN_FRAME) return; for (const o of EMBED_ORIGINS) try { window.parent.postMessage({hbclHash:location.hash}, o); } catch(e){} }
+

@@ -53,6 +53,7 @@ function backBar(){
   return `<button class="backbar" data-act="nav-back"><span aria-hidden="true">←</span> ${esc(("Retour à " + hashLabel(target)).replace("Retour à le ", "Retour au ").replace("Retour à les ", "Retour aux "))}</button>`;
 }
 function onRoute(){
+  tellParent();
   S.route = parseHash(); S.ui.sheet = null; S.ui.confirm = null;
   if (S.route.view !== "edit" && S.route.view !== "nouveau") S.ui.draft = null;
   if (S.route.view === "direct" && !S.route.id){ const lm = liveMatches()[0]; S.route.directAuto = true; if (lm) S.route.id = lm.id; }

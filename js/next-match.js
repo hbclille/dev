@@ -48,7 +48,7 @@ function downloadIcs(m){
   const k = kickoff(m); if (!k) return;
   const start = m.rdv ? kickoff({...m, time:m.rdv}) : k, end = new Date(k.getTime() + 90 * 60000);
   const title = `🤾 ${mTeamName(m)} – ${m.opponent || ""}`;
-  const desc = [m.rdv ? `Rendez-vous à la salle ${hh(m.rdv)}, coup d'envoi ${hh(m.time || "")}` : `Coup d'envoi ${hh(m.time || "")}`, `Suivre le match : ${location.origin}${location.pathname}#direct`].join("\n");
+  const desc = [m.rdv ? `Rendez-vous à la salle ${hh(m.rdv)}, coup d'envoi ${hh(m.time || "")}` : `Coup d'envoi ${hh(m.time || "")}`, `Suivre le match : ${PUBLIC_URL}#direct`].join("\n");
   const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HBCL//Matchs//FR", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
     `UID:${m.id}@hbclille.github.io`, `DTSTAMP:${icsDate(new Date())}`, `DTSTART;TZID=Europe/Paris:${icsDate(start)}`, `DTEND;TZID=Europe/Paris:${icsDate(end)}`,
     `SUMMARY:${icsEsc(title)}`, `LOCATION:${icsEsc(m.address || m.place || "")}`, `DESCRIPTION:${icsEsc(desc)}`,
