@@ -70,3 +70,4 @@ a.record:hover{border-color:var(--ink)}
 .vt-bar b{text-align:right}
 .vt-bar.me span{font-weight:800}
 .vt-win{padding:10px 12px;border-radius:10px;background:linear-gradient(90deg,#C2185B,#7C3AED);color:#fff;margin-bottom:8px}
+.nh-live{align-self:flex-start;font-weight:900;font-size:20px;color:#fff;background:#E5322D;padding:6px 14px;border-radius:999px;text-decoration:none;animation:aw-shine 0s}
