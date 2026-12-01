@@ -192,7 +192,7 @@
 </div>
 <script type="module">
 // tout est dessiné sur une scène 1920×1080, mise à l'échelle de la fenêtre du widget (rien n'est coupé, quelle que soit sa taille)
-const OV_BUILD = "20261201003311";
+const OV_BUILD = "20261201083744";
 // mise à jour automatique : si une nouvelle version de l'overlay est en ligne, la page se recharge toute seule
 setInterval(async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
@@ -226,7 +226,8 @@ if (q.get("pos")) wrap.classList.add(q.get("pos"));
 wrap.style.transform = `scale(${1.2 * +(q.get("scale") || 1)})`;   // le bandeau du score, un peu plus grand que la base 1920
 
 const V = "10.12.2";
-const { firebaseConfig } = await import("./firebase-config.js");
+const { firebaseConfig, IS_DEV } = await import("./firebase-config.js");
+if (IS_DEV){ const t = document.createElement("div"); t.textContent = "TEST"; t.style.cssText = "position:fixed;top:6px;right:6px;z-index:99;background:#7C3AED;color:#fff;font:700 12px sans-serif;padding:3px 8px;border-radius:4px;opacity:.85"; document.body.appendChild(t); }
 const appMod = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
 const fs = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
 const db = fs.getFirestore(appMod.initializeApp(firebaseConfig));

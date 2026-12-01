@@ -249,6 +249,7 @@ details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)
 .pm-photo img{width:100%;height:100%;object-fit:cover}.pm-photo b{font-family:var(--f-display);font-size:20px}
 .pm-txt{display:flex;flex-direction:column;gap:2px}.pm-txt small{color:var(--muted);font-size:12px}
 .mcard.next{border-style:dashed}
+.devbar{position:sticky;top:0;z-index:999;background:repeating-linear-gradient(135deg,#7C3AED 0 14px,#6D28D9 14px 28px);color:#fff;text-align:center;font-size:13px;padding:6px 10px;font-weight:600}.devbar a{color:#fff;text-decoration:underline}
 .derbyhint{margin-top:12px;padding:9px 12px;border-radius:10px;font-size:13px;background:color-mix(in srgb,#F2B705 16%,var(--surface));border:1px solid #F2B705}
 .derbycols{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;align-items:start}
 .dcol{border:2px solid var(--line);border-radius:var(--r);padding:8px;min-width:0;background:var(--surface)}
@@ -458,6 +459,14 @@ img,svg,canvas,select,input{max-width:100%}
 
 </head>
 <body>
+<script>
+/* version de test : bandeau bien visible, pour ne jamais la confondre avec le vrai site */
+if (/^\/dev(\/|$)/.test(location.pathname)){
+  document.title = "[TEST] " + document.title;
+  document.documentElement.classList.add("is-dev");
+  document.addEventListener("DOMContentLoaded", () => { const b = document.createElement("div"); b.className = "devbar"; b.innerHTML = "🧪 <b>VERSION TEST</b> · données de test, rien ici n'apparaît sur le vrai site · <a href=\"/\">aller au vrai site</a>"; document.body.prepend(b); });
+}
+</script>
 <header class="top"><div class="wrap">
   <a class="mark" href="#accueil" aria-label="Accueil" id="mark">
     <span id="markLogo"></span>
@@ -2886,7 +2895,7 @@ async function exportCsv(){
 
 <script>
 /* auto-update: GitHub Pages caches pages ~10 min; reload as soon as a newer version is online */
-const HBCL_BUILD = "20261201003311";
+const HBCL_BUILD = "20261201083744";
 (async () => { try {
   const t = await (await fetch(location.pathname + "?nocache=" + Date.now(), {cache:"no-store"})).text();
   const m = t.match(/HBCL_BUILD = "([^"]+)"/);
