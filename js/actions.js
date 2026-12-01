@@ -50,9 +50,18 @@ document.addEventListener("click", async ev => {
   const t = ev.target.closest("[data-act]"); if (!t) return;
   const act = t.dataset.act;
   if (act === "close-sheet" && ev.target.closest("[data-stop]") && t.classList.contains("scrim")) return;
+  if (act === "card-close" && ev.target.closest("[data-stop]") && t.classList.contains("scrim")) return;
   const m = S.route.id ? S.matches[S.route.id] : null;
   switch (act){
     case "tab": S.ui.tab = t.dataset.tab; S.ui.confirm = null; render(); break;
+    /* gamification : cartes et rétro du mois */
+    case "card-open": cardHost().innerHTML = cardModal(t.dataset.id, t.dataset.k); break;
+    case "card-close": cardHost().innerHTML = ""; break;
+    case "card-locked": { const c = playerCards(t.dataset.id).find(x => x.key === t.dataset.k); if (c) toast(`Carte « ${esc(c.name)} » : ${c.n}/${c.next} ${c.icon} pour la débloquer`); break; }
+    case "recap-open": openRecap(($("#recap-ym") || {}).value || prevYm()); break;
+    case "story-close": S.ui.story = null; drawStory(); break;
+    case "story-next": storyGo(1); break;
+    case "story-prev": storyGo(-1); break;
     case "open-sheet": S.ui.sheet = {pid:t.dataset.id, mid:t.dataset.mid || null}; S.ui.seven = false; renderLayer(); break;
     case "close-sheet": S.ui.sheet = null; renderLayer(); break;
     case "shot": { const {pid, mid} = S.ui.sheet; S.ui.sheet = null; renderLayer();

@@ -94,6 +94,8 @@ function viewPlayer(){
     </div>
     <div><button class="btn primary" type="submit">Enregistrer la fiche</button></div>
   </form>` : ""}
+  ${trophyShelf(pid)}
+  ${cardsBlock(pid)}
   ${!rows.length ? `<div class="section">${filterBar(false)}<div class="empty" style="margin-top:12px"><b>Pas de match saisi pour ${esc(p.name)} ${selSeason() === "all" ? "" : "en " + selSeason().replace("-", "–")}</b><span>Choisis une autre saison ci-dessus ou attends son prochain match.</span></div></div>` : `
   <div class="section"><h2>Dernier match · ${esc(mTeamName(last.m))} – ${esc(last.m.opponent || "")}</h2>
     <div class="muted" style="margin-top:-6px;font-size:13px">${esc(fmtDate(last.m.date))} · score ${last.st.T.us} – ${last.st.T.them} · <a href="#stats-${last.m.id}">stats du match</a></div>

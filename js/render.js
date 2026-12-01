@@ -33,7 +33,7 @@ function labelTables(){
   });
 }
 function render(){
-  syncTwin(); migrateBirths();
+  syncTwin(); migrateBirths(); maybeAutoRecap();
   banner();
   updateMark();
   try { document.documentElement.style.setProperty("--hdr", document.querySelector(".top").offsetHeight + "px"); } catch(e){}

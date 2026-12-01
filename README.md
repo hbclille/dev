@@ -33,6 +33,7 @@ overlay.html          overlay du stream (scène 1920×1080)
 firebase-config.js    choix de la base (prod / test)
 firestore.rules       règles de sécurité (à publier dans la console)
 css/site.css          styles du site
+css/gamification.css  styles des trophées, cartes et stories
 css/overlay.css       styles de l'overlay
 js/shared.js          commun au site et à l'overlay : calcul des stats, chrono, temps morts
 js/env.js             bandeau « version test »
@@ -53,6 +54,8 @@ js/direct.js          page Direct publique, Twitch, consentement vidéos
 js/compo.js           compo sur le terrain
 js/kit.js             kit live et régie de l'overlay
 js/season.js          classement, vidéos, débrief, page Saison
+js/awards.js          gamification : trophées du match (MVP, buteur·se, gardien, bonnet d'âne), palmarès, cartes
+js/recap.js           rétro du mois en stories (ouverte à la 1re visite du mois)
 js/charts.js          graphiques SVG, horloge
 js/actions.js         toutes les actions de l'utilisateur (clics, formulaires)
 js/boot.js            démarrage

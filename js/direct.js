@@ -96,7 +96,7 @@ function viewDirect(){
       <div class="board-team">${esc(m.opponent || "Adversaire")}</div>
     </div>
   </div>
-  ${done ? postMatchBox(m, "Après-match") : ""}
+  ${done ? postMatchBox(m, "Après-match") + awardsBlock(m, S.events) : ""}
   <div class="dgrid">
     <div class="section"><h3>Le fil du match</h3>
       ${feed.length ? `<div class="log">${feed.map(e => `<div class="log-row" style="grid-template-columns:52px 1fr"><div class="mn num">${e.min}'<small>${halfName(e.half)}</small></div><div>${line(e)}</div></div>`).join("")}</div>` : `<div class="empty">Coup d'envoi imminent.</div>`}
