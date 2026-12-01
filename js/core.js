@@ -26,7 +26,6 @@ const S = {
   route: {view:"accueil", id:null},
   ui: {tab:"joueurs", sheet:null, seven:false, confirm:null, draft:null, sort:{k:"buts", d:-1}, seasonTeam:"all"}
 };
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pct = (a, b) => b ? Math.round(100 * a / b) : null;
 const fmtPct = v => v == null ? "–" : v + " %";
@@ -208,55 +207,14 @@ const inTeam = (p, team) => !team || teamIdByName(p.team) === team;
 const lineupPool = d => playersArr().filter(p => (p.active !== false || d.lineup.includes(p.id)) && (S.ui.allPlayers || inTeam(p, d.team) || d.lineup.includes(p.id)));
 const posteSel = (attrs, cur) => `<select ${attrs}><option value="">—</option>${POSTES.map(x => `<option ${cur === x ? "selected" : ""}>${x}</option>`).join("")}</select>`;
 const matchesArr = () => Object.values(S.matches).sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0));
-const clockOf = m => m.clock || {half:1, base:0, running:false, startedAt:null};
-const elapsed = m => { const c = clockOf(m); return Math.max(0, (c.base || 0) + (c.running && c.startedAt ? (Date.now() - c.startedAt) / 1000 : 0)); };
-const curMin = m => Math.min(m.halfLen || 30, Math.floor(elapsed(m) / 60) + 1);
-const mmss = s => { s = Math.floor(s); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
 const halfName = h => h === 1 ? "1re MT" : "2e MT";
 const matchGks = m => (m.gks || (m.lineup || []).filter(id => pl(id).gk)).filter(id => (m.lineup || []).includes(id));
-const evSort = (a, b) => (a.half - b.half) || (a.min - b.min) || ((a.sec ?? 0) - (b.sec ?? 0)) || ((a.at || 0) - (b.at || 0));
 
-function matchStats(m, evs){
-  const H = m.halfLen || 30, dbl = m.femaleDouble !== false, n = 2 * H;
-  const P = {}, G = {};
-  const np = () => ({tirs:0, buts:0, arret:0, cote:0, rate:0, pts:0, st:0, sb:0, deux:0, jaune:0, rouge:0, h:[{tirs:0,buts:0},{tirs:0,buts:0}]});
-  const ng = () => ({cadres:0, arrets:0, buts:0, cote:0, pts:0, h:[{cadres:0,arrets:0},{cadres:0,arrets:0}]});
-  const tl = Array.from({length:n}, () => ({us:0, them:0, shots:0, goals:0, faced:0, saves:0}));
-  let gF = 0, gH = 0;
-  for (const e of evs){
-    const hi = e.half === 2 ? 1 : 0;
-    const idx = Math.min(n, Math.max(1, hi * H + (e.min || 1))) - 1;
-    if (e.kind === "tir"){
-      const p = P[e.pid] ||= np();
-      p.tirs++; p[e.res] = (p[e.res] || 0) + 1; p.h[hi].tirs++; tl[idx].shots++;
-      if (e.seven){ p.st++; if (e.res === "but") p.sb++; }
-      if (e.res === "but"){
-        const isF = pl(e.pid).sex === "F"; const pts = dbl && isF && !e.seven ? 2 : 1;
-        p.buts++; p.pts += pts; p.h[hi].buts++; tl[idx].goals++; tl[idx].us += pts; isF ? gF++ : gH++;
-      }
-    } else if (e.kind === "gb"){
-      const g = G[e.pid || "_"] ||= ng();
-      if (e.res === "cote"){ g.cote++; continue; }
-      g.cadres++; g.h[hi].cadres++; tl[idx].faced++;
-      if (e.res === "arret"){ g.arrets++; g.h[hi].arrets++; tl[idx].saves++; }
-      else { const pts = e.res === "butF" && dbl && !e.seven ? 2 : 1; g.buts++; g.pts += pts; tl[idx].them += pts; }
-    } else if (e.kind === "sanc"){
-      const p = P[e.pid] ||= np(); p[e.res] = (p[e.res] || 0) + 1;
-    }
-  }
-  const cum = [], acc = {us:0, them:0, shots:0, goals:0, faced:0, saves:0};
-  tl.forEach(t => { for (const k in acc) acc[k] += t[k]; cum.push({...acc}); });
-  const T = cum[cum.length - 1] || acc;
-  return {P, G, tl, cum, T, H, n, gF, gH, dbl,
-    sanctions: evs.filter(e => e.kind === "sanc").length};
-}
+// calcul commun au site et à l'overlay : js/shared.js
+const matchStats = (m, evs) => computeMatchStats(m, evs, id => pl(id).sex);
 /* ---- temps morts : 3 par équipe et par match, 2 au plus par mi-temps ---- */
-const TMO_LEN = 60;
 function tmoCount(evs, side, half){ const t = evs.filter(e => e.kind === "tm" && e.res === side); return {all:t.length, half:t.filter(e => (e.half || 1) === half).length}; }
-const tmoLeft = m => m.tmo && m.tmo.at ? TMO_LEN - (Date.now() - m.tmo.at) / 1000 : -1;
-const tmoActive = m => !!(m.tmo && m.tmo.at) && m.status !== "done" && tmoLeft(m) > -20;
 const tmoSideName = (m, side) => side === "us" ? mTeamName(m) : (m.opponent || "Adversaire");
-const tmoText = s => { if (s <= 0) return "reprise"; const k = Math.ceil(s); return `${Math.floor(k / 60)}:${String(k % 60).padStart(2, "0")}`; };
 /* ---- résumé d'après-match (calculé à « Fin du match », stocké sur le match) ---- */
 function buildSummary(m, evs){
   const st = matchStats(m, evs), H = st.H;

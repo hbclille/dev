@@ -1,7 +1,6 @@
 /* HBCL · Page Direct publique, Twitch, consentement vidéos */
 "use strict";
 /* ---- live page for everyone ---- */
-const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const notStarted = m => !clockOf(m).running && !(clockOf(m).base > 0) && !(m.score && (m.score.us || m.score.them));
 function liveMatches(){
   const today = todayIso();

@@ -79,7 +79,6 @@ const mapsUrl = a => "https://www.google.com/maps/search/?api=1&query=" + encode
 const addrLine = m => m.address ? `<a class="addr" href="${mapsUrl(m.address)}" target="_blank" rel="noopener">📍 ${esc(m.address)} <span>Itinéraire</span></a>` : "";
 const isPlayed = m => m.status === "done" || (!notStarted(m) && (!m.date || m.date < todayIso()));
 /* derby : Vaselille contre Lill'icoptère (le nom de l'adversaire désigne l'autre équipe du club) */
-const normTxt = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 function isDerby(m){
   if (!m || !m.team) return false; if (m.derby) return true; const o = normTxt(m.opponent); if (!o) return false;
   const other = TEAMS.find(t => t.id !== m.team); if (!other) return false;

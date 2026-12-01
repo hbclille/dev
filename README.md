@@ -34,6 +34,7 @@ firebase-config.js    choix de la base (prod / test)
 firestore.rules       règles de sécurité (à publier dans la console)
 css/site.css          styles du site
 css/overlay.css       styles de l'overlay
+js/shared.js          commun au site et à l'overlay : calcul des stats, chrono, temps morts
 js/env.js             bandeau « version test »
 js/core.js            équipes, stockage (Firebase ou démo locale), comptes, saisons, temps morts, résumé, logos
 js/router.js          routes (#accueil, #live-…), navigation, derby (fiches jumelles)
@@ -56,7 +57,12 @@ js/charts.js          graphiques SVG, horloge
 js/actions.js         toutes les actions de l'utilisateur (clics, formulaires)
 js/boot.js            démarrage
 js/firebase.js        connexion à Firebase (module)
-js/overlay.js         logique de l'overlay (module)
+js/overlay/stage.js   overlay : scène 1920×1080 et options de l'adresse
+js/overlay/state.js   overlay : état (matchs, joueurs, actions) et stats affichées
+js/overlay/scenes.js  overlay : écrans (attente, avant-match, mi-temps, temps mort, stats, fin)
+js/overlay/draw.js    overlay : match affiché, chrono, exclusions
+js/overlay/fx.js      overlay : animations (buts, arrêts, séries, sanctions)
+js/overlay/main.js    overlay : connexion à Firebase (module)
 data/classement.json  classement du championnat (mis à jour tous les 2 jours)
 bump.sh               nouvelle version : les pages ouvertes se rechargent et les css/js sont redemandés
 ```
