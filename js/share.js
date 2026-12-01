@@ -1,0 +1,90 @@
+/* HBCL · Lot « partage » : visuels au format story (1080×1920) dessinés dans le navigateur,
+   prêts à poster sur Instagram ou WhatsApp : le résultat d'un match, les stats de saison d'un joueur. */
+"use strict";
+
+const SW = 1080, SH = 1920;
+const TEAM_COL = {vaselille:["#1E2A44", "#0B0F1A", "#7FB2F0"], lillicoptere:["#F5C400", "#C79A00", "#16150F"]};
+const loadImg = src => new Promise(res => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+const DISPLAY = '"Big Shoulders Display", "Arial Narrow", Impact, sans-serif', BODY = 'Inter, "Segoe UI", Roboto, sans-serif';
+
+function canvasBase(team){
+  const c = document.createElement("canvas"); c.width = SW; c.height = SH;
+  const x = c.getContext("2d"), [a, b] = TEAM_COL[team] || ["#2a2610", "#0f0f0d"];
+  const g = x.createLinearGradient(0, 0, SW * .4, SH); g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, SW, SH);
+  // rayures de fond, façon maillot
+  x.save(); x.globalAlpha = .06; x.fillStyle = "#fff"; for (let i = -SH; i < SW; i += 90){ x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 40, 0); x.lineTo(i + 40 + SH * .6, SH); x.lineTo(i + SH * .6, SH); x.fill(); } x.restore();
+  return {c, x};
+}
+const inkOf = team => team === "lillicoptere" ? "#16150F" : "#F5F1DF";
+const accentOf = team => team === "lillicoptere" ? "#16150F" : "#F5C400";
+function txt(x, s, X, Y, size, opt = {}){
+  x.font = `${opt.w || 800} ${size}px ${opt.f || BODY}`; x.textAlign = opt.a || "center"; x.fillStyle = opt.c || "#fff";
+  let t = String(s); if (opt.max) while (x.measureText(t).width > opt.max && t.length > 3) t = t.slice(0, -2) + "…";
+  x.fillText(t, X, Y);
+}
+async function finish(c, name){
+  const blob = await new Promise(r => c.toBlob(r, "image/png"));
+  const file = new File([blob], name, {type:"image/png"});
+  if (navigator.canShare && navigator.canShare({files:[file]})){ try { await navigator.share({files:[file], title:"HBCL"}); return; } catch(e){ if (e.name === "AbortError") return; } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); toast("📸 Image téléchargée : prête à poster en story");
+}
+
+/* ---- résultat d'un match ---- */
+async function shareResult(m, evs){
+  await document.fonts.ready;
+  const st = matchStats(m, evs), us = st.T.us, them = st.T.them, team = m.team, ink = inkOf(team), acc = accentOf(team);
+  const {c, x} = canvasBase(team), logo = await loadImg("img/hbcl.png");
+  if (logo) x.drawImage(logo, SW / 2 - 110, 120, 220, 220);
+  const res = m.derby ? "DERBY" : us > them ? "VICTOIRE" : us < them ? "DÉFAITE" : "MATCH NUL";
+  txt(x, fmtDate(m.date) + (m.time ? " · " + hh(m.time) : ""), SW / 2, 420, 40, {c:ink, w:600});
+  txt(x, res, SW / 2, 560, 150, {f:DISPLAY, w:900, c:acc});
+  txt(x, mTeamName(m).toUpperCase(), SW / 2, 700, 72, {f:DISPLAY, w:900, c:ink, max:960});
+  txt(x, `${us} – ${them}`, SW / 2, 960, 260, {f:DISPLAY, w:900, c:ink});
+  txt(x, (m.opponent || "").toUpperCase(), SW / 2, 1080, 72, {f:DISPLAY, w:900, c:ink, max:960});
+  // buteurs
+  const top = Object.entries(st.P).filter(([, p]) => p.buts).sort((a, b) => b[1].buts - a[1].buts).slice(0, 4);
+  let y = 1220;
+  if (top.length){ txt(x, "BUTEURS", SW / 2, y, 34, {c:ink, w:700}); y += 70;
+    for (const [pid, p] of top){ txt(x, `${pl(pid).name}  ·  ${p.buts} but${p.buts > 1 ? "s" : ""}`, SW / 2, y, 50, {c:ink, w:700, max:900}); y += 68; } }
+  // trophées du match (MVP, meilleur gardien), même si le lot gamification n'est pas encore sorti
+  const aw = matchAwards(m, evs); y += 20;
+  const line = [aw.mvp ? `⭐ MVP : ${pl(aw.mvp.pid).name}` : "", aw.gk ? `🧤 ${pl(aw.gk.pid).name} : ${st.G[aw.gk.pid].arrets} arrêts` : ""].filter(Boolean);
+  for (const l of line){ x.save(); x.fillStyle = "rgba(0,0,0,.22)"; x.beginPath(); x.roundRect(110, y - 54, SW - 220, 80, 40); x.fill(); x.restore(); txt(x, l, SW / 2, y, 44, {c:"#fff", w:800, max:820}); y += 105; }
+  txt(x, "Handball Club de Lille · hbclille.github.io", SW / 2, SH - 90, 34, {c:ink, w:600});
+  await finish(c, `HBCL-${m.date}-${normTxt(m.opponent || "match")}.png`);
+}
+
+/* ---- stats de la saison d'un joueur ---- */
+async function sharePlayer(pid){
+  await document.fonts.ready;
+  const p = pl(pid), tid = teamIdByName(p.team) || "lillicoptere", ink = inkOf(tid), acc = accentOf(tid);
+  const {c, x} = canvasBase(tid), photo = await loadImg(p.photo), logo = await loadImg("img/hbcl.png");
+  let mj = 0, buts = 0, tirs = 0, arrets = 0, cadres = 0, mvp = 0;
+  const sel = selSeason();
+  for (const {m, evs, aw} of awardedMatches(m => sel === "all" || seasonOf(m) === sel)){
+    const st = matchStats(m, evs), P = st.P[pid], G = st.G[pid]; if (!P && !G) continue;
+    mj++; if (P){ buts += P.buts; tirs += P.tirs; } if (G){ arrets += G.arrets; cadres += G.cadres; } if (aw.mvp && aw.mvp.pid === pid) mvp++;
+  }
+  if (logo) x.drawImage(logo, 70, 70, 130, 130);
+  txt(x, sel === "all" ? "TOUTES SAISONS" : "SAISON " + sel.replace("-", "–"), SW - 70, 150, 38, {a:"right", c:ink, w:700});
+  // photo en médaillon
+  const R = 300, cx = SW / 2, cy = 620;
+  x.save(); x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.closePath(); x.fillStyle = "rgba(0,0,0,.25)"; x.fill(); x.clip();
+  if (photo){ const s = Math.max(2 * R / photo.width, 2 * R / photo.height); x.drawImage(photo, cx - photo.width * s / 2, cy - R, photo.width * s, photo.height * s); }
+  else txt(x, initials(p.name), cx, cy + 70, 220, {f:DISPLAY, w:900, c:acc});
+  x.restore(); x.lineWidth = 14; x.strokeStyle = acc; x.beginPath(); x.arc(cx, cy, R + 7, 0, Math.PI * 2); x.stroke();
+  txt(x, String(p.name || "").toUpperCase(), SW / 2, 1080, 110, {f:DISPLAY, w:900, c:ink, max:980});
+  txt(x, teamName(tid, curSeason()) + (p.poste ? " · " + p.poste : ""), SW / 2, 1150, 44, {c:ink, w:600});
+  const keeper = cadres > tirs;
+  const tiles = keeper ? [[mj, "matchs"], [arrets, "arrêts"], [cadres ? Math.round(100 * arrets / cadres) + "%" : "–", "d'arrêts"], [mvp, "fois MVP"]]
+    : [[mj, "matchs"], [buts, "buts"], [tirs ? Math.round(100 * buts / tirs) + "%" : "–", "de réussite"], [mvp, "fois MVP"]];
+  tiles.forEach(([v, l], i) => { const X = 140 + (i % 2) * 420, Y = 1260 + Math.floor(i / 2) * 260;
+    x.save(); x.fillStyle = "rgba(0,0,0,.22)"; x.beginPath(); x.roundRect(X, Y, 380, 220, 30); x.fill(); x.restore();
+    txt(x, v, X + 190, Y + 130, 110, {f:DISPLAY, w:900, c:acc === "#16150F" ? "#16150F" : "#F5C400"}); txt(x, l, X + 190, Y + 190, 36, {c:ink, w:700}); });
+  txt(x, "Handball Club de Lille · hbclille.github.io", SW / 2, SH - 90, 34, {c:ink, w:600});
+  await finish(c, `HBCL-${normTxt(p.name)}.png`);
+}
+
+const shareResultBtn = m => feat("partage") ? `<button class="btn small" data-act="share-result" data-id="${m.id}">📸 Partager le résultat</button>` : "";
+const sharePlayerBtn = pid => feat("partage") ? `<button class="btn small" data-act="share-player" data-id="${pid}">📸 Partager mes stats</button>` : "";

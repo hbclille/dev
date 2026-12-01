@@ -41,6 +41,7 @@ function viewStats(){
   ${(m.videos || []).length ? `<a class="debrief-teaser" href="#stats-${m.id}" data-act="goto-videos"><b>▶ Replay disponible</b><span>${(m.videos || []).map(v => esc(v.title || VKIND[v.kind] || "Vidéo")).join(" · ")}</span><u>Voir la vidéo</u></a>` : ""}
   ${m.debrief ? `<a class="debrief-teaser" href="#debrief-${m.id}"><b>📝 Débrief${m.debriefBy ? " de " + esc(m.debriefBy) : ""}</b><span>${esc(m.debrief.replace(/\s+/g, " ").slice(0, 220))}${m.debrief.length > 220 ? "…" : ""}</span><u>Lire la suite</u></a>` : ""}
   ${videosBlock(m)}
+  ${isPlayed(m) && S.events.length && feat("partage") ? `<div class="row" style="margin-top:12px">${shareResultBtn(m)}</div>` : ""}
   ${isPlayed(m) ? awardsBlock(m, S.events) : ""}
   ${!S.events.length ? `<div class="empty" style="margin-top:16px"><b>Pas encore de données pour ce match</b><span>Les graphiques apparaissent dès la première action saisie.</span><a class="btn primary" href="#live-${m.id}">Ouvrir la saisie</a></div>` : `
   <div class="section"><div class="kpis">

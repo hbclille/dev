@@ -94,6 +94,7 @@ function viewPlayer(){
     </div>
     <div><button class="btn primary" type="submit">Enregistrer la fiche</button></div>
   </form>` : ""}
+  ${feat("partage") ? `<div class="row" style="margin-top:12px">${sharePlayerBtn(pid)}</div>` : ""}
   ${trophyShelf(pid)}
   ${cardsBlock(pid)}
   ${!rows.length ? `<div class="section">${filterBar(false)}<div class="empty" style="margin-top:12px"><b>Pas de match saisi pour ${esc(p.name)} ${selSeason() === "all" ? "" : "en " + selSeason().replace("-", "–")}</b><span>Choisis une autre saison ci-dessus ou attends son prochain match.</span></div></div>` : `
