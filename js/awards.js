@@ -87,7 +87,7 @@ const CARD_SETS = [
   {key:"top", name:"Canonnier", tiers:[1, 3, 5], icon:"🎯", who:(p, gk) => !gk},
   {key:"topF", name:"Reine du filet", tiers:[1, 3, 5], icon:"💫", who:(p, gk) => !gk && p.sex === "F"},
   {key:"gk", name:"Le Mur", tiers:[1, 3, 5], icon:"🧤", who:(p, gk) => gk},
-  {key:"donkey", name:"Bonnet d'âne", tiers:[3], icon:"🫏", fun:true, who:(p, gk) => !gk},
+  {key:"donkey", name:"Bonnet d'âne", tiers:[1, 3, 5], icon:"🫏", fun:true, who:(p, gk) => !gk},
 ];
 /* gardien : coché comme tel, poste « Gardien », ou trophée de meilleur gardien déjà gagné */
 const isKeeper = (p, all) => !!p.gk || p.poste === "Gardien" || (all && all.gk.length > 0);
@@ -115,7 +115,9 @@ const CARD_TXT = {
     or:["{n} fois, {p} a fermé la boutique. Horaires d'ouverture : jamais.", "{p} : un mètre de large, trois mètres d'envergure."],
   },
   donkey:{
-    or:["{n} bonnets d'âne au compteur. Le prochain match, c'est le bon. Promis, {p} !", "{p} vise la lune. Parfois le filet. Souvent la lune. Mais quel panache !"],
+    bronze:["Premier bonnet d'âne pour {p}. Ça arrive aux meilleurs. Si si.", "{p} a fait trembler la tribune plus que le filet. Une fois, ça passe."],
+    argent:["{n} bonnets d'âne : {p} vise la lune. Parfois le filet. Souvent la lune.", "{p} collectionne les bonnets. Prochaine étape : la collection complète ?"],
+    or:["{n} bonnets d'âne. Légende vivante du « presque ». Le prochain, c'est le bon, promis {p} !", "Le poteau a demandé à {p} un autographe. Le filet attend toujours. Mais quel panache !"],
   },
 };
 const hashStr = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
@@ -178,20 +180,20 @@ function isShiny(pid){
   const cs = playerCards(pid).filter(c => !c.fun);
   return cs.length > 0 && cs.every(c => c.tier === "or");
 }
-/* « shiny d'âne » : carte Bonnet d'âne débloquée (3 bonnets) → photo en version âne, pour rire */
+/* « shiny d'âne » : carte Bonnet d'âne au niveau or (5 bonnets) → photo en version âne, pour rire */
 function isDonkeyShiny(pid){
   if (S.ui.donkeyPreview === pid) return true;   // aperçu admin
   if (!S.allEvents) return false;
   const c = playerCards(pid).find(x => x.key === "donkey");
-  return !!(c && c.unlocked);
+  return !!(c && c.tier === "or");
 }
 const shinyCls = pid => isShiny(pid) ? " shiny" : isDonkeyShiny(pid) ? " shiny-donkey" : "";
 function cardsBlock(pid){
   const cards = playerCards(pid), got = cards.filter(c => c.unlocked).length, pv = S.ui.cardPreview === pid;
-  const prev = pv ? CARD_SETS.flatMap(c => (c.tiers.length > 1 ? c.tiers : [c.tiers[0]]).map(n => {
+  const prev = pv ? CARD_SETS.flatMap(c => c.tiers.map(n => {
     const x = playerCards(pid, true).find(y => y.key === c.key); const tier = c.tiers.filter(t => n >= t).length - 1;
     return {...x, n, tier:c.tiers.length > 1 ? TIER[tier] : "or"}; })) : [];
-  return `<div class="section">${isShiny(pid) ? `<div class="shinybanner">✨ <b>Joueur shiny</b> : toutes les cartes en or ! La photo brille désormais partout sur le site.</div>` : isDonkeyShiny(pid) ? `<div class="shinybanner donkey">🫏 <b>Shiny d'âne</b> : 3 bonnets d'âne, la photo porte fièrement les oreilles. On ne se prend pas au sérieux !</div>` : ""}<h3>Cartes <span class="muted" style="font-size:13px;font-weight:500">${got}/${cards.length} débloquée${got > 1 ? "s" : ""}</span>
+  return `<div class="section">${isShiny(pid) ? `<div class="shinybanner">✨ <b>Joueur shiny</b> : toutes les cartes en or ! La photo brille désormais partout sur le site.</div>` : isDonkeyShiny(pid) ? `<div class="shinybanner donkey">🫏 <b>Shiny d'âne</b> : 5 bonnets d'âne, la photo porte fièrement les oreilles. On ne se prend pas au sérieux !</div>` : ""}<h3>Cartes <span class="muted" style="font-size:13px;font-weight:500">${got}/${cards.length} débloquée${got > 1 ? "s" : ""}</span>
     ${isAdmin() ? `<button class="btn small" data-act="card-preview" data-id="${pid}" style="float:right">${pv ? "Fermer l'aperçu" : "👀 Aperçu de toutes les cartes"}</button>` : ""}</h3>
     <div class="cardrow">${cards.map(c => `<button class="cardbtn" data-act="${c.unlocked ? "card-open" : "card-locked"}" data-id="${pid}" data-k="${c.key}" aria-label="Carte ${esc(c.name)}">${cardFace(pid, c, false)}</button>`).join("")}</div>
     <p class="muted" style="font-size:12px;margin:8px 0 0">Bronze au 1er trophée, argent au 3e, or au 5e. Touche une carte débloquée pour l'agrandir.</p>

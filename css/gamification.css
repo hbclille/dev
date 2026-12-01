@@ -34,7 +34,10 @@
   box-shadow:0 8px 22px -10px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.35)}
 .hcard.t-argent{--c1:#F4F7FA;--c2:#A9B4C0;--c3:#6E7A87;--ink2:#F4F7FA;--panel:#1E252D}
 .hcard.t-or{--c1:#FFF0A0;--c2:#E2A900;--c3:#9A6A00;--ink2:#FFF3C4;--panel:#241A00}
-.hcard.fun{--c1:#E8D7B4;--c2:#9C7A48;--c3:#5E4524;--ink2:#FFF6E0;--panel:#3A2A14}
+/* Bonnet d'âne : bois clair, bois foncé, puis parchemin doré */
+.hcard.fun.t-bronze{--c1:#C9A27A;--c2:#7A5634;--c3:#4A321C;--ink2:#FFF1DC;--panel:#2E2012}
+.hcard.fun.t-argent{--c1:#DCCBA8;--c2:#8E6E44;--c3:#55401F;--ink2:#FFF6E0;--panel:#33261A}
+.hcard.fun.t-or{--c1:#F3E2B3;--c2:#B8904A;--c3:#6E5226;--ink2:#FFF8E6;--panel:#3A2A14}
 .hcard.locked{--c1:#77756E;--c2:#45443F;--c3:#2D2C29;--ink2:#C9C6BC;--panel:#1E1E1C;filter:grayscale(1)}
 .hc-in{position:relative;border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:5px;color:var(--ink2);
   background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--c2) 45%,var(--panel)),var(--panel) 70%);
