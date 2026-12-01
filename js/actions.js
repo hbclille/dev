@@ -61,11 +61,13 @@ document.addEventListener("click", async ev => {
     case "vote": await castVote(t.dataset.id, t.dataset.pid); break;
     case "ics": { const m = S.matches[t.dataset.id]; if (m) downloadIcs(m); break; }
     /* gamification : cartes et rétro du mois */
-    case "card-open": cardHost().innerHTML = cardModal(t.dataset.id, t.dataset.k, t.dataset.n != null ? +t.dataset.n : null); break;
+    case "card-open": cardHost().innerHTML = cardModal(t.dataset.id, t.dataset.k, t.dataset.n != null ? +t.dataset.n : null);
+      if (t.dataset.n == null && AUTH.pid === t.dataset.id){ markCardSeen(t.dataset.id, t.dataset.k); const em = t.querySelector(".hc-new"); if (em) em.remove(); } break;
     case "card-preview": S.ui.cardPreview = S.ui.cardPreview === t.dataset.id ? null : t.dataset.id; S.ui.framePreview = null; render(); break;
     case "frame-preview": { const f = S.ui.framePreview; S.ui.framePreview = f && f.pid === t.dataset.id && f.lvl === t.dataset.lvl ? null : {pid:t.dataset.id, lvl:t.dataset.lvl}; render(); break; }
     case "card-close": cardHost().innerHTML = ""; break;
-    case "card-locked": { const c = playerCards(t.dataset.id).find(x => x.key === t.dataset.k); if (c) toast(`Carte « ${esc(c.name)} » : ${c.n}/${c.next} ${c.icon} pour la débloquer`); break; }
+    case "card-locked": { const L = ["🔒 Carte secrète. Personne ne sait comment l'obtenir…", "🔒 Mystère… Certains disent qu'elle se mérite sur le terrain. D'autres, non.", "🔒 Cette carte se cache. Continue de jouer, elle finira peut-être par se montrer.", "🔒 ??? Même Jules ne vend pas la mèche."];
+      toast(L[Math.floor(Math.random() * L.length)]); break; }
     case "recap-open": openRecap(t.dataset.ym || prevYm()); break;
     case "story-close": S.ui.story = null; drawStory(); break;
     case "story-next": storyGo(1); break;

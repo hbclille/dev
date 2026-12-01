@@ -195,3 +195,13 @@ html.story-open{overflow:hidden}
 .ph-star-pic{width:58px;height:58px;border-radius:50%;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;background:var(--surface-2);font-weight:800}
 .ph-star-pic img{width:100%;height:100%;object-fit:cover}
 .ph-star small{display:block;font-weight:700;color:var(--muted);font-size:12px}.ph-star b{display:block;font-size:17px}.ph-star span{font-size:13px;color:var(--muted)}
+/* cartes secrètes et nouvelles cartes */
+.hcard.secret{filter:none;--c1:#3B3A55;--c2:#24233A;--c3:#16152A;--ink2:#BDB9E8;--panel:#1A1930}
+.hcard.secret .hc-photo{display:grid;place-items:center;background:repeating-linear-gradient(45deg,#2A2945 0 10px,#232240 10px 20px)}
+.hcard.secret .hc-photo > .hc-q{opacity:1;font:900 64px/1 "Big Shoulders Display",Impact,sans-serif;color:#BDB9E8;text-shadow:0 0 18px rgba(189,185,232,.6);animation:q-float 3s ease-in-out infinite}
+.hcard.big.secret .hc-photo > .hc-q{font-size:120px}
+@keyframes q-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.hc-next{margin:6px 10px 0;font-size:12px;text-align:center;color:var(--ink2,#ddd)}
+.hc-new{position:absolute;top:-6px;left:50%;transform:translateX(-50%) rotate(-4deg);background:#E5322D;color:#fff;font:800 10px/1 Inter,sans-serif;letter-spacing:.08em;padding:4px 8px;border-radius:999px;font-style:normal;z-index:3;box-shadow:0 2px 6px rgba(0,0,0,.35);animation:new-pop 1.6s ease-in-out infinite}
+@keyframes new-pop{0%,100%{transform:translateX(-50%) rotate(-4deg) scale(1)}50%{transform:translateX(-50%) rotate(-4deg) scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.hc-q,.hc-new{animation:none}}

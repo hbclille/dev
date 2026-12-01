@@ -152,7 +152,7 @@ function playerCards(pid, preview){
   const p = pl(pid), {all} = playerTrophies(pid), gk = isKeeper(p, all);
   // aperçu (admin) : toutes les cartes, débloquées au plus haut niveau, pour voir à quoi elles ressemblent
   const cnt = c => !c.bonus ? all[c.key].length : c.lot === "activite" ? (typeof actWinsOf === "function" ? actWinsOf(pid) : 0) : (typeof photoCount === "function" ? photoCount(pid, c.key) : 0);
-  return CARD_SETS.filter(c => (!c.bonus || feat(c.lot)) && (preview || c.who(p, gk) || cnt(c))).map(c => {
+  return CARD_SETS.filter(c => (!c.bonus || feat(c.lot)) && (preview || c.bonus || c.who(p, gk) || cnt(c))).map(c => {
     const n = preview ? c.tiers[c.tiers.length - 1] : cnt(c), tier = c.tiers.filter(t => n >= t).length - 1;
     const next = c.tiers.find(t => n < t) || null;
     const tiers3 = c.tiers.length === 1 ? ["or"] : TIER;
@@ -188,9 +188,28 @@ function cardStats(pid){
   return {mj, buts, arrets};
 }
 const STARS = {bronze:"★", argent:"★★", or:"★★★"};
+/* carte pas encore débloquée : secrète (ni nom, ni icône, ni objectif), comme une quête cachée dans un jeu vidéo */
+function secretFace(pid, no, total){
+  const p = pl(pid);
+  return `<div class="hcard locked secret"><div class="hc-in">
+      <div class="hc-top"><span class="hc-name">${esc(p.name)}</span><span class="hc-stars">?</span></div>
+      <div class="hc-photo"><span class="hc-q">?</span></div>
+      <div class="hc-ribbon"><b>???</b><small>carte secrète</small></div>
+      <div class="hc-foot"><span>???</span><span>HBCL · ${no}/${total}</span></div></div></div>`;
+}
+/* cartes débloquées pas encore ouvertes par leur propriétaire : pastille « NOUVEAU » */
+const SEEN_KEY = pid => "hbcl-cards-seen-" + pid;
+const seenCards = pid => { try { return JSON.parse(localStorage.getItem(SEEN_KEY(pid)) || "[]"); } catch(e){ return []; } };
+const isNewCard = (pid, c) => AUTH.pid === pid && c.unlocked && !seenCards(pid).includes(c.key + ":" + c.tier);
+function markCardSeen(pid, key){
+  const c = playerCards(pid).find(x => x.key === key); if (!c || !c.unlocked) return;
+  try { const l = seenCards(pid); if (!l.includes(key + ":" + c.tier)){ l.push(key + ":" + c.tier); localStorage.setItem(SEEN_KEY(pid), JSON.stringify(l)); } } catch(e){}
+}
 function cardFace(pid, c, big){
   const p = pl(pid), tid = teamIdByName(p.team), team = tid ? teamName(tid, curSeason()) : p.team || "HBCL";
   const SETS = CARD_SETS.filter(x => !x.bonus || feat(x.lot)), no = String(SETS.findIndex(x => x.key === c.key) + 1).padStart(2, "0");
+  if (!c.unlocked) return secretFace(pid, no, SETS.length);
+  const nx = c.tiers.find(t => c.n < t), nxTier = nx ? TIER[c.tiers.indexOf(nx)] : null;
   const st = big && c.unlocked ? cardStats(pid) : null;
   return `<div class="hcard ${c.unlocked ? "t-" + c.tier : "locked"} ${c.fun ? "fun" : ""} ${big ? "big" : ""} k-${c.key}">
     <div class="hc-in">
@@ -198,10 +217,11 @@ function cardFace(pid, c, big){
       <div class="hc-photo">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<span>${esc(initials(p.name))}</span>`}<span class="hc-badge">${c.icon}</span><i class="hc-holo"></i></div>
       <div class="hc-ribbon"><b>${esc(c.name)}</b>${c.unlocked && c.tiers.length > 1 ? `<small>${c.tier}</small>` : ""}</div>
       ${big && c.unlocked ? `<p class="hc-txt">« ${esc(cardTxt(pid, c))} »</p>
-        <div class="hc-stats"><span><b>${c.n}</b>${c.icon}</span><span><b>${st.mj}</b>matchs</span>${st.arrets > st.buts ? `<span><b>${st.arrets}</b>arrêts</span>` : `<span><b>${st.buts}</b>buts</span>`}</div>` : ""}
+        <div class="hc-stats"><span><b>${c.n}</b>${c.icon}</span><span><b>${st.mj}</b>matchs</span>${st.arrets > st.buts ? `<span><b>${st.arrets}</b>arrêts</span>` : `<span><b>${st.buts}</b>buts</span>`}</div>
+        <p class="hc-next">${nxTier ? `Prochain niveau : <b>${nxTier}</b> · ${c.n}/${nx} ${c.icon}` : "🏆 Niveau maximum atteint"}</p>` : ""}
       <div class="hc-foot"><span>${esc(team)}</span><span>HBCL · ${no}/${SETS.length}</span></div>
     </div>
-    ${c.unlocked ? '<i class="hc-shine"></i>' : `<div class="hc-lock">🔒<small>${c.n}/${c.next} ${c.icon}</small></div>`}
+    <i class="hc-shine"></i>${!big && isNewCard(pid, c) ? '<em class="hc-new">NOUVEAU</em>' : ""}
   </div>`;
 }
 /* cadre de la photo, partout sur le site : le niveau le plus bas atteint sur toutes les cartes possibles (hors bonnet d'âne)
@@ -234,10 +254,10 @@ function cardsBlock(pid){
     const x = playerCards(pid, true).find(y => y.key === c.key); const tier = c.tiers.filter(t => n >= t).length - 1;
     return {...x, n, tier:c.tiers.length > 1 ? TIER[tier] : "or"}; })) : [];
   const fr = photoFrame(pid), fpv = S.ui.framePreview && S.ui.framePreview.pid === pid ? S.ui.framePreview.lvl : null;
-  return `<div class="section">${fr ? `<div class="shinybanner f-${fr}">${FRAME_BANNER[fr]}</div>` : ""}<h3>Cartes <span class="muted" style="font-size:13px;font-weight:500">${got}/${cards.length} débloquée${got > 1 ? "s" : ""}</span>
+  return `<div class="section">${fr ? `<div class="shinybanner f-${fr}">${FRAME_BANNER[fr]}</div>` : ""}<h3>Cartes <span class="muted" style="font-size:13px;font-weight:500">${got}/${cards.length} découverte${got > 1 ? "s" : ""}</span>
     ${isAdmin() ? `<button class="btn small" data-act="card-preview" data-id="${pid}" style="float:right">${pv ? "Fermer l'aperçu" : "👀 Aperçu de toutes les cartes"}</button>` : ""}</h3>
-    <div class="cardrow">${cards.map(c => `<button class="cardbtn" data-act="${c.unlocked ? "card-open" : "card-locked"}" data-id="${pid}" data-k="${c.key}" aria-label="Carte ${esc(c.name)}">${cardFace(pid, c, false)}</button>`).join("")}</div>
-    <p class="muted" style="font-size:12px;margin:8px 0 0">Bronze au 1er trophée, argent au 3e, or au 5e.${feat("photos") ? " Cartes de la galerie : 📸 tagué·e sur 5, 15, 30 photos · 📷 5, 20, 50 photos publiées · 🏆 1, 3, 5 fois sur la photo du mois (elles ne comptent pas pour le shiny)." : ""}${feat("activite") ? " 👑 Supporter du mois : le membre le plus présent sur le site (1, 3, 5 mois)." : ""} Touche une carte débloquée pour l'agrandir.</p>
+    <div class="cardrow">${cards.map(c => `<button class="cardbtn" data-act="${c.unlocked ? "card-open" : "card-locked"}" data-id="${pid}" data-k="${c.key}" aria-label="${c.unlocked ? "Carte " + esc(c.name) : "Carte secrète"}">${cardFace(pid, c, false)}</button>`).join("")}</div>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">Les cartes « ? » sont secrètes : personne ne sait comment les obtenir… à toi de les découvrir. Une fois débloquée, une carte passe de bronze à argent puis or. Touche une carte pour l'agrandir.</p>
     ${pv ? `<div class="cardpreview"><span class="eyebrow">Aperçu admin : toutes les cartes et tous les niveaux (rien n'est attribué pour de vrai)</span>
       <div class="row" style="margin:6px 0;gap:6px"><span class="muted" style="font-size:12px">Cadre de la photo :</span>${["bronze", "argent", "shiny", "donkey", ...(feat("photos") ? ["star"] : [])].map(l => `<button class="btn small ${fpv === l ? "primary" : ""}" data-act="frame-preview" data-id="${pid}" data-lvl="${l}">${FRAME_LABEL[l]}</button>`).join("")}</div>
       <div class="cardrow">${prev.map(c => `<button class="cardbtn" data-act="card-open" data-id="${pid}" data-k="${c.key}" data-n="${c.n}">${cardFace(pid, c, false)}</button>`).join("")}</div></div>` : ""}</div>`;
