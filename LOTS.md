@@ -12,3 +12,4 @@ Chaque nouveauté = un lot. Elle part d'abord en dev ; Jules décide ce qui mont
 | Confidentialité : année de naissance seule (fiches publiques) | prod | 2026-12-01 | 2026-12-01 | nouvelles règles Firebase à publier ; les dates existantes sont réduites à l'année à la 1re visite d'un admin |
 | App Check (anti-abus) | à faire | | | clé reCAPTCHA + activation dans la console, avec Jules |
 | Overlay rangé en 6 fichiers + calcul des stats commun au site (js/shared.js) ; textes neutres en derby | prod | 2026-12-01 | 2026-12-01 | |
+| Nettoyage : code mort retiré, commentaires en français, logo sorti du code (img/hbcl-96.png), doublons site/overlay supprimés | dev | 2026-12-01 | | en attente du feu vert prod |
