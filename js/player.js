@@ -62,7 +62,7 @@ function viewPlayer(){
       <div class="kpi"><div class="l">Par mi-temps</div><div class="v num" style="font-size:26px">${last.P ? `${last.P.h[0].buts}/${last.P.h[0].tirs} · ${last.P.h[1].buts}/${last.P.h[1].tirs}` : "–"}</div><div class="d">buts / tirs, 1re puis 2e MT</div></div>
       <div class="kpi"><div class="l">Discipline</div><div class="v num">${last.P ? last.P.deux : 0}<span style="font-size:18px"> × 2'</span></div><div class="d">${last.P ? last.P.jaune : 0} jaune · ${last.P ? last.P.rouge : 0} rouge</div></div>`) : "";
   return `<section class="pcardx">
-    <div class="photocol"><div class="photo" aria-label="Photo">${p.photo ? `<img src="${esc(p.photo)}" alt="Photo de ${esc(p.name)}">` : `<span>${esc(initials(p.name))}</span><small>Photo à venir</small>`}</div>
+    <div class="photocol"><div class="photo${shinyCls(p.id)}" aria-label="Photo">${p.photo ? `<img src="${esc(p.photo)}" alt="Photo de ${esc(p.name)}">` : `<span>${esc(initials(p.name))}</span><small>Photo à venir</small>`}</div>
       ${!canEditP(p.id) ? "" : `<div class="photobtns">
         <label class="btn small primary">📷 Prendre une photo<input type="file" accept="image/*" capture="environment" data-photo="${p.id}" hidden></label>
         <label class="btn small">Choisir une image<input type="file" accept="image/*" data-photo="${p.id}" hidden></label>

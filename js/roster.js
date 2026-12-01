@@ -6,7 +6,7 @@ function viewRosterPublic(){
   const card = p => { const tid = teamIdByName(p.team);
     return `<a class="pcard-mini${isSelf(p.id) ? " me" : ""}" href="#joueur-${p.id}">
       ${tid ? `<span class="pm-team" title="${esc(teamName(tid, selSeason()))}">${LOGO[logoKey(tid, selSeason())]}</span>` : ""}
-      <span class="pm-photo">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<b>${esc(initials(p.name))}</b>`}</span>
+      <span class="pm-photo${shinyCls(p.id)}">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<b>${esc(initials(p.name))}</b>`}</span>
       <span class="pm-txt"><b>${esc(p.name)}${p.num ? ` <small class="num">#${esc(p.num)}</small>` : ""}</b>
       <small>${esc(p.poste || (p.gk ? "Gardien" : "Poste à préciser"))}${p.hand ? " · " + esc(p.hand) : ""}${tid ? "" : " · Équipe à définir"}</small></span></a>`; };
   const gks = ps.filter(p => p.gk), field = ps.filter(p => !p.gk);

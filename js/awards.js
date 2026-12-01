@@ -60,11 +60,15 @@ function eventsByMatch(){
   for (const k in by) by[k].sort(evSort);
   return by;
 }
-/* matchs joués et saisis, du plus ancien au plus récent, avec leurs trophées */
+/* matchs joués et saisis, du plus ancien au plus récent, avec leurs trophées (calcul mis en cache tant que rien ne change) */
+let awCache = {key:"", list:[]};
 function awardedMatches(filter = () => true){
-  const by = eventsByMatch();
-  return matchesArr().filter(m => isPlayed(m) && (by[m.id] || []).length && filter(m)).reverse()
-    .map(m => ({m, evs:by[m.id], aw:matchAwards(m, by[m.id])}));
+  const key = (S.allEvents || []).length + "|" + Object.values(S.matches).map(m => m.id + (m.status || "") + (m.date || "")).join() + "|" + Object.keys(S.players).length;
+  if (awCache.key !== key){
+    const by = eventsByMatch();
+    awCache = {key, list:matchesArr().filter(m => isPlayed(m) && (by[m.id] || []).length).reverse().map(m => ({m, evs:by[m.id], aw:matchAwards(m, by[m.id])}))};
+  }
+  return awCache.list.filter(x => filter(x.m));
 }
 /* palmarès d'un joueur : {saison: {mvp:[match…], top:[…], …}} et le total toutes saisons */
 function playerTrophies(pid){
@@ -88,12 +92,31 @@ const CARD_SETS = [
 /* gardien : coché comme tel, poste « Gardien », ou trophée de meilleur gardien déjà gagné */
 const isKeeper = (p, all) => !!p.gk || p.poste === "Gardien" || (all && all.gk.length > 0);
 const TIER = ["bronze", "argent", "or"];
+/* une petite phrase par niveau (bronze, argent, or) ; {p} = prénom, {n} = nombre de trophées */
 const CARD_TXT = {
-  mvp:["Quand {p} entre sur le terrain, le chrono demande un autographe.", "{n} fois MVP. Rumeur : {p} dort avec le ballon sous l'oreiller.", "Le banc adverse a demandé une copie du plan de jeu de {p}.", "{p} ne joue pas au hand : {p} le raconte."],
-  top:["{n} fois en tête des buteurs. Le GPS du filet, c'est {p}.", "Les gardiens adverses font des cauchemars. Motif : {p}.", "{p} tire, le filet tremble. C'est la loi.", "Un tir de {p}, c'est comme un colis : ça finit toujours au fond."],
-  topF:["{p} : précision chirurgicale, sourire en option.", "Chaque but de {p} compte double. Et ça se voit au tableau.", "{n} fois devant tout le monde. Tranquille, {p}."],
-  gk:["{n} fois, {p} a fermé la boutique. Horaires d'ouverture : jamais.", "Les ballons rebondissent sur {p} comme sur un mur de briques.", "On dit que {p} voit le tir avant que le tireur y pense.", "{p} : un mètre de large, trois mètres d'envergure."],
-  donkey:["{n} bonnets d'âne au compteur. Le prochain match, c'est le bon. Promis, {p} !", "{p} vise la lune. Parfois le filet. Souvent la lune.", "{p} fait trembler la tribune plus souvent que le filet. Mais quel panache !"],
+  mvp:{
+    bronze:["Premier MVP pour {p}. Le début d'une longue histoire ?", "{p} a goûté à l'étoile. Attention, ça rend accro."],
+    argent:["{n} fois MVP : {p} commence à avoir sa place réservée sur le podium.", "Le banc adverse a demandé une copie du plan de jeu de {p}."],
+    or:["{n} fois MVP. Rumeur : {p} dort avec le ballon sous l'oreiller.", "Quand {p} entre sur le terrain, le chrono demande un autographe."],
+  },
+  top:{
+    bronze:["Premier titre de meilleur buteur. {p} a pris goût au filet.", "{p} a trouvé la lucarne. Et l'adresse du vestiaire adverse."],
+    argent:["{n} fois en tête des buteurs : le GPS du filet, c'est {p}.", "Les gardiens adverses font des cauchemars. Motif : {p}."],
+    or:["{p} tire, le filet tremble. C'est la loi, et ça fait {n} fois.", "Un tir de {p}, c'est comme un colis : ça finit toujours au fond."],
+  },
+  topF:{
+    bronze:["Première couronne pour {p}. Ça compte double, et ça se voit.", "{p} ouvre son palmarès : précision chirurgicale, sourire en option."],
+    argent:["{n} fois devant tout le monde. Tranquille, {p}.", "Chaque but de {p} compte double. Le tableau d'affichage dit merci."],
+    or:["{n} couronnes : {p} règne sur le filet, et personne ne discute.", "Le filet a demandé une protection rapprochée. Coupable : {p}."],
+  },
+  gk:{
+    bronze:["{p} a fermé la boutique une première fois. Ça ne fait que commencer.", "Premier titre de meilleur gardien : {p} a sorti les gants du dimanche."],
+    argent:["Les ballons rebondissent sur {p} comme sur un mur de briques.", "On dit que {p} voit le tir avant que le tireur y pense."],
+    or:["{n} fois, {p} a fermé la boutique. Horaires d'ouverture : jamais.", "{p} : un mètre de large, trois mètres d'envergure."],
+  },
+  donkey:{
+    or:["{n} bonnets d'âne au compteur. Le prochain match, c'est le bon. Promis, {p} !", "{p} vise la lune. Parfois le filet. Souvent la lune. Mais quel panache !"],
+  },
 };
 const hashStr = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 function playerCards(pid, preview){
@@ -103,9 +126,7 @@ function playerCards(pid, preview){
     const n = preview ? c.tiers[c.tiers.length - 1] : all[c.key].length, tier = c.tiers.filter(t => n >= t).length - 1;
     const next = c.tiers.find(t => n < t) || null;
     const tiers3 = c.tiers.length === 1 ? ["or"] : TIER;
-    const txts = CARD_TXT[c.key], first = String(p.name || "").split(" ")[0];
-    return {...c, n, unlocked:tier >= 0, tier:tier >= 0 ? tiers3[tier] : null, next,
-      txt:txts[hashStr(pid + c.key) % txts.length].replaceAll("{p}", first).replaceAll("{n}", n)};
+    return {...c, n, unlocked:tier >= 0, tier:tier >= 0 ? tiers3[tier] : null, next};
   });
 }
 
@@ -125,23 +146,45 @@ function trophyShelf(pid){
     ${AWARD_ORDER.filter(k => bySeason[s][k].length).map(k => `<span class="trophy aw-${k}" title="${esc(bySeason[s][k].map(m => (m.opponent || "") + " · " + fmtDate(m.date)).join("\n"))}">
       <span class="aw-ic">${AWARDS[k].icon}</span><b>${bySeason[s][k].length}</b><small>${AWARDS[k].short}</small></span>`).join("")}</div></div>`).join("")}</div>`;
 }
+const cardTxt = (pid, c) => { const l = (CARD_TXT[c.key] || {})[c.tier] || []; if (!l.length) return "";
+  return l[hashStr(pid + c.key + c.tier) % l.length].replaceAll("{p}", String(pl(pid).name || "").split(" ")[0]).replaceAll("{n}", c.n); };
+/* chiffres du joueur, toutes saisons (affichés au dos… enfin, en bas de la carte agrandie) */
+function cardStats(pid){
+  let mj = 0, buts = 0, arrets = 0;
+  for (const {m, evs} of awardedMatches()){ const st = matchStats(m, evs), P = st.P[pid], G = st.G[pid]; if (!P && !G) continue; mj++; buts += P ? P.buts : 0; arrets += G ? G.arrets : 0; }
+  return {mj, buts, arrets};
+}
+const STARS = {bronze:"★", argent:"★★", or:"★★★"};
 function cardFace(pid, c, big){
-  const p = pl(pid);
-  return `<div class="hcard ${c.unlocked ? "t-" + c.tier : "locked"} ${c.fun ? "fun" : ""} ${big ? "big" : ""}">
-    <div class="hc-top"><span class="hc-name">${esc(p.name)}</span><span class="hc-ic">${c.icon}</span></div>
-    <div class="hc-photo">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<span>${esc(initials(p.name))}</span>`}</div>
-    <div class="hc-title">${esc(c.name)}${c.unlocked && c.tiers.length > 1 ? ` · ${c.tier}` : ""}</div>
-    ${big ? `<p class="hc-txt">${esc(c.txt)}</p>` : ""}
-    <div class="hc-foot"><span>${esc(teamIdByName(p.team) ? teamName(teamIdByName(p.team), curSeason()) : p.team || "HBCL")}</span><span>${c.n}× ${c.icon}</span></div>
+  const p = pl(pid), tid = teamIdByName(p.team), team = tid ? teamName(tid, curSeason()) : p.team || "HBCL";
+  const no = String(CARD_SETS.findIndex(x => x.key === c.key) + 1).padStart(2, "0");
+  const st = big && c.unlocked ? cardStats(pid) : null;
+  return `<div class="hcard ${c.unlocked ? "t-" + c.tier : "locked"} ${c.fun ? "fun" : ""} ${big ? "big" : ""} k-${c.key}">
+    <div class="hc-in">
+      <div class="hc-top"><span class="hc-name">${esc(p.name)}</span><span class="hc-stars">${c.unlocked ? STARS[c.tier] : "☆"}</span></div>
+      <div class="hc-photo">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<span>${esc(initials(p.name))}</span>`}<span class="hc-badge">${c.icon}</span><i class="hc-holo"></i></div>
+      <div class="hc-ribbon"><b>${esc(c.name)}</b>${c.unlocked && c.tiers.length > 1 ? `<small>${c.tier}</small>` : ""}</div>
+      ${big && c.unlocked ? `<p class="hc-txt">« ${esc(cardTxt(pid, c))} »</p>
+        <div class="hc-stats"><span><b>${c.n}</b>${c.icon}</span><span><b>${st.mj}</b>matchs</span>${st.arrets > st.buts ? `<span><b>${st.arrets}</b>arrêts</span>` : `<span><b>${st.buts}</b>buts</span>`}</div>` : ""}
+      <div class="hc-foot"><span>${esc(team)}</span><span>HBCL · ${no}/${CARD_SETS.length}</span></div>
+    </div>
     ${c.unlocked ? '<i class="hc-shine"></i>' : `<div class="hc-lock">🔒<small>${c.n}/${c.next} ${c.icon}</small></div>`}
   </div>`;
 }
+/* « shiny » : toutes les cartes possibles (hors bonnet d'âne) au niveau or → photo dorée partout sur le site */
+function isShiny(pid){
+  if (S.ui.cardPreview === pid) return true;   // aperçu admin
+  if (!S.allEvents) return false;
+  const cs = playerCards(pid).filter(c => !c.fun);
+  return cs.length > 0 && cs.every(c => c.tier === "or");
+}
+const shinyCls = pid => isShiny(pid) ? " shiny" : "";
 function cardsBlock(pid){
   const cards = playerCards(pid), got = cards.filter(c => c.unlocked).length, pv = S.ui.cardPreview === pid;
   const prev = pv ? CARD_SETS.flatMap(c => (c.tiers.length > 1 ? c.tiers : [c.tiers[0]]).map(n => {
     const x = playerCards(pid, true).find(y => y.key === c.key); const tier = c.tiers.filter(t => n >= t).length - 1;
     return {...x, n, tier:c.tiers.length > 1 ? TIER[tier] : "or"}; })) : [];
-  return `<div class="section"><h3>Cartes <span class="muted" style="font-size:13px;font-weight:500">${got}/${cards.length} débloquée${got > 1 ? "s" : ""}</span>
+  return `<div class="section">${isShiny(pid) ? `<div class="shinybanner">✨ <b>Joueur shiny</b> : toutes les cartes en or ! La photo brille désormais partout sur le site.</div>` : ""}<h3>Cartes <span class="muted" style="font-size:13px;font-weight:500">${got}/${cards.length} débloquée${got > 1 ? "s" : ""}</span>
     ${isAdmin() ? `<button class="btn small" data-act="card-preview" data-id="${pid}" style="float:right">${pv ? "Fermer l'aperçu" : "👀 Aperçu de toutes les cartes"}</button>` : ""}</h3>
     <div class="cardrow">${cards.map(c => `<button class="cardbtn" data-act="${c.unlocked ? "card-open" : "card-locked"}" data-id="${pid}" data-k="${c.key}" aria-label="Carte ${esc(c.name)}">${cardFace(pid, c, false)}</button>`).join("")}</div>
     <p class="muted" style="font-size:12px;margin:8px 0 0">Bronze au 1er trophée, argent au 3e, or au 5e. Touche une carte débloquée pour l'agrandir.</p>

@@ -36,7 +36,7 @@ function autoCompo(m){ return placeIds(Object.fromEntries(SLOTS.map(x => [x.k, [
 const convIds = m => m.compo ? [...new Set(Object.values(compoOf(m)).flat())] : (m.lineup || []);
 const refsLine = m => m.place === "Domicile" && (m.refs || []).filter(Boolean).length ? `<div class="muted" style="font-size:13px">🟨 Arbitres : ${(m.refs || []).filter(Boolean).map(esc).join(" · ")}</div>` : "";
 const compoOf = m => { const base = m.compo || autoCompo(m); return Object.fromEntries(SLOTS.map(x => [x.k, [...(base[x.k] || [])]])); };
-const avatar = (id, big) => { const p = pl(id); return `<span class="av-c${big ? " big" : ""}" title="${esc(p.name)}">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(initials(p.name))}</span>`; };
+const avatar = (id, big) => { const p = pl(id); return `<span class="av-c${big ? " big" : ""}${shinyCls(id)}" title="${esc(p.name)}">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(initials(p.name))}</span>`; };
 function viewCompo(){
   const m = S.matches[S.route.id];
   if (!m) return `<div class="empty"><b>Match introuvable</b><a class="btn" href="#direct">Retour</a></div>`;
