@@ -57,6 +57,7 @@ document.addEventListener("click", async ev => {
     case "share-result": { const m = S.matches[t.dataset.id]; if (!m) break; t.disabled = true; t.textContent = "Préparation…";
       try { await shareResult(m, S.evMatch === m.id ? S.events : (eventsByMatch()[m.id] || [])); } finally { t.disabled = false; t.textContent = "📸 Partager le résultat"; } break; }
     case "share-player": { t.disabled = true; t.textContent = "Préparation…"; try { await sharePlayer(t.dataset.id); } finally { t.disabled = false; t.textContent = "📸 Partager mes stats"; } break; }
+    case "vote": await castVote(t.dataset.id, t.dataset.pid); break;
     case "ics": { const m = S.matches[t.dataset.id]; if (m) downloadIcs(m); break; }
     /* gamification : cartes et rétro du mois */
     case "card-open": cardHost().innerHTML = cardModal(t.dataset.id, t.dataset.k, t.dataset.n != null ? +t.dataset.n : null); break;
@@ -264,6 +265,7 @@ document.addEventListener("change", async ev => {
 document.addEventListener("input", ev => { const t = ev.target; if (t.dataset.k && S.ui.draft && t.type !== "checkbox") S.ui.draft[t.dataset.k] = t.type === "number" ? +t.value : t.value; });
 document.addEventListener("submit", async ev => {
   ev.preventDefault();
+  if (ev.target.dataset.form === "prono"){ await savePronoForm(ev.target); return; }
   if (ev.target.id === "mform"){
     const d = S.ui.draft; if (!d.opponent.trim()){ toast("Indique le nom de l'adversaire."); return; }
     const edit = S.route.view === "edit"; const id = edit ? S.route.id : uid("m");

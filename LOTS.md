@@ -3,7 +3,21 @@
 Version de test : https://hbclille.github.io/dev/ (base Firebase « hbcl-stats-dev »)
 Version réelle : https://hbclille.github.io/ (base Firebase « hbcl-stats »)
 
-Chaque nouveauté = un lot. Elle part d'abord en dev ; Jules décide ce qui monte en prod.
+Chaque nouveauté = un lot. Elle part d'abord en test ; Jules décide ce qui monte en prod.
+Depuis le 01/12/2026, les nouveautés ont un interrupteur dans `js/features.js` : le code peut être en prod sans être visible,
+et « livrer » un lot = passer sa ligne à `true` (et publier ses règles Firebase s'il en a).
+
+## Lots en attente (tous visibles en test)
+
+| Interrupteur | Contenu | Règles Firebase | Statut |
+|---|---|---|---|
+| `gamification` | trophées du match, palmarès, cartes (bronze/argent/or), cadres photo et shiny, rétro du mois en stories + pastilles | non | prêt |
+| `prochain` | encart « prochain match » avec compte à rebours, ajout au calendrier (.ics avec rappel) | non | prêt |
+| `partage` | visuels story 1080×1920 : résultat du match, stats de saison d'un joueur | non | prêt |
+| `records` | records du club / de la saison, course au meilleur buteur et gardien, jalons de carrière | non | prêt |
+| `pronos` | pronostics de score avant match + classement, vote « MVP du public » 48 h après | **oui** (pronos, votes) | prêt, règles à publier |
+
+## Historique
 
 | Lot | Statut | Date dev | Date prod | Notes |
 |---|---|---|---|---|

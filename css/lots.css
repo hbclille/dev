@@ -45,3 +45,28 @@ a.record:hover{border-color:var(--ink)}
 .car-badges{display:flex;gap:6px;flex-wrap:wrap}
 .car-badges span{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
 .car-badges span.on{background:#F5C400;border-color:#F5C400;color:#16150F}
+
+/* ---- pronostics et vote du public ---- */
+.prono{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,#7C3AED 10%,var(--surface));border:1px solid color-mix(in srgb,#7C3AED 35%,var(--line))}
+.pr-head{display:flex;justify-content:space-between;align-items:baseline}
+.pr-head small{color:var(--muted)}
+.prono p{margin:0}
+.pr-form{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
+.pr-form label{display:flex;flex-direction:column;gap:2px;max-width:110px}
+.pr-form small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr-form input{width:70px;font-size:22px;font-weight:900;text-align:center;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:inherit}
+.pr-form > span{font-size:22px;font-weight:900;padding-bottom:8px}
+.pr-list,.pr-board{display:flex;flex-direction:column;gap:4px}
+.pr-row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:6px 8px;border-radius:8px}
+.pr-board .pr-row{grid-template-columns:34px 1fr auto auto}
+.pr-row.me{background:color-mix(in srgb,#F5C400 22%,transparent)}
+.pr-row small{color:var(--muted);font-size:12px}
+.pts{font-style:normal;font-weight:900;font-size:13px;padding:1px 8px;border-radius:999px;background:var(--line)}
+.pts.p5{background:#F5C400;color:#16150F}.pts.p3{background:#2F7D4F;color:#fff}.pts.p2{background:#7FB2F0;color:#16150F}
+.vt-grid{display:flex;flex-wrap:wrap;gap:6px}
+.vt-res{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.vt-bar{display:grid;grid-template-columns:110px 1fr 50px;gap:8px;align-items:center;font-size:14px}
+.vt-bar i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,#7C3AED,#C2185B);min-width:4px}
+.vt-bar b{text-align:right}
+.vt-bar.me span{font-weight:800}
+.vt-win{padding:10px 12px;border-radius:10px;background:linear-gradient(90deg,#C2185B,#7C3AED);color:#fff;margin-bottom:8px}

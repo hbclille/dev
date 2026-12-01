@@ -44,6 +44,8 @@ function viewStats(){
   ${isPlayed(m) && S.events.length && feat("partage") ? `<div class="row" style="margin-top:12px">${shareResultBtn(m)}</div>` : ""}
   ${isPlayed(m) ? awardsBlock(m, S.events) : ""}
   ${isPlayed(m) ? milestonesBlock(m, S.events) : ""}
+  ${voteBox(m)}
+  ${feat("pronos") && pronosOf(m.id).length ? `<div class="section">${pronoBox(m)}</div>` : ""}
   ${!S.events.length ? `<div class="empty" style="margin-top:16px"><b>Pas encore de données pour ce match</b><span>Les graphiques apparaissent dès la première action saisie.</span><a class="btn primary" href="#live-${m.id}">Ouvrir la saisie</a></div>` : `
   <div class="section"><div class="kpis">
     <div class="kpi"><div class="l">${result}</div><div class="v num">${sc.us} – ${sc.them}</div><div class="d">${T.goals} buts marqués${st.dbl ? ` dont ${st.gF} de filles (×2)` : ""}</div></div>

@@ -8,6 +8,7 @@ const AWARDS = {
   topF:   {icon:"💫", label:"Meilleure buteuse", short:"Meilleure buteuse"},
   gk:     {icon:"🧤", label:"Meilleur gardien", short:"Meilleur gardien"},
   donkey: {icon:"🫏", label:"Bonnet d'âne", short:"Bonnet d'âne", sub:"Tu feras mieux la prochaine fois !"},
+  pub:    {icon:"👏", label:"MVP du public", short:"MVP du public"},
 };
 const AWARD_ORDER = ["mvp", "top", "topF", "gk", "donkey"];
 const pctTxt = (a, b) => b ? Math.round(100 * a / b) + " %" : "–";
@@ -135,7 +136,8 @@ function playerCards(pid, preview){
 /* ---- affichages ---- */
 function awardsBlock(m, evs, title = "Les trophées du match"){
   if (!feat("gamification")) return "";
-  const aw = matchAwards(m, evs), keys = AWARD_ORDER.filter(k => aw[k]);
+  const aw = {...matchAwards(m, evs)}, keys = AWARD_ORDER.filter(k => aw[k]);
+  if (feat("pronos") && !voteOpen(m)){ const r = voteResult(m); if (r[0]){ const tot = r.reduce((a, [, n]) => a + n, 0); aw.pub = {pid:r[0][0], why:`${Math.round(100 * r[0][1] / tot)} % des ${tot} votes`}; keys.splice(1, 0, "pub"); } }
   if (!keys.length) return "";
   return `<div class="section"><h3>${title}</h3><div class="awards">${keys.map(k => { const a = AWARDS[k], x = aw[k], p = pl(x.pid);
     return `<a class="award aw-${k}" href="#joueur-${x.pid}"><span class="aw-ic">${a.icon}</span><span class="aw-t">${a.label}</span>

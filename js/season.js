@@ -118,6 +118,7 @@ function viewSeason(){
     ${standingsBlock(team)}
     ${recapButton()}
     ${raceBlock()}
+    ${pronoBoard()}
     ${recordsBlock()}
     ${(() => { const pm0 = matchesArr().filter(m => inFilter(m) && isPlayed(m)), pm = S.ui.seasonTeam === "all" ? oneDerby(pm0) : pm0; return pm.length ? `<div class="section"><h3>Matchs joués · ${pm.length}</h3><div class="mlist">${pm.map(matchCard).join("")}</div></div>` : ""; })()}
   ${!played.length && derbies.length ? `<div class="section"><div class="kpis">${derbies.map(x => `<div class="kpi derbykpi"><div class="l">🔥 Derby · ${esc(fmtDate(x.m.date))}</div><div class="v num">${x.st.T.us} – ${x.st.T.them}</div><div class="d">${esc(mTeamName(x.m))} – ${esc(x.m.opponent || "")} · hors bilan du club</div></div>`).join("")}</div></div>` : ""}

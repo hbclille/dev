@@ -96,6 +96,8 @@ function viewDirect(){
       <div class="board-team">${esc(m.opponent || "Adversaire")}</div>
     </div>
   </div>
+  ${!done && notStarted(m) && feat("pronos") ? `<div class="section">${pronoBox(m)}</div>` : ""}
+  ${done ? voteBox(m) : ""}
   ${done ? postMatchBox(m, "Après-match") + (feat("partage") && S.events.length ? `<div class="row" style="margin-top:10px">${shareResultBtn(m)}</div>` : "") + awardsBlock(m, S.events) : ""}
   <div class="dgrid">
     <div class="section"><h3>Le fil du match</h3>

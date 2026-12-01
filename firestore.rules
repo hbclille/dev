@@ -56,6 +56,33 @@ service cloud.firestore {
         && request.resource.data.status == 'new';
       allow read, update, delete: if isAdmin();
     }
+    // pronostics : un par compte et par match, modifiable jusqu'au coup d'envoi ; lisibles par tous (classement)
+    function matchOf(id) { return get(/databases/$(database)/documents/matches/$(id)).data; }
+    function notStartedYet(m) { return m.status != 'done' && (!('clock' in m) || (m.clock.startedAt == null && m.clock.base == 0)); }
+    match /pronos/{id} {
+      allow read: if true;
+      allow create, update: if verified()
+        && request.resource.data.keys().hasOnly(['matchId', 'uid', 'name', 'us', 'them', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.matchId + '_' + request.auth.uid
+        && request.resource.data.us is int && request.resource.data.us >= 0 && request.resource.data.us <= 80
+        && request.resource.data.them is int && request.resource.data.them >= 0 && request.resource.data.them <= 80
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && notStartedYet(matchOf(request.resource.data.matchId));
+      allow delete: if isAdmin() || (verified() && resource.data.uid == request.auth.uid);
+    }
+    // vote « MVP du public » : un par compte et par match, pendant 48 h après la fin du match
+    match /votes/{id} {
+      allow read: if true;
+      allow create, update: if verified()
+        && request.resource.data.keys().hasOnly(['matchId', 'uid', 'pid', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.matchId + '_' + request.auth.uid
+        && request.resource.data.pid is string
+        && matchOf(request.resource.data.matchId).status == 'done'
+        && request.time.toMillis() < matchOf(request.resource.data.matchId).endedAt + 172800000;
+      allow delete: if isAdmin();
+    }
     match /editors/{email} {
       allow read: if isAdmin() || (verified() && request.auth.token.email == email);
       allow write: if isAdmin();

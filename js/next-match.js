@@ -28,6 +28,7 @@ function nextMatchHero(){
       <div class="nh-when">${esc(fmtDate(m.date))}${m.time ? " · " + esc(hh(m.time)) : ""} · ${home ? "🏠 à domicile" : "🚌 à l'extérieur"}</div>
       ${k ? `<div class="nh-cd num" data-countdown="${k.getTime()}">${countdownTxt(k - Date.now())}</div>` : ""}
       ${rdvLine(m)}${addrLine(m)}
+      ${pronoBox(m)}
       <div class="row"><button class="btn small" data-act="ics" data-id="${m.id}">📅 Ajouter à mon agenda</button>${convIds(m).length ? `<a class="btn small" href="#compo-${m.id}">Voir la compo</a>` : ""}</div>
     </article>`; }).join("")}</div>`;
 }
