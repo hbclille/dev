@@ -8,3 +8,6 @@ Chaque nouveauté = un lot. Elle part d'abord en dev ; Jules décide ce qui mont
 | Lot | Statut | Date dev | Date prod | Notes |
 |---|---|---|---|---|
 | Socle dev/prod (bandeau test, base séparée) | prod | 2026-12-01 | 2026-12-01 | même code, la base est choisie selon l'adresse |
+| Code rangé : css/ + js/ par partie, overlay séparé, README | dev | 2026-12-01 | | aucun changement visible ; à vérifier en test (toutes les pages, live, overlay) |
+| Confidentialité : année de naissance seule (fiches publiques) | dev | 2026-12-01 | | nouvelles règles Firebase à publier ; les dates existantes sont réduites à l'année à la 1re visite d'un admin |
+| App Check (anti-abus) | à faire | | | clé reCAPTCHA + activation dans la console, avec Jules |

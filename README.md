@@ -1,10 +1,65 @@
 # HBCL Stats
 
-Statistiques des matchs du Handball Club de Lille (Lill'icoptère, Vaselille).
+Site des matchs du Handball Club de Lille (Vaselille, Lill'icoptère) : calendrier, convocations, saisie en direct au bord du terrain, stats, overlay pour le stream.
 
-- Consultation ouverte à tous via le lien du site.
-- Saisie réservée aux comptes autorisés (page Connexion).
-- L'administrateur (jules.letombe@gmail.com) gère les accès dans l'onglet « Accès ».
+- Consultation ouverte à tous, sans compte.
+- Saisie réservée aux comptes autorisés ; l'administrateur gère les accès dans l'onglet « Accès ».
+- Hébergement : GitHub Pages, sans étape de build (HTML, CSS et JavaScript servis tels quels).
+- Données et comptes : Firebase (Firestore + Authentication e-mail / mot de passe).
 
-Hébergement : GitHub Pages. Données et comptes : Firebase (Firestore + Authentication e-mail/mot de passe).
-Configuration : `firebase-config.js`. Règles de sécurité : `firestore.rules` (à coller dans la console Firebase).
+## Deux environnements
+
+| | Adresse | Dépôt | Base Firebase |
+|---|---|---|---|
+| Prod | https://hbclille.github.io/ | `hbclille/hbclille.github.io` | `hbcl-stats` |
+| Test | https://hbclille.github.io/dev/ | `hbclille/dev` | `hbcl-stats-dev` |
+
+Le code est le même : `firebase-config.js` choisit la base selon l'adresse (`/dev/` → base de test).
+La version test affiche un bandeau violet. Les nouveautés partent d'abord en test ; le registre `LOTS.md` dit ce qui est monté en prod.
+
+## Sécurité
+
+La configuration Firebase (`firebase-config.js`) **n'est pas un secret** : elle est envoyée à chaque navigateur qui ouvre le site.
+La protection vient des règles `firestore.rules` (publiées dans la console Firebase) :
+lecture publique des joueurs, matchs et actions ; écriture réservée aux comptes à l'e-mail validé que l'admin a autorisés ;
+données privées (clés de stream, comptes, demandes, idées) lisibles par les seuls admins ou saisisseurs.
+Les fiches joueurs étant publiques, seule l'année de naissance y est gardée.
+
+## Organisation du code
+
+```
+index.html            squelette de la page + liste des scripts (dans l'ordre)
+overlay.html          overlay du stream (scène 1920×1080)
+firebase-config.js    choix de la base (prod / test)
+firestore.rules       règles de sécurité (à publier dans la console)
+css/site.css          styles du site
+css/overlay.css       styles de l'overlay
+js/env.js             bandeau « version test »
+js/core.js            équipes, stockage (Firebase ou démo locale), comptes, saisons, temps morts, résumé, logos
+js/router.js          routes (#accueil, #live-…), navigation, derby (fiches jumelles)
+js/render.js          rendu général, cartes de match, calendrier
+js/legal.js           mentions légales, confidentialité, cookies
+js/club-events.js     événements du club, heures de rendez-vous
+js/match-form.js      formulaire de match et convocation
+js/roster.js          effectif
+js/live.js            saisie en direct (mode derby compris)
+js/ideas.js           boîte à idées
+js/match-stats.js     stats d'un match
+js/player.js          fiche joueur
+js/account.js         connexion et compte
+js/access.js          gestion des accès (admin), copie des données en test, photos
+js/direct.js          page Direct publique, Twitch, consentement vidéos
+js/compo.js           compo sur le terrain
+js/kit.js             kit live et régie de l'overlay
+js/season.js          classement, vidéos, débrief, page Saison
+js/charts.js          graphiques SVG, horloge
+js/actions.js         toutes les actions de l'utilisateur (clics, formulaires)
+js/boot.js            démarrage
+js/firebase.js        connexion à Firebase (module)
+js/overlay.js         logique de l'overlay (module)
+data/classement.json  classement du championnat (mis à jour tous les 2 jours)
+bump.sh               nouvelle version : les pages ouvertes se rechargent et les css/js sont redemandés
+```
+
+Les scripts du site sont des scripts classiques chargés dans l'ordre et partagent la même portée globale :
+pas de bundler, pour que le site reste hébergeable tel quel sur GitHub Pages.

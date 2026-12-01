@@ -12,12 +12,15 @@ service cloud.firestore {
     }
     match /players/{id} {
       allow read: if true;
-      allow write: if isEditor();
+      allow create, update: if isEditor() && !('birth' in request.resource.data);
+      allow delete: if isEditor();
       // a player can update his own sheet, personal fields only
       allow update: if verified()
         && exists(/databases/$(database)/documents/links/$(request.auth.token.email))
         && get(/databases/$(database)/documents/links/$(request.auth.token.email)).data.pid == id
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photo', 'height', 'weight', 'birth', 'num', 'poste', 'hand']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photo', 'height', 'weight', 'birth', 'birthYear', 'num', 'poste', 'hand'])
+        // seule l'année de naissance est gardée (fiche publique) : l'ancienne date complète ne peut qu'être effacée
+        && !('birth' in request.resource.data);
     }
     match /matches/{id} { allow read: if true; allow write: if isEditor(); }
     match /events/{id}  { allow read: if true; allow write: if isEditor(); }
