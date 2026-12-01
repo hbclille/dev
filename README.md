@@ -72,3 +72,4 @@ bump.sh               nouvelle version : les pages ouvertes se rechargent et les
 
 Les scripts du site sont des scripts classiques chargés dans l'ordre et partagent la même portée globale :
 pas de bundler, pour que le site reste hébergeable tel quel sur GitHub Pages.
+js/photos.js          lot « photos » : galerie, tags, réactions, classements ; PhotoStore = stockage branchable (inline → Cloud Storage)

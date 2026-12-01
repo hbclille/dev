@@ -16,6 +16,7 @@ et « livrer » un lot = passer sa ligne à `true` (et publier ses règles Fireb
 | `partage` | visuels story 1080×1920 : résultat du match, stats de saison d'un joueur | non | **en prod le 01/12/2026** |
 | `records` | records du club / de la saison, course au meilleur buteur et gardien, jalons de carrière | non | prêt |
 | `pronos` | pronostics de score avant match + classement, vote « MVP du public » 48 h après | **oui** (pronos, votes) | prêt, règles à publier |
+| `photos` | galerie (onglet Photos) : publication par tout compte connecté, lien match / événement du club / rien, tags joueurs (refus possible), réactions, classements, « Ses photos » sur la fiche, photos dans la rétro du mois et en fond du visuel résultat | **oui** (photos, photoData, photoReacts, photoFlags, champ noTag) | en test |
 
 ## Historique
 
@@ -29,3 +30,4 @@ et « livrer » un lot = passer sa ligne à `true` (et publier ses règles Fireb
 | Nettoyage : code mort retiré, commentaires en français, logo sorti du code (img/hbcl-96.png), doublons site/overlay supprimés | prod | 2026-12-01 | 2026-12-01 | |
 | Gamification : trophées de chaque match (MVP, meilleur buteur, meilleure buteuse, meilleur gardien, bonnet d'âne), palmarès par saison sur la fiche joueur, cartes à collectionner (bronze / argent / or), rétro du mois en stories + pastilles des mois passés (Calendrier et Saison), cartes selon le poste, phrases par niveau, cadre photo bronze / argent / shiny selon la collection, « shiny d'âne » (5 bonnets), bonnet d'âne en 3 niveaux | dev | 2026-12-01 | | à tester par Jules ; rien n'est stocké en base, tout est calculé |
 | Intégration au site du club (handballclublille.fr/hbcl-stats/) : adresse publique dans les visuels, l'agenda et les messages, lecteur Twitch autorisé dans l'iframe, adresse de la page transmise au site du club | test | 2026-12-01 | | à passer en prod |
+| Galerie photo (lot `photos`) : stockage « inline » dans la base (sans carte bancaire), branchable sur Cloud Storage plus tard (PhotoStore dans js/photos.js) | dev | 2026-12-01 | | règles à publier en test puis en prod ; ~250 Ko par photo, quota gratuit 1 Go ≈ 3 000 à 4 000 photos |

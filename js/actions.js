@@ -338,6 +338,7 @@ document.addEventListener("submit", async ev => {
     const v = x => document.getElementById(x).value.trim();
     const self = PUB && isSelf(id);
     Object.assign(p, {num:v("pf-num"), poste:v("pf-poste"), birthYear:+v("pf-birth") || null, height:v("pf-height"), weight:v("pf-weight"), hand:v("pf-hand")}); delete p.birth;
+    if (document.getElementById("pf-notag")) p.noTag = document.getElementById("pf-notag").checked;
     if (!self){ Object.assign(p, {name:v("pf-name") || p.name, team:v("pf-team")}); if (p.poste === "Gardien") p.gk = true; }
     try { await Store.put("players", id, p, {self}); S.ui.editP = null; toast("Fiche enregistrée"); render(); } catch(e){}
   } else if (ev.target.id === "pform"){

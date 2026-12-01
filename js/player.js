@@ -91,6 +91,7 @@ function viewPlayer(){
       <label class="f">Taille (cm)<input id="pf-height" inputmode="numeric" value="${esc(p.height || "")}"></label>
       <label class="f">Poids (kg)<input id="pf-weight" inputmode="numeric" value="${esc(p.weight || "")}"></label>
       <label class="f">Bras fort${handSel('id="pf-hand"', p.hand || "")}</label>
+      ${feat("photos") ? `<label class="f chk" style="grid-column:1/-1"><input type="checkbox" id="pf-notag" ${p.noTag ? "checked" : ""}> Je ne veux pas être tagué·e sur les photos de la galerie</label>` : ""}
     </div>
     <div><button class="btn primary" type="submit">Enregistrer la fiche</button></div>
   </form>` : ""}
@@ -98,6 +99,7 @@ function viewPlayer(){
   ${careerBlock(pid)}
   ${trophyShelf(pid)}
   ${cardsBlock(pid)}
+  ${playerPhotos(pid)}
   ${!rows.length ? `<div class="section">${filterBar(false)}<div class="empty" style="margin-top:12px"><b>Pas de match saisi pour ${esc(p.name)} ${selSeason() === "all" ? "" : "en " + selSeason().replace("-", "–")}</b><span>Choisis une autre saison ci-dessus ou attends son prochain match.</span></div></div>` : `
   <div class="section"><h2>Dernier match · ${esc(mTeamName(last.m))} – ${esc(last.m.opponent || "")}</h2>
     <div class="muted" style="margin-top:-6px;font-size:13px">${esc(fmtDate(last.m.date))} · score ${last.st.T.us} – ${last.st.T.them} · <a href="#stats-${last.m.id}">stats du match</a></div>

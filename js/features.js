@@ -8,6 +8,7 @@ const LOTS = {
   partage:      true,   // visuels à partager (story Instagram du résultat, carte joueur)
   records:      false,  // records du club, jalons de carrière, course au meilleur buteur
   pronos:       false,  // pronostics avant match et vote « MVP du public » (règles Firebase à publier)
+  photos:       false,  // galerie photo du club : publication, tags, réactions, classements (règles Firebase à publier)
 };
 const ON_TEST = /^\/dev(\/|$)/.test(location.pathname) || location.hostname === "localhost";   // localhost : tests automatiques
 const feat = k => ON_TEST || !!LOTS[k];

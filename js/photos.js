@@ -1,0 +1,299 @@
+/* HBCL · Lot « photos » : la galerie du club, façon réseau social.
+   Tout compte connecté (e-mail validé) publie des photos : d'un match, d'un événement du club (soirée de Noël…) ou sans rien.
+   On peut taguer les joueurs, réagir (🔥 👏 😂 🤾), et il y a des classements. Les stories et visuels de partage s'en servent.
+
+   STOCKAGE (branchable) : tout passe par PhotoStore ci-dessous.
+   - "inline" (aujourd'hui, sans carte bancaire) : la photo, compressée dans le navigateur (~250 Ko), est rangée dans la base
+     Firestore (collection photoData), à côté de sa fiche légère (collection photos : miniature + infos). Quota gratuit : 1 Go.
+   - "storage" (demain, formule Blaze) : la photo part dans Cloud Storage et la fiche garde seulement son adresse (champ url).
+     Il suffira d'écrire PhotoStore.backends.storage et de passer PHOTO_BACKEND à "storage" : les anciennes photos restent lisibles.
+   Base : photos/{id}, photoData/{id}, photoReacts/{photo}_{compte}, photoFlags/{photo}_{compte} (règles dans firestore.rules). */
+"use strict";
+
+const PHOTO_BACKEND = "inline";
+const PH_FULL = 1440, PH_FULL_MAX = 380000;   // grand format : 1440 px de côté au plus, ~380 000 caractères au plus (limite d'un document : 1 Mo)
+const PH_THUMB = 480, PH_THUMB_MAX = 45000;   // miniature du fil
+const REACTS = [["fire", "🔥"], ["clap", "👏"], ["lol", "😂"], ["hand", "🤾"]];
+const REACT_IC = Object.fromEntries(REACTS);
+
+const PhotoStore = {
+  backends: {
+    inline: {
+      async save(id, full){ await Store.put("photoData", id, {uid:myUid(), data:full}, {self:true}); return {store:"inline"}; },
+      async load(p){ const d = await Store.get("photoData", p.id); return d && d.data; },
+      async remove(p){ try { await Store.del("photoData", p.id, {self:true}); } catch(e){} },
+    },
+    /* storage: { save(id, full) → {store:"storage", url}, load(p) → p.url, remove(p) } : à écrire le jour où on passe en Blaze */
+  },
+  cache: {},
+  save(id, full){ return this.backends[PHOTO_BACKEND].save(id, full); },
+  async url(p){
+    if (!p) return null; if (p.url) return p.url;
+    if (this.cache[p.id]) return this.cache[p.id];
+    const b = this.backends[p.store || "inline"]; const u = b ? await b.load(p).catch(() => null) : null;
+    if (u) this.cache[p.id] = u; return u || p.thumb;
+  },
+  remove(p){ const b = this.backends[p.store || "inline"]; return b ? b.remove(p) : null; },
+};
+
+/* ---- abonnements (seulement quand on ouvre la galerie ou une fiche joueur) ---- */
+let photoSubs = null;
+function ensurePhotoSubs(){
+  if (photoSubs || !feat("photos") || !canPlay()) return;
+  S.photos = S.photos || []; S.photoReacts = S.photoReacts || [];
+  photoSubs = [Store.sub("photos", null, d => { S.photos = d.sort((a, b) => (b.at || 0) - (a.at || 0)); S.photosLoaded = true; safeRender(); }, () => { S.photosLoaded = true; safeRender(); }),
+               Store.sub("photoReacts", null, d => { S.photoReacts = d; safeRender(); }, () => {})];
+  if (isAdmin()) photoSubs.push(Store.sub("photoFlags", null, d => { S.photoFlags = d; safeRender(); }, () => {}));
+}
+
+const photoById = id => (S.photos || []).find(p => p.id === id);
+function reactsOf(id){
+  const c = {}, mine = new Set();
+  for (const r of S.photoReacts || []) if (r.photoId === id) for (const k of r.r || []){ c[k] = (c[k] || 0) + 1; if (r.uid === myUid()) mine.add(k); }
+  return {c, mine, n:Object.values(c).reduce((a, b) => a + b, 0)};
+}
+const noTag = pid => !!(S.players[pid] || {}).noTag;
+function ctxOf(p){
+  if (p.matchId && S.matches[p.matchId]){ const m = S.matches[p.matchId]; return {ic:"🤾", label:`${mTeamName(m)} – ${m.opponent || "match"}`, sub:fmtDate(m.date), href:`#stats-${m.id}`, key:"m-" + m.id, date:m.date}; }
+  if (p.eventId){ const e = clubEvents().find(x => x.id === p.eventId); if (e) return {ic:e.emoji || "🎉", label:e.title, sub:fmtDate(e.date), key:"e-" + e.id, date:e.date}; }
+  return null;
+}
+
+/* ---- compression dans le navigateur ---- */
+async function shrink(file, side, maxLen){
+  const bmp = await createImageBitmap(file, {imageOrientation:"from-image"}).catch(() => null);
+  const src = bmp || await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
+  let s = Math.min(1, side / Math.max(src.width, src.height)), url = "", w = 0, h = 0;
+  for (let k = 0; k < 4; k++){
+    w = Math.round(src.width * s); h = Math.round(src.height * s);
+    const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(src, 0, 0, w, h);
+    for (let q = .82; q >= .45; q -= .09){ url = c.toDataURL("image/jpeg", q); if (url.length <= maxLen) return {url, w, h}; }
+    s *= .8;
+  }
+  return {url, w, h};
+}
+
+/* ---- publication ---- */
+async function pickPhotos(files){
+  if (!canPlay()) return toast("Connecte-toi (e-mail validé) pour publier une photo");
+  const list = [...files].filter(f => /^image\//.test(f.type)).slice(0, 10); if (!list.length) return;
+  toast("Préparation…");
+  const items = [];
+  for (const f of list){ try { items.push({file:f, prev:(await shrink(f, PH_THUMB, PH_THUMB_MAX)).url}); } catch(e){} }
+  if (!items.length) return toast("Impossible de lire ces images");
+  const recent = recentMatches()[0];
+  S.ui.upl = {items, ctx:recent && recent.date && Date.now() - new Date(recent.date + "T23:59").getTime() < 3 * 864e5 ? "m-" + recent.id : "", pids:[], caption:""};
+  render(); setTimeout(() => { const el = document.getElementById("upl"); if (el) el.scrollIntoView({behavior:"smooth", block:"start"}); }, 50);
+}
+const recentMatches = () => oneDerbyAll(matchesArr().filter(m => isPlayed(m) && (!m.date || m.date <= todayIso()))).slice(0, 25);
+const oneDerbyAll = list => typeof oneDerby === "function" ? oneDerby(list) : list;
+function ctxPlayers(ctx){
+  if (ctx && ctx.startsWith("m-")){ const m = S.matches[ctx.slice(2)]; if (m){ const tw = twinOf(m); const ids = [...convIds(m), ...(tw ? convIds(tw) : [])].filter(id => S.players[id]); if (ids.length) return [...new Set(ids)]; } }
+  return Object.keys(S.players).filter(id => S.players[id].name);
+}
+async function publishPhotos(){
+  const u = S.ui.upl; if (!u || u.busy) return;
+  const cap = (document.getElementById("upl-cap") || {}).value || ""; u.caption = cap.trim().slice(0, 280);
+  u.busy = true; render();
+  const base = {uid:myUid(), by:myName().slice(0, 40), caption:u.caption, pids:u.pids.filter(id => !noTag(id)).slice(0, 30), matchId:null, eventId:null, at:Date.now()};
+  if (u.ctx.startsWith("m-")) base.matchId = u.ctx.slice(2); else if (u.ctx.startsWith("e-")) base.eventId = u.ctx.slice(2);
+  let ok = 0;
+  for (const it of u.items){
+    try {
+      const id = uid("ph"), full = await shrink(it.file, PH_FULL, PH_FULL_MAX), thumb = await shrink(it.file, PH_THUMB, PH_THUMB_MAX);
+      const where = await PhotoStore.save(id, full.url);
+      await Store.put("photos", id, {...base, ...where, thumb:thumb.url, w:full.w, h:full.h, at:base.at + ok}, {self:true});
+      PhotoStore.cache[id] = full.url; ok++;
+    } catch(e){ console.error(e); }
+  }
+  S.ui.upl = null; render();
+  toast(ok ? `📸 ${ok} photo${ok > 1 ? "s" : ""} publiée${ok > 1 ? "s" : ""} !` : "Publication refusée. Réessaie.");
+}
+
+/* ---- actions ---- */
+async function toggleReact(id, k){
+  if (!canPlay()) return;
+  const doc = (S.photoReacts || []).find(r => r.photoId === id && r.uid === myUid());
+  const set = new Set(doc ? doc.r : []); set.has(k) ? set.delete(k) : set.add(k);
+  try {
+    if (set.size) await Store.put("photoReacts", `${id}_${myUid()}`, {photoId:id, uid:myUid(), r:[...set]}, {self:true});
+    else await Store.del("photoReacts", `${id}_${myUid()}`, {self:true});
+  } catch(e){}
+}
+async function deletePhoto(id){
+  const p = photoById(id); if (!p) return;
+  try { await Store.del("photos", id, {self:true}); await PhotoStore.remove(p); S.ui.lb = null; drawLightbox(); toast("Photo supprimée"); } catch(e){}
+}
+async function untagMe(id){
+  const p = photoById(id); if (!p || !AUTH.pid) return;
+  const d = {...p}; delete d.id; d.pids = (p.pids || []).filter(x => x !== AUTH.pid);
+  try { await Store.put("photos", id, d, {self:true}); toast("Tu n'es plus tagué·e sur cette photo"); } catch(e){}
+}
+async function flagPhoto(id){
+  try { await Store.put("photoFlags", `${id}_${myUid()}`, {photoId:id, uid:myUid(), at:Date.now()}, {self:true}); toast("Merci, Jules va regarder cette photo"); } catch(e){}
+}
+const canDel = p => isAdmin() || p.uid === myUid();
+
+/* ---- affichage ---- */
+const tagLinks = p => (p.pids || []).filter(id => S.players[id]).map(id => `<a href="#joueur-${id}">${esc(pl(id).name)}</a>`).join(", ");
+function reactBar(p, big){
+  const R = reactsOf(p.id);
+  return `<div class="ph-react${big ? " big" : ""}">${REACTS.map(([k, ic]) => `<button class="${R.mine.has(k) ? "on" : ""}" data-act="ph-react" data-id="${p.id}" data-k="${k}" aria-label="Réagir ${ic}">${ic}${R.c[k] ? `<b>${R.c[k]}</b>` : ""}</button>`).join("")}</div>`;
+}
+function photoCard(p){
+  const flags = isAdmin() ? (S.photoFlags || []).filter(f => f.photoId === p.id).length : 0;
+  return `<figure class="ph-card">
+    <button class="ph-img" data-act="ph-open" data-id="${p.id}" aria-label="Agrandir"><img src="${esc(p.thumb)}" alt="${esc(p.caption || "Photo du club")}" loading="lazy">${flags ? `<i class="ph-flag">⚠️ ${flags}</i>` : ""}</button>
+    <figcaption>${p.caption ? `<p>${esc(p.caption)}</p>` : ""}${(p.pids || []).length ? `<div class="ph-tags">🏷️ ${tagLinks(p)}</div>` : ""}
+      <div class="ph-by">📷 ${esc(p.by || "?")} · ${esc(new Date(p.at).toLocaleDateString("fr-FR", {day:"numeric", month:"short"}))}</div>${reactBar(p)}</figcaption></figure>`;
+}
+function composer(){
+  const u = S.ui.upl; if (!u) return "";
+  const evs = clubEvents().filter(e => e.date <= todayIso()).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15);
+  const opts = `<option value="">Rien de spécial</option>
+    ${recentMatches().length ? `<optgroup label="Un match">${recentMatches().map(m => `<option value="m-${m.id}" ${u.ctx === "m-" + m.id ? "selected" : ""}>${esc(fmtDate(m.date).slice(0, 5))} · ${esc(mTeamName(m))} – ${esc(m.opponent || "")}</option>`).join("")}</optgroup>` : ""}
+    ${evs.length ? `<optgroup label="Un événement du club">${evs.map(e => `<option value="e-${esc(e.id)}" ${u.ctx === "e-" + e.id ? "selected" : ""}>${esc(fmtDate(e.date).slice(0, 5))} · ${esc(e.emoji || "🎉")} ${esc(e.title)}</option>`).join("")}</optgroup>` : ""}`;
+  const ids = ctxPlayers(u.ctx).sort((a, b) => pl(a).name.localeCompare(pl(b).name, "fr"));
+  return `<div class="section ph-comp" id="upl"><h3 style="margin:0 0 10px">Nouvelle publication</h3>
+    <div class="ph-prev">${u.items.map(it => `<img src="${it.prev}" alt="">`).join("")}</div>
+    <label class="f">C'était pendant…<select id="upl-ctx">${opts}</select></label>
+    <label class="f">Un petit mot (facultatif)<input id="upl-cap" maxlength="280" value="${esc(u.caption)}" placeholder="ex. Quelle ambiance ce soir !"></label>
+    <div class="f"><span>Qui est sur la photo ? <small class="muted">(touche pour taguer)</small></span>
+      <div class="ph-pick">${ids.map(id => noTag(id) ? `<span class="tag off" title="Ne souhaite pas être tagué·e">${esc(pl(id).name)} 🚫</span>`
+        : `<button class="tag${u.pids.includes(id) ? " on" : ""}" data-act="upl-tag" data-id="${id}">${esc(pl(id).name)}</button>`).join("")}</div></div>
+    <div class="row"><button class="btn primary" data-act="upl-go" ${u.busy ? "disabled" : ""}>${u.busy ? "Envoi en cours…" : `Publier ${u.items.length > 1 ? `les ${u.items.length} photos` : "la photo"}`}</button><button class="btn" data-act="upl-cancel">Annuler</button></div></div>`;
+}
+const uploadBtn = (label = "📸 Ajouter des photos") => `<label class="btn primary ph-add">${label}<input type="file" accept="image/*" multiple data-phupload hidden></label>`;
+
+function viewGallery(){
+  const head = `<div class="eyebrow">Le club en images</div><h1>📸 La galerie</h1>`;
+  if (!AUTH.user) return head + `<div class="empty" style="margin-top:16px"><b>Les photos du club sont réservées aux membres</b><span>Connecte-toi pour voir, publier et réagir aux photos des matchs et des soirées.</span><a class="btn primary" href="#connexion">Me connecter</a></div>`;
+  if (!canPlay()) return head + `<div class="empty" style="margin-top:16px"><b>Valide ton adresse e-mail</b><span>Clique sur le lien reçu par e-mail pour accéder à la galerie.</span></div>`;
+  ensurePhotoSubs();
+  const tab = S.ui.phTab || "fil";
+  const tabs = `<div class="tabs" role="tablist">${[["fil", "Le fil"], ["top", "🏆 Classements"]].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-act="ph-tab" data-k="${k}">${l}</button>`).join("")}</div>`;
+  const intro = `<p class="muted" style="margin:4px 0 12px">Matchs, soirées, entraînements… poste tes photos, tague les copains et réagis. Les meilleures finissent dans les stories du club.</p>`;
+  const body = !S.photosLoaded ? `<div class="empty">Chargement des photos…</div>` : tab === "top" ? photoBoards() : photoFeed();
+  return head + intro + `<div class="row" style="margin-bottom:12px">${uploadBtn()}</div>` + composer() + tabs + body;
+}
+function photoFeed(){
+  const ps = S.photos || []; if (!ps.length) return `<div class="empty"><b>Aucune photo pour l'instant</b><span>Lance la galerie avec la première photo !</span></div>`;
+  const filt = S.ui.phFilter || "";
+  const groups = [], byKey = {};
+  for (const p of ps){
+    const c = ctxOf(p), k = c ? c.key : "d-" + new Date(p.at).toISOString().slice(0, 10);
+    if (filt && filt !== (c ? c.key : "")) continue;
+    if (!byKey[k]){ byKey[k] = {c, at:p.at, list:[]}; groups.push(byKey[k]); }
+    byKey[k].list.push(p);
+  }
+  const flagged = isAdmin() ? new Set((S.photoFlags || []).map(f => f.photoId)) : new Set();
+  return (flagged.size ? `<div class="section ph-alert">⚠️ ${flagged.size} photo${flagged.size > 1 ? "s" : ""} signalée${flagged.size > 1 ? "s" : ""} : elles portent un badge ⚠️ dans le fil.</div>` : "")
+    + (filt ? `<div class="row" style="margin-bottom:8px"><button class="btn small" data-act="ph-filter" data-k="">← Toutes les photos</button></div>` : "")
+    + groups.map(g => `<section class="ph-group"><h3>${g.c ? `${esc(g.c.ic)} ${g.c.href ? `<a href="${g.c.href}">${esc(g.c.label)}</a>` : esc(g.c.label)} <small class="muted">${esc(g.c.sub)}</small>${!filt ? `<button class="btn small sp" data-act="ph-filter" data-k="${esc(g.c.key)}">Tout voir</button>` : ""}`
+        : `🗓️ ${esc(new Date(g.at).toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}))}`}</h3>
+      <div class="ph-grid">${g.list.map(photoCard).join("")}</div></section>`).join("");
+}
+function photoRanks(){
+  const ps = S.photos || [], ym = new Date().toISOString().slice(0, 7);
+  const score = p => reactsOf(p.id).n;
+  const month = ps.filter(p => new Date(p.at).toISOString().slice(0, 7) === ym).sort((a, b) => score(b) - score(a));
+  const prevYm = (() => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return d.toISOString().slice(0, 7); })();
+  const prev = ps.filter(p => new Date(p.at).toISOString().slice(0, 7) === prevYm).sort((a, b) => score(b) - score(a));
+  const shooters = {}, stars = {};
+  for (const p of ps){ const s = shooters[p.uid] ||= {name:p.by, n:0, r:0}; s.n++; s.r += score(p); s.name = p.by || s.name;
+    for (const id of p.pids || []) if (S.players[id]) stars[id] = (stars[id] || 0) + 1; }
+  return {month, prev, shooters:Object.entries(shooters).sort((a, b) => (b[1].n + b[1].r) - (a[1].n + a[1].r)), stars:Object.entries(stars).sort((a, b) => b[1] - a[1])};
+}
+function photoBoards(){
+  const R = photoRanks(), md = ["🥇", "🥈", "🥉"];
+  const top = R.month[0] && reactsOf(R.month[0].id).n ? R.month[0] : null, ptop = R.prev[0] && reactsOf(R.prev[0].id).n ? R.prev[0] : null;
+  const potm = (p, t) => p ? `<div class="ph-potm"><button class="ph-img" data-act="ph-open" data-id="${p.id}"><img src="${esc(p.thumb)}" alt=""></button><div><small>${t}</small><b>📷 ${esc(p.by || "?")}</b>${p.caption ? `<p>${esc(p.caption)}</p>` : ""}<span>${reactsOf(p.id).n} réaction${reactsOf(p.id).n > 1 ? "s" : ""}</span></div></div>` : "";
+  return `<div class="section"><h3>🏆 Photo du mois</h3>${top ? potm(top, "En tête ce mois-ci") : `<p class="muted" style="margin:0">Pas encore de photo avec des réactions ce mois-ci : à vos 🔥 !</p>`}${ptop ? potm(ptop, "Gagnante du mois dernier") : ""}</div>
+    <div class="section"><h3>📷 Les paparazzis</h3>${R.shooters.length ? `<div class="pr-board">${R.shooters.slice(0, 10).map(([u, s], i) => `<div class="pr-row${u === myUid() ? " me" : ""}"><span class="rk">${md[i] || i + 1}</span><span>${esc(s.name || "?")}</span><small>${s.n} photo${s.n > 1 ? "s" : ""}</small><b class="num">${s.r} ❤</b></div>`).join("")}</div>` : `<p class="muted" style="margin:0">Personne n'a encore publié.</p>`}</div>
+    <div class="section"><h3>🌟 Les stars de la galerie</h3>${R.stars.length ? `<div class="pr-board">${R.stars.slice(0, 10).map(([id, n], i) => `<div class="pr-row${id === AUTH.pid ? " me" : ""}"><span class="rk">${md[i] || i + 1}</span><a href="#joueur-${id}">${esc(pl(id).name)}</a><small></small><b class="num">${n} photo${n > 1 ? "s" : ""}</b></div>`).join("")}</div>` : `<p class="muted" style="margin:0">Tague les joueurs sur les photos pour lancer ce classement.</p>`}</div>`;
+}
+/* bloc « Ses photos » sur la fiche joueur */
+function playerPhotos(pid){
+  if (!feat("photos") || !canPlay()) return "";
+  ensurePhotoSubs();
+  const ps = (S.photos || []).filter(p => (p.pids || []).includes(pid)); if (!ps.length) return "";
+  return `<div class="section"><h2>📸 Ses photos <small class="muted">${ps.length}</small></h2><div class="ph-strip">${ps.slice(0, 12).map(p => `<button class="ph-img" data-act="ph-open" data-id="${p.id}"><img src="${esc(p.thumb)}" alt="" loading="lazy"></button>`).join("")}</div>
+    ${ps.length > 12 ? `<a class="btn small" href="#galerie">Voir toute la galerie</a>` : ""}</div>`;
+}
+
+/* ---- grand format ---- */
+function lbHost(){ let h = document.getElementById("lightbox"); if (!h){ h = document.createElement("div"); h.id = "lightbox"; document.body.appendChild(h); } return h; }
+async function openPhoto(id, list){
+  S.ui.lb = {id, list:list || (S.photos || []).map(p => p.id)}; drawLightbox();
+  const p = photoById(id); const u = await PhotoStore.url(p);
+  if (S.ui.lb && S.ui.lb.id === id){ const im = document.querySelector("#lightbox .lb-img"); if (im && u) im.src = u; }
+}
+function drawLightbox(){
+  const h = lbHost(), st = S.ui.lb, p = st && photoById(st.id);
+  if (!p){ h.innerHTML = ""; document.documentElement.classList.remove("story-open"); return; }
+  document.documentElement.classList.add("story-open");
+  const c = ctxOf(p), i = st.list.indexOf(p.id), tagged = AUTH.pid && (p.pids || []).includes(AUTH.pid);
+  h.innerHTML = `<div class="lb scrim" data-act="lb-close"><div class="lb-box" data-stop>
+    <button class="st-x" data-act="lb-close" aria-label="Fermer">✕</button>
+    <div class="lb-pic"><img class="lb-img" src="${esc(PhotoStore.cache[p.id] || p.thumb)}" alt="${esc(p.caption || "")}">
+      ${i > 0 ? `<button class="lb-nav prev" data-act="lb-go" data-d="-1" aria-label="Précédente">‹</button>` : ""}${i < st.list.length - 1 ? `<button class="lb-nav next" data-act="lb-go" data-d="1" aria-label="Suivante">›</button>` : ""}</div>
+    <div class="lb-info">${c ? `<div class="ph-ctx">${esc(c.ic)} ${esc(c.label)} · ${esc(c.sub)}</div>` : ""}${p.caption ? `<p>${esc(p.caption)}</p>` : ""}
+      ${(p.pids || []).length ? `<div class="ph-tags">🏷️ ${tagLinks(p)}</div>` : ""}
+      <div class="ph-by">📷 ${esc(p.by || "?")} · ${esc(new Date(p.at).toLocaleDateString("fr-FR", {day:"numeric", month:"long", year:"numeric"}))}</div>
+      ${reactBar(p, true)}
+      <div class="row lb-tools">${tagged ? `<button class="btn small" data-act="ph-untag" data-id="${p.id}">Me retirer du tag</button>` : ""}
+        ${canDel(p) ? `<button class="btn small ${S.ui.confirm === "phd-" + p.id ? "danger" : ""}" data-act="ph-del" data-id="${p.id}">${S.ui.confirm === "phd-" + p.id ? "Confirmer la suppression" : "Supprimer"}</button>` : ""}
+        ${p.uid !== myUid() ? `<button class="btn small" data-act="ph-flag" data-id="${p.id}">Signaler</button>` : ""}</div></div></div></div>`;
+}
+function lbGo(d){ const st = S.ui.lb; if (!st) return; const i = st.list.indexOf(st.id) + d; if (i < 0 || i >= st.list.length) return; openPhoto(st.list[i], st.list); }
+addEventListener("keydown", e => { if (!S.ui.lb) return; if (e.key === "Escape"){ S.ui.lb = null; drawLightbox(); } else if (e.key === "ArrowRight") lbGo(1); else if (e.key === "ArrowLeft") lbGo(-1); });
+
+/* ---- pour les stories et visuels : les meilleures photos d'un match, d'un joueur ou d'un mois ---- */
+const bestPhotos = filter => (S.photos || []).filter(filter).sort((a, b) => reactsOf(b.id).n - reactsOf(a.id).n || b.at - a.at);
+const matchPhotos = m => bestPhotos(p => p.matchId === m.id || (m.twin && p.matchId === m.twin));
+const monthPhotos = ym => bestPhotos(p => new Date(p.at).toISOString().slice(0, 7) === ym);
+
+/* ---- clics et champs ---- */
+document.addEventListener("click", async ev => {
+  const t = ev.target.closest("[data-act]"); if (!t || !/^(ph-|upl-|lb-)/.test(t.dataset.act)) return;
+  if (t.dataset.act === "lb-close" && ev.target.closest("[data-stop]") && t.classList.contains("scrim")) return;
+  const id = t.dataset.id, u = S.ui.upl;
+  switch (t.dataset.act){
+    case "ph-tab": S.ui.phTab = t.dataset.k; render(); break;
+    case "ph-filter": S.ui.phFilter = t.dataset.k || ""; render(); window.scrollTo(0, 0); break;
+    case "ph-open": { const g = t.closest(".ph-grid, .ph-strip"); const list = g ? [...g.querySelectorAll("[data-act=ph-open]")].map(b => b.dataset.id) : null; openPhoto(id, list); break; }
+    case "ph-react": await toggleReact(id, t.dataset.k); if (S.ui.lb) drawLightbox(); break;
+    case "ph-untag": await untagMe(id); drawLightbox(); break;
+    case "ph-flag": await flagPhoto(id); break;
+    case "ph-del": if (S.ui.confirm !== "phd-" + id){ S.ui.confirm = "phd-" + id; drawLightbox(); break; } S.ui.confirm = null; await deletePhoto(id); break;
+    case "lb-close": S.ui.lb = null; S.ui.confirm = null; drawLightbox(); break;
+    case "lb-go": lbGo(+t.dataset.d); break;
+    case "upl-tag": if (!u) break; u.caption = (document.getElementById("upl-cap") || {}).value || u.caption;
+      u.pids = u.pids.includes(id) ? u.pids.filter(x => x !== id) : [...u.pids, id]; render(); break;
+    case "upl-go": await publishPhotos(); break;
+    case "upl-cancel": S.ui.upl = null; render(); break;
+  }
+});
+document.addEventListener("change", ev => {
+  const t = ev.target;
+  if (t.dataset.phupload !== undefined && t.files && t.files.length){ pickPhotos(t.files); t.value = ""; }
+  if (t.id === "upl-ctx" && S.ui.upl){ S.ui.upl.caption = (document.getElementById("upl-cap") || {}).value || ""; S.ui.upl.ctx = t.value; render(); }
+});
+
+/* attend les photos (au plus ~2 s) avant de dessiner une story ou un visuel */
+async function photosReady(){
+  if (!feat("photos") || !canPlay()) return false;
+  ensurePhotoSubs();
+  for (let i = 0; i < 20 && !S.photosLoaded; i++) await new Promise(r => setTimeout(r, 100));
+  return !!S.photosLoaded;
+}
+/* fond photo d'un visuel 1080×1920 : la photo en plein cadre, assombrie aux couleurs de l'équipe pour garder le texte lisible */
+async function photoBackdrop(x, p, team){
+  const img = await loadImg(await PhotoStore.url(p)); if (!img) return false;
+  const r = Math.max(SW / img.width, SH / img.height), w = img.width * r, h = img.height * r;
+  x.drawImage(img, (SW - w) / 2, (SH - h) * .3, w, h);
+  const [a, b] = TEAM_COL[team] || ["#2a2610", "#0f0f0d"], g = x.createLinearGradient(0, 0, 0, SH);
+  g.addColorStop(0, b + "66"); g.addColorStop(.3, b + "26"); g.addColorStop(.52, b + "B3"); g.addColorStop(1, b + "F5");
+  x.fillStyle = g; x.fillRect(0, 0, SW, SH);
+  return true;
+}

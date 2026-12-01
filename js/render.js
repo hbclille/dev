@@ -41,6 +41,7 @@ function render(){
   updateBadges();
   // la page Direct suit automatiquement le match dès qu'il commence
   if (S.route.view === "direct" && S.route.directAuto){ const lm = liveMatches()[0]; if ((lm ? lm.id : null) !== (S.route.id || null)){ onRoute(); return; } }
+  const ng = document.getElementById("navGal"); if (ng) ng.hidden = !feat("photos");
   document.querySelectorAll("[data-nav]").forEach(a => {
     const v = S.route.view, k = a.dataset.nav;
     const on = k === v || (k === "accueil" && ["live","stats","edit","nouveau","compo"].includes(v)) || (k === "saison" && v === "debrief") || (k === "direct" && v === "kit") || (k === "saison" && v === "joueur");
@@ -63,6 +64,7 @@ function render(){
   else if (v === "kit") html = viewKit();
   else if (v === "legal") html = viewLegal();
   else if (v === "acces") html = viewAccess();
+  else if (v === "galerie") html = feat("photos") ? viewGallery() : viewHome();
   app.innerHTML = backBar() + html;
   renderLayer();
   labelTables(); calPlace();
