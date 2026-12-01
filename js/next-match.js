@@ -18,7 +18,11 @@ function countdownTxt(ms){
 /* un encart par équipe (le prochain match de chacune), derby compris une seule fois */
 function nextMatchHero(){
   if (!feat("prochain")) return "";
-  const up = upcomingMatches(), seen = new Set(), picks = [];
+  // matchs à venir, celui du jour compris (upcomingMatches ne garde que les jours suivants)
+  const today = todayIso();
+  const up = oneDerby(Object.values(S.matches).filter(m => m.status !== "done" && m.date && m.date >= today && (m.date > today || !isPlayed(m))))
+    .sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+  const seen = new Set(), picks = [];
   for (const m of up){ const k = m.derby ? "derby" : m.team; if (!seen.has(k) && (!m.derby || !seen.has(m.team))){ seen.add(k); seen.add(m.team); if (m.twin && S.matches[m.twin]) seen.add(S.matches[m.twin].team); picks.push(m); } if (picks.length >= 2) break; }
   if (!picks.length) return "";
   return `<div class="nexthero">${picks.map(m => { const k = kickoff(m), home = /domicile/i.test(m.place || "");
@@ -26,14 +30,15 @@ function nextMatchHero(){
       <div class="nh-top"><span class="eyebrow">Prochain match · ${esc(mTeamName(m))}</span>${derbyTag(m)}</div>
       <div class="nh-vs"><b>${esc(mTeamName(m))}</b><span>vs</span><b>${esc(m.opponent || "?")}</b></div>
       <div class="nh-when">${esc(fmtDate(m.date))}${m.time ? " · " + esc(hh(m.time)) : ""} · ${home ? "🏠 à domicile" : "🚌 à l'extérieur"}</div>
-      ${k ? `<div class="nh-cd num" data-countdown="${k.getTime()}">${countdownTxt(k - Date.now())}</div>` : ""}
+      ${!notStarted(m) ? `<a class="nh-live" href="#direct-${m.id}">🔴 En direct · ${m.score ? `${m.score.us} – ${m.score.them}` : "suivre le match"}</a>`
+        : k ? `<div class="nh-cd num" data-countdown="${k.getTime()}">${m.date === today ? "Aujourd'hui · " : ""}${countdownTxt(k - Date.now())}</div>` : ""}
       ${rdvLine(m)}${addrLine(m)}
       ${pronoBox(m)}
       <div class="row"><button class="btn small" data-act="ics" data-id="${m.id}">📅 Ajouter à mon agenda</button>${convIds(m).length ? `<a class="btn small" href="#compo-${m.id}">Voir la compo</a>` : ""}</div>
     </article>`; }).join("")}</div>`;
 }
 /* rafraîchit les comptes à rebours chaque seconde sans tout redessiner */
-setInterval(() => { for (const el of document.querySelectorAll("[data-countdown]")) el.textContent = countdownTxt(+el.dataset.countdown - Date.now()); }, 1000);
+setInterval(() => { for (const el of document.querySelectorAll("[data-countdown]")) el.textContent = (el.textContent.startsWith("Aujourd") ? "Aujourd'hui · " : "") + countdownTxt(+el.dataset.countdown - Date.now()); }, 1000);
 
 /* ---- fichier calendrier (.ics) : s'ouvre dans l'agenda du téléphone ---- */
 const icsEsc = s => String(s || "").replace(/\\/g, "\\\\").replace(/[,;]/g, m => "\\" + m).replace(/\n/g, "\\n");
