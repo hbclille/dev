@@ -1,6 +1,5 @@
 /* HBCL · Clics, formulaires et saisies : toutes les actions de l'utilisateur */
 "use strict";
-/* ---------------- actions ---------------- */
 async function derbyShot(mid, pid, res){
   const m = S.matches[S.route.id], A = S.matches[mid], B = twinOf(A); if (!m || !A || !B) return;
   const c = clockOf(m), base = {half:c.half || 1, min:curMin(m), sec:Math.floor(elapsed(m)), at:Date.now()};
@@ -123,7 +122,6 @@ document.addEventListener("click", async ev => {
       if (S.ui.confirm !== key){ S.ui.confirm = key; render(); break; }
       S.ui.confirm = null; try { await Store.fb.fs.deleteDoc(Store.fb.fs.doc(Store.fb.db, "editors", t.dataset.id)); toast("Accès retiré"); } catch(e){ handleWriteError(e); } break; }
     case "invite-again": try { await Store.fb.au.sendPasswordResetEmail(Store.fb.auth, t.dataset.id); toast("E-mail renvoyé à " + t.dataset.id); } catch(e){ toast(authMsg(e)); } break;
-    case "import-seed": await importSeed(); break;
     case "scene": await patchMatch(S.matches[t.dataset.mid] || m, {scene:t.dataset.scene}); toast("Écran du stream : " + (SCENES.find(x => x[0] === t.dataset.scene) || [,""])[1]); break;
     case "kit-edit": S.ui.kitEdit = true; render(); break;
     case "kit-cancel": S.ui.kitEdit = false; render(); break;
@@ -214,7 +212,7 @@ document.addEventListener("change", async ev => {
   if (t.dataset.placeid && t.value){ const m = S.matches[S.route.id], c = compoOf(m), id = t.dataset.placeid;
     for (const k in c) c[k] = c[k].filter(x => x !== id); c[t.value].push(id); await saveCompo(m, c); toast(esc(pl(id).name) + " convoqué·e · " + t.value); return; }
   if (t.dataset.compoadd && t.value){ const m = S.matches[S.route.id], c = compoOf(m), id = t.value;
-    for (const k in c) c[k] = c[k].filter(x => x !== id);   // a player holds one position only
+    for (const k in c) c[k] = c[k].filter(x => x !== id);   // un joueur n'occupe qu'un seul poste
     c[t.dataset.compoadd].push(id);
     const lineup = (m.lineup || []).includes(id) ? m.lineup : [...(m.lineup || []), id];   // placing someone convokes him
     await saveCompo({...m, lineup, gks:lineup.filter(x => pl(x).gk)}, c); return; }
@@ -256,7 +254,7 @@ document.addEventListener("submit", async ev => {
     const edit = S.route.view === "edit"; const id = edit ? S.route.id : uid("m");
     const base = edit ? strip(S.matches[id]) : {status:"live", createdAt:Date.now(), clock:{half:1, base:0, running:false, startedAt:null}};
     const data = {...base, team:d.team, opponent:d.opponent.trim(), date:d.date, time:d.time || "", rdv:d.rdv || "", place:d.place, address:(d.address || "").trim(), refs:d.place === "Domicile" ? [(d.ref1 || "").trim(), (d.ref2 || "").trim()].filter(Boolean) : [], halfLen:Math.max(5, Math.min(45, +d.halfLen || 30)), femaleDouble:!!d.femaleDouble, lineup:d.lineup, gks:d.lineup.filter(id => pl(id).gk), season:d.season || seasonFromDate(d.date) || curSeason()};
-    if (data.compo){   // keep the court in step with the convocation
+    if (data.compo){   // le terrain suit la convocation
       const keep = new Set(data.lineup), c = Object.fromEntries(SLOTS.map(x => [x.k, (data.compo[x.k] || []).filter(i => keep.has(i))]));
       const placed = new Set(Object.values(c).flat()), add = data.lineup.filter(i => !placed.has(i));
       data.compo = placeIds(c, add, new Set(add)); data.lineup = [...new Set(Object.values(data.compo).flat())];

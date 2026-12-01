@@ -1,6 +1,5 @@
 /* HBCL · Stats d'un match */
 "use strict";
-/* ---- stats (match) ---- */
 const CHARTS = [];
 function viewStats(){
   const m = S.matches[S.route.id];

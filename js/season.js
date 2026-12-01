@@ -46,7 +46,7 @@ function videosBlock(m){
       <div class="row"><button class="btn primary" type="submit">Ajouter la vidéo</button><span class="muted" style="font-size:12px">Twitch efface les replays au bout de 7 jours : mets plutôt le lien YouTube une fois la vidéo exportée (voir le Kit live).</span></div>
     </form>` : ""}</div>`;
 }
-/* ---- match debrief (long text, written by a liveur, captain or admin) ---- */
+/* ---- débrief du match (texte libre, écrit par le liveur, un capitaine ou un admin) ---- */
 const canDebrief = m => !PUB && (isAdmin() || AUTH.role === "editor" || S.mode === "local");
 function debriefHtml(t){
   return esc(t || "").split(/\n{2,}/).map(par => `<p>${par.replace(/\n/g, "<br>").replace(/^(#+\s*)(.*)$/, "<b>$2</b>")}</p>`).join("");
@@ -68,11 +68,11 @@ function viewDebrief(){
   : `<div class="empty" style="margin-top:16px"><b>Pas encore de débrief pour ce match</b>${canDebrief(m) ? `<span>Colle ici le compte rendu de la personne chargée du débrief.</span>` : `<span>Il sera publié ici après le match.</span>`}</div>`}`;
 }
 async function saveCompo(m, c){
-  const lineup = [...new Set(Object.values(c).flat())];   // convoked = placed on the court
+  const lineup = [...new Set(Object.values(c).flat())];   // convoqué = placé sur le terrain
   try { await Store.put("matches", m.id, {...strip(m), compo:c, lineup, gks:lineup.filter(x => pl(x).gk || (c.GB || []).includes(x))}); } catch(e){}
 }
 
-/* ---- season ---- */
+/* ---- page Saison ---- */
 function viewSeason(){
   CHARTS.length = 0;
   if (!S.allEvents) return `<div class="eyebrow">Cumul</div><h1>Saison</h1><div class="empty" style="margin-top:16px">Calcul des statistiques de la saison…</div>`;

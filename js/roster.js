@@ -1,6 +1,5 @@
 /* HBCL · Effectif */
 "use strict";
-/* ---- roster ---- */
 function viewRosterPublic(){
   const rt = S.ui.rosterTeam || "all";
   const ps = playersArr().filter(p => p.active !== false && (rt === "all" || (rt === "none" ? !teamIdByName(p.team) : teamIdByName(p.team) === rt)));

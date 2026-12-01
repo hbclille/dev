@@ -1,6 +1,6 @@
 /* HBCL · Démarrage */
 "use strict";
-/* ---------------- boot ---------------- */
+/* ---- démarrage ---- */
 (async () => {
   await Store.init();
   if (S.mode === "local"){ AUTH.role = "admin"; applyRole(); const a = document.querySelector('[data-nav="acces"]'); if (a) a.hidden = true; }

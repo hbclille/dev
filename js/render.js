@@ -1,6 +1,5 @@
 /* HBCL · Rendu général, cartes de match, calendrier (accueil) */
 "use strict";
-/* ---------------- rendering ---------------- */
 function banner(){
   const b = $("#banner");
   if (S.mode === "local"){ b.hidden = false; b.innerHTML = "<b>Mode démo :</b> la base de données n'est pas encore branchée. Les modifications restent sur cet appareil."; }
@@ -14,17 +13,17 @@ function updateBadges(){
   const acc = document.querySelector('[data-nav="acces"]'); if (acc) acc.innerHTML = "Accès" + (nReq ? ` <i class="badge">${nReq}</i>` : "");
   const nl = document.getElementById("navLogin"); if (nl){ let bd = nl.querySelector(".badge"); if (nReq){ if (!bd){ bd = document.createElement("i"); bd.className = "badge pb"; nl.appendChild(bd); } bd.textContent = nReq; } else if (bd) bd.remove(); }
 }
-/* re-render on live data without losing what is being typed */
+/* redessine à chaque mise à jour en direct, sans perdre ce qui est en train d'être tapé */
 function safeRender(){
   const ae = document.activeElement, typing = ae && ae.id && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && ae.type !== "checkbox" && ae.type !== "file";
   if (S.ui.draft) document.querySelectorAll("#mform [data-k]").forEach(el => { S.ui.draft[el.dataset.k] = el.type === "checkbox" ? el.checked : el.type === "number" ? +el.value : el.value; });
   const keep = typing ? {id:ae.id, v:ae.value, a:ae.selectionStart, b:ae.selectionEnd} : null, y = window.scrollY;
-  // never wipe a half-filled form other than the match sheet
+  // ne jamais effacer un formulaire à moitié rempli (sauf la feuille de match)
   if (typing && !ae.closest("#mform")) return;
   render(); window.scrollTo(0, y);
   if (keep){ const el = document.getElementById(keep.id); if (el){ el.value = keep.v; el.focus(); try { el.setSelectionRange(keep.a, keep.b); } catch(e){} } }
 }
-/* mobile: every table becomes a stack of cards (label : value), no sideways scrolling */
+/* téléphone : chaque tableau devient une pile de cartes (libellé : valeur), sans défilement horizontal */
 function labelTables(){
   document.querySelectorAll("#app table:not(.standings)").forEach(tb => {
     const heads = [...tb.querySelectorAll("thead th")].map(th => th.textContent.trim());
@@ -40,7 +39,7 @@ function render(){
   try { document.documentElement.style.setProperty("--hdr", document.querySelector(".top").offsetHeight + "px"); } catch(e){}
   updDot(); initTwitch();
   updateBadges();
-  // the direct page follows the live match automatically once it starts
+  // la page Direct suit automatiquement le match dès qu'il commence
   if (S.route.view === "direct" && S.route.directAuto){ const lm = liveMatches()[0]; if ((lm ? lm.id : null) !== (S.route.id || null)){ onRoute(); return; } }
   document.querySelectorAll("[data-nav]").forEach(a => {
     const v = S.route.view, k = a.dataset.nav;
@@ -71,10 +70,6 @@ function render(){
   tick();
 }
 
-function scoreLine(m, evs){
-  const sc = evs ? scoreOf(m, evs) : (m.score || null);
-  return sc;
-}
 const mapsUrl = a => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(a);
 const addrLine = m => m.address ? `<a class="addr" href="${mapsUrl(m.address)}" target="_blank" rel="noopener">📍 ${esc(m.address)} <span>Itinéraire</span></a>` : "";
 const isPlayed = m => m.status === "done" || (!notStarted(m) && (!m.date || m.date < todayIso()));

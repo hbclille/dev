@@ -1,6 +1,6 @@
 /* HBCL · Compo sur le terrain */
 "use strict";
-/* ---- line-up on a handball court ---- */
+/* ---- compo placée sur un terrain de handball ---- */
 const SLOTS = [
   {k:"AG",  name:"Ailier gauche",  poste:"Ailier gauche",  x:9,  y:16},
   {k:"ARG", name:"Arrière gauche", poste:"Arrière gauche", x:25, y:45},

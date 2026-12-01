@@ -4,8 +4,7 @@ const OV = {fs:null, db:null};   // rempli par main.js une fois Firebase chargé
 const DEF = {vaselille:"Vaselille", lillicoptere:"Lill'icoptère"};
 let cfg = {}, players = {}, matches = {}, cur = null, unsubEv = null, lastGoal = null, firstEv = true;
 const $ = id => document.getElementById(id);
-const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-const season = m => { if (m.season) return m.season; const d = m.date || today(); const [y, mo] = d.split("-").map(Number); return mo >= 7 ? `${y}-${y + 1}` : `${y - 1}-${y}`; };
+const season = m => { if (m.season) return m.season; const d = m.date || todayIso(); const [y, mo] = d.split("-").map(Number); return mo >= 7 ? `${y}-${y + 1}` : `${y - 1}-${y}`; };
 const teamName = m => { const s = cfg[season(m)] || {}; return s[m.team] || DEF[m.team] || "HBCL"; };
 
 let evs = [], evs2 = [], twinId = null, unsub2 = null, lastSnap = [];

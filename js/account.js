@@ -1,6 +1,5 @@
 /* HBCL · Connexion et compte */
 "use strict";
-/* ---- login / account ---- */
 function viewLogin(){
   if (S.mode !== "cloud") return `<div class="eyebrow">Compte</div><h1>Connexion</h1><div class="empty" style="margin-top:16px"><b>Mode démo</b><span>La connexion sera disponible quand la base Firebase sera branchée.</span></div>`;
   const u = AUTH.user;

@@ -1,5 +1,5 @@
 /* HBCL · Connexion à Firebase (la base est choisie dans firebase-config.js selon l'adresse : vrai site ou version test) */
-/* Firebase: config in firebase-config.js. Without config the site runs in demo mode. */
+/* Sans configuration, le site tourne en mode démo (données locales). */
 const V = "10.12.2";
 try {
   const { firebaseConfig, ADMIN_EMAIL, IS_DEV, prodConfig } = await import("../firebase-config.js");

@@ -1,6 +1,5 @@
 /* HBCL · Saisie en direct (dont le mode derby) */
 "use strict";
-/* ---- live ---- */
 function viewLive(){
   const m = S.matches[S.route.id];
   if (!m) return `<div class="empty"><b>Match introuvable</b><a class="btn" href="#accueil">Retour aux matchs</a></div>`;

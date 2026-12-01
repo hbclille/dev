@@ -15,11 +15,10 @@ function sceneOf(m){
   if (!c.running && (((c.half || 1) === 1 && c.base >= H(m) * 60 - 1) || (c.half === 2 && !(c.base > 0)))) return "half";
   return "live";
 }
-const nrm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 function isDerby(m){
-  const o = nrm(m.opponent); if (!o || !m.team) return false;
+  const o = normTxt(m.opponent); if (!o || !m.team) return false;
   const oth = m.team === "vaselille" ? "lillicoptere" : "vaselille", s = cfg[season(m)] || {};
-  return [DEF[oth], s[oth], oth === "lillicoptere" ? "helicoptere" : "vaselille", oth === "lillicoptere" ? "lille2" : "lille1"].map(nrm).filter(x => x.length > 3).some(n => o.includes(n) || (n.includes(o) && o.length > 5));
+  return [DEF[oth], s[oth], oth === "lillicoptere" ? "helicoptere" : "vaselille", oth === "lillicoptere" ? "lille2" : "lille1"].map(normTxt).filter(x => x.length > 3).some(n => o.includes(n) || (n.includes(o) && o.length > 5));
 }
 function vsBlock(m, mid){
   return `${isDerby(m) ? '<div class="derbytag">🔥 Derby lillois 🔥</div>' : ""}<div class="vs"><div class="t">${crest}<span>${esc(teamName(m))}</span></div><div class="mid ${mid ? "" : "v"}">${mid || "VS"}</div><div class="t"><span>${esc(m.opponent || "Adversaire")}</span>${oppCrest(m)}</div></div>`;

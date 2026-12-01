@@ -2,11 +2,11 @@
 "use strict";
 function pick(){
   if (q.get("m")) return matches[q.get("m")] ? q.get("m") : null;
-  const live = Object.entries(matches).filter(([, m]) => m.status !== "done" && (clockOf(m).running || m.date === today() || (m.clock && m.clock.startedAt && Date.now() - m.clock.startedAt < 4 * 3600e3)));
+  const live = Object.entries(matches).filter(([, m]) => m.status !== "done" && (clockOf(m).running || m.date === todayIso() || (m.clock && m.clock.startedAt && Date.now() - m.clock.startedAt < 4 * 3600e3)));
   live.sort((a, b) => (clockOf(b[1]).running - clockOf(a[1]).running) || ((b[1].clock || {}).startedAt || 0) - ((a[1].clock || {}).startedAt || 0) || ((b[0] === cur) - (a[0] === cur)) || ((a[1].team === "vaselille") - (b[1].team === "vaselille")) * -1);
   if (live.length) return live[0][0];
   if (["wait", "pre"].includes(q.get("scene"))){ // écran d'attente ou avant-match : le prochain match
-    const up = Object.entries(matches).filter(([, m]) => m.status !== "done" && (m.date || "") >= today()).sort((a, b) => ((a[1].date || "") + (a[1].time || "")).localeCompare((b[1].date || "") + (b[1].time || "")));
+    const up = Object.entries(matches).filter(([, m]) => m.status !== "done" && (m.date || "") >= todayIso()).sort((a, b) => ((a[1].date || "") + (a[1].time || "")).localeCompare((b[1].date || "") + (b[1].time || "")));
     if (up.length) return up[0][0];
   }
   // pas de match en cours : on garde l'écran de fin du dernier match pendant 2 h
@@ -39,7 +39,7 @@ function draw(){
     e.classList.remove("on");
   } else e.classList.remove("on");
 }
-let excl = [];   // active 2-minute suspensions
+let excl = [];   // exclusions de 2 minutes en cours
 function tick(){
   const m = cur && matches[cur]; if (!m) return;
   const now = elapsed(m), half = clockOf(m).half || 1;

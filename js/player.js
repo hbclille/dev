@@ -1,6 +1,5 @@
 /* HBCL · Fiche joueur */
 "use strict";
-/* ---- player card ---- */
 
 /* confidentialité : seule l'année de naissance est enregistrée (la fiche joueur est publique) ; âge = celui atteint dans l'année */
 const birthYearOf = p => { const y = +(p.birthYear || String(p.birth || "").slice(0, 4)); return y > 1900 && y <= new Date().getFullYear() ? y : null; };
@@ -34,7 +33,7 @@ function viewPlayer(){
   const rowIds = new Set(rows.map(r => r.m.id));
   const gk7 = (S.allEvents || []).filter(e => e.kind === "gb" && e.pid === pid && e.seven && rowIds.has(e.matchId));
   const gk7s = gk7.filter(e => e.res === "arret").length, gk7c = gk7.filter(e => e.res !== "cote").length;
-  // team ranking (goals)
+  // rang dans l'équipe (buts)
   const tally = {}; for (const e of (S.allEvents || [])) if (e.kind === "tir" && e.res === "but") tally[e.pid] = (tally[e.pid] || 0) + 1;
   const rank = sum.buts ? 1 + Object.values(tally).filter(v => v > sum.buts).length : null;
   const mj = rows.length, last = rows[rows.length - 1];

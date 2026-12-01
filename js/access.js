@@ -1,6 +1,5 @@
 /* HBCL · Gestion des accès (admin), copie des données en version test, photos */
 "use strict";
-/* ---- access management (admin) ---- */
 function playerOpts(sel, onlyFree){
   const linked = new Set(AUTH.links.map(l => l.pid));
   return `<option value="">— aucune fiche —</option>` + playersArr().filter(p => p.active !== false && (!onlyFree || !linked.has(p.id) || p.id === sel)).map(p => `<option value="${p.id}" ${sel === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("");
@@ -29,7 +28,6 @@ async function migrateBirths(){
   const todo = Object.entries(S.players).filter(([, p]) => p.birth); if (!Object.keys(S.players).length) return;
   birthMigrated = true;
   for (const [id, p] of todo){ const x = {...strip(p), birthYear:birthYearOf(p)}; delete x.birth; try { await Store.put("players", id, x); } catch(e){} }
-  if (todo.length) console.info(`Dates de naissance réduites à l'année : ${todo.length} fiches`);
 }
 function viewAccess(){
   const eds = AUTH.editors, reqs = AUTH.requests, links = AUTH.links;
@@ -144,7 +142,7 @@ async function saveTeamNames(){
   const all = {...(S.teamCfg || {}), [sn]:names};
   try { await Store.put("config", "teams", {seasons:all}); toast("Noms enregistrés pour " + sn.replace("-", "–")); } catch(e){}
 }
-/* Player photo: shrunk in the browser (portrait 360x450 JPEG, ~30 KB) and stored in the player's sheet. */
+/* Photo du joueur : réduite dans le navigateur (portrait 360×450 en JPEG, ~30 Ko) puis enregistrée dans sa fiche. */
 async function savePhoto(pid, file){
   try {
     toast("Préparation de la photo…");
@@ -153,7 +151,7 @@ async function savePhoto(pid, file){
     const W = 360, H = 450, sw = src.width, sh = src.height, r = Math.max(W / sw, H / sh);
     const c = document.createElement("canvas"); c.width = W; c.height = H;
     const g = c.getContext("2d"); g.fillStyle = "#16150F"; g.fillRect(0, 0, W, H);
-    // crop to portrait, keep the top of the frame (faces)
+    // recadrage en portrait, en gardant le haut de l'image (les visages)
     const dw = sw * r, dh = sh * r; g.drawImage(src, (W - dw) / 2, Math.min(0, (H - dh) * 0.25), dw, dh);
     let q = 0.82, url = c.toDataURL("image/jpeg", q);
     while (url.length > 120000 && q > 0.4){ q -= 0.1; url = c.toDataURL("image/jpeg", q); }
@@ -201,7 +199,7 @@ async function inviteEditor(name, email){
     if (role === "player" && !pid){ toast("Choisis sa fiche joueur, ou donne-lui un rôle Liveur."); return; }
     await setRole(email, role, name.trim());
     if (pid) await setLink(email, pid, name.trim());
-    // create the account with a throwaway password, without logging the admin out
+    // crée le compte avec un mot de passe jetable, sans déconnecter l'admin
     const sec = FB.initializeApp(FB.config, "invite-" + Date.now());
     const sa = FB.au.getAuth(sec);
     try { await FB.au.createUserWithEmailAndPassword(sa, email, randomPwd()); }
@@ -212,19 +210,4 @@ async function inviteEditor(name, email){
     toast(`Accès donné : ${esc(name)} reçoit un e-mail pour choisir son mot de passe`);
     document.getElementById("invform").reset();
   } catch(e){ if (e && e.code && e.code.startsWith("auth/")) toast(authMsg(e)); else handleWriteError(e); }
-}
-async function importSeed(){
-  const FB = Store.fb; if (!FB) return;
-  try {
-    toast("Import en cours…");
-    const d = await (await fetch("data/import.json")).json();
-    const ops = [];
-    for (const c of ["players","matches","events"]) for (const [id, v] of Object.entries(d[c] || {})) ops.push([c, id, v]);
-    for (let i = 0; i < ops.length; i += 400){
-      const b = FB.fs.writeBatch(FB.db);
-      for (const [c, id, v] of ops.slice(i, i + 400)) b.set(FB.fs.doc(FB.db, c, id), v);
-      await b.commit();
-    }
-    S.allEvents = null; toast(`Import terminé : ${ops.length} éléments`);
-  } catch(e){ handleWriteError(e); }
 }

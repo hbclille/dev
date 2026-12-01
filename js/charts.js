@@ -1,6 +1,6 @@
 /* HBCL · Graphiques SVG et horloge */
 "use strict";
-/* ---------------- charts (SVG, measured) ---------------- */
+/* ---- graphiques (SVG, mesurés à la taille de leur boîte) ---- */
 function niceMax(v){ const raw = v / 4; const p = Math.pow(10, Math.floor(Math.log10(Math.max(1, raw)))); for (const m of [1, 2, 5, 10]) if (m * p >= raw) return Math.max(4, m * p * 4); return v; }
 function drawCharts(){
   for (const c of CHARTS){
@@ -76,7 +76,7 @@ function drawCharts(){
 }
 let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(drawCharts, 150); });
 
-/* ---------------- clock tick ---------------- */
+/* ---- chrono : rafraîchi chaque seconde sans tout redessiner ---- */
 function tick(){
   if (S.route.view !== "live" && S.route.view !== "direct") return;
   const m = S.matches[S.route.id]; if (!m) return;

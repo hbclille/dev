@@ -1,6 +1,5 @@
 /* HBCL · Formulaire de match et convocation */
 "use strict";
-/* ---- form ---- */
 function draftFor(){
   if (S.ui.draft) return S.ui.draft;
   if (S.route.view === "edit"){

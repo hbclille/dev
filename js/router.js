@@ -1,6 +1,5 @@
 /* HBCL · Routes (#accueil, #live-…), navigation, derby (fiches jumelles) */
 "use strict";
-/* ---------------- router ---------------- */
 function parseHash(){
   const h = (location.hash || "#accueil").slice(1);
   const dm = h.match(/^direct(?:-([A-Za-z0-9]+))?$/); if (dm) return {view:"direct", id:dm[1] || null};

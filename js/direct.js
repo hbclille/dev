@@ -1,6 +1,6 @@
 /* HBCL · Page Direct publique, Twitch, consentement vidéos */
 "use strict";
-/* ---- live page for everyone ---- */
+/* ---- page Direct, ouverte à tous ---- */
 const notStarted = m => !clockOf(m).running && !(clockOf(m).base > 0) && !(m.score && (m.score.us || m.score.them));
 function liveMatches(){
   const today = todayIso();
