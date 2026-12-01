@@ -45,7 +45,7 @@ function paintApp(app, html){
   app.innerHTML = html;
 }
 function render(){
-  syncTwin(); migrateBirths(); maybeAutoRecap();
+  syncTwin(); migrateBirths(); maybeAutoRecap(); actHook();
   banner();
   updateMark();
   try { document.documentElement.style.setProperty("--hdr", document.querySelector(".top").offsetHeight + "px"); } catch(e){}

@@ -17,6 +17,7 @@ et « livrer » un lot = passer sa ligne à `true` (et publier ses règles Fireb
 | `records` | records du club / de la saison, course au meilleur buteur et gardien, jalons de carrière | non | prêt |
 | `pronos` | pronostics de score avant match + classement, vote « MVP du public » 48 h après | **oui** (pronos, votes) | prêt, règles à publier |
 | `chat` | chat Twitch à côté du direct vidéo (page Direct), masquable, bouton « écrire dans une fenêtre Twitch » | non | **en prod le 01/12/2026** |
+| `activite` | fréquentation : console admin (page Accès, par mois / par année : visites, membres, temps passé, classement), 👑 Supporter du mois (carte à collectionner, rétro du mois) | **oui** (stats, activity) | en test, règles à publier |
 | `photos` | galerie (onglet Photos) + récompenses (cartes 📸 Star des tribunes, 📷 Paparazzi, 🏆 En couverture ; cadre « flash » Star du mois) : publication par tout compte connecté, lien match / événement du club / rien, tags joueurs (refus possible), réactions, classements, « Ses photos » sur la fiche, photos dans la rétro du mois et en fond du visuel résultat | **oui** (photos, photoData, photoReacts, photoFlags, champ noTag) : publiées en test le 01/12, à publier en prod | en test |
 
 ## Historique

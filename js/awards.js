@@ -90,9 +90,11 @@ const CARD_SETS = [
   {key:"gk", name:"Le Mur", tiers:[1, 3, 5], icon:"🧤", who:(p, gk) => gk},
   {key:"donkey", name:"Bonnet d'âne", tiers:[1, 3, 5], icon:"🫏", fun:true, who:(p, gk) => !gk},
   /* bonus de la galerie photo (lot photos) : hors calcul du cadre shiny, visibles dès la 1re photo */
-  {key:"phTag", name:"Star des tribunes", tiers:[5, 15, 30], icon:"📸", bonus:true, who:() => false},
-  {key:"phShot", name:"Paparazzi", tiers:[5, 20, 50], icon:"📷", bonus:true, who:() => false},
-  {key:"phCover", name:"En couverture", tiers:[1, 3, 5], icon:"🏆", bonus:true, who:() => false},
+  {key:"phTag", name:"Star des tribunes", tiers:[5, 15, 30], icon:"📸", bonus:true, lot:"photos", who:() => false},
+  {key:"phShot", name:"Paparazzi", tiers:[5, 20, 50], icon:"📷", bonus:true, lot:"photos", who:() => false},
+  {key:"phCover", name:"En couverture", tiers:[1, 3, 5], icon:"🏆", bonus:true, lot:"photos", who:() => false},
+  /* bonus fréquentation (lot activite) : 👑 Supporter du mois = le membre le plus présent sur le site ce mois-là */
+  {key:"actMvp", name:"Supporter du mois", tiers:[1, 3, 5], icon:"👑", bonus:true, lot:"activite", who:() => false},
 ];
 /* gardien : coché comme tel, poste « Gardien », ou trophée de meilleur gardien déjà gagné */
 const isKeeper = (p, all) => !!p.gk || p.poste === "Gardien" || (all && all.gk.length > 0);
@@ -129,6 +131,11 @@ const CARD_TXT = {
     argent:["{n} photos publiées : {p} est la mémoire du club.", "Rien n'échappe à l'objectif de {p}. Même pas les ratés à l'échauffement."],
     or:["{n} photos : {p} mérite une carte de presse et un gilet à poches.", "{p} a publié plus de photos que l'équipe n'a marqué de buts. Respect."],
   },
+  actMvp:{
+    bronze:["{p} a usé le site plus que ses baskets ce mois-ci : Supporter du mois !", "Premier titre de Supporter du mois pour {p}. Le F5 n'a plus de secret pour lui."],
+    argent:["{n} fois Supporter du mois : {p} connaît le site par cœur, virgules comprises.", "On soupçonne {p} d'avoir mis le site en page d'accueil. {n} couronnes."],
+    or:["{n} couronnes de Supporter du mois. {p} habite pratiquement dans l'onglet Direct.", "Si le site avait une clé, {p} l'aurait. {n} fois Supporter du mois."],
+  },
   phCover:{
     bronze:["{p} fait la une : présent·e sur la photo du mois !", "Première couverture pour {p}. Le magazine du club est en rupture de stock."],
     argent:["{n} couvertures pour {p}. Le photogénique du club, c'est acté.", "{p} et l'objectif, c'est une histoire d'amour : {n} unes."],
@@ -144,8 +151,8 @@ const hashStr = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.cha
 function playerCards(pid, preview){
   const p = pl(pid), {all} = playerTrophies(pid), gk = isKeeper(p, all);
   // aperçu (admin) : toutes les cartes, débloquées au plus haut niveau, pour voir à quoi elles ressemblent
-  const cnt = c => c.bonus ? (typeof photoCount === "function" ? photoCount(pid, c.key) : 0) : all[c.key].length;
-  return CARD_SETS.filter(c => (!c.bonus || feat("photos")) && (preview || c.who(p, gk) || cnt(c))).map(c => {
+  const cnt = c => !c.bonus ? all[c.key].length : c.lot === "activite" ? (typeof actWinsOf === "function" ? actWinsOf(pid) : 0) : (typeof photoCount === "function" ? photoCount(pid, c.key) : 0);
+  return CARD_SETS.filter(c => (!c.bonus || feat(c.lot)) && (preview || c.who(p, gk) || cnt(c))).map(c => {
     const n = preview ? c.tiers[c.tiers.length - 1] : cnt(c), tier = c.tiers.filter(t => n >= t).length - 1;
     const next = c.tiers.find(t => n < t) || null;
     const tiers3 = c.tiers.length === 1 ? ["or"] : TIER;
@@ -183,7 +190,7 @@ function cardStats(pid){
 const STARS = {bronze:"★", argent:"★★", or:"★★★"};
 function cardFace(pid, c, big){
   const p = pl(pid), tid = teamIdByName(p.team), team = tid ? teamName(tid, curSeason()) : p.team || "HBCL";
-  const SETS = CARD_SETS.filter(x => !x.bonus || feat("photos")), no = String(SETS.findIndex(x => x.key === c.key) + 1).padStart(2, "0");
+  const SETS = CARD_SETS.filter(x => !x.bonus || feat(x.lot)), no = String(SETS.findIndex(x => x.key === c.key) + 1).padStart(2, "0");
   const st = big && c.unlocked ? cardStats(pid) : null;
   return `<div class="hcard ${c.unlocked ? "t-" + c.tier : "locked"} ${c.fun ? "fun" : ""} ${big ? "big" : ""} k-${c.key}">
     <div class="hc-in">
@@ -223,14 +230,14 @@ const FRAME_BANNER = {
 function cardsBlock(pid){
   if (!feat("gamification")) return "";
   const cards = playerCards(pid), got = cards.filter(c => c.unlocked).length, pv = S.ui.cardPreview === pid;
-  const prev = pv ? CARD_SETS.filter(c => !c.bonus || feat("photos")).flatMap(c => c.tiers.map(n => {
+  const prev = pv ? CARD_SETS.filter(c => !c.bonus || feat(c.lot)).flatMap(c => c.tiers.map(n => {
     const x = playerCards(pid, true).find(y => y.key === c.key); const tier = c.tiers.filter(t => n >= t).length - 1;
     return {...x, n, tier:c.tiers.length > 1 ? TIER[tier] : "or"}; })) : [];
   const fr = photoFrame(pid), fpv = S.ui.framePreview && S.ui.framePreview.pid === pid ? S.ui.framePreview.lvl : null;
   return `<div class="section">${fr ? `<div class="shinybanner f-${fr}">${FRAME_BANNER[fr]}</div>` : ""}<h3>Cartes <span class="muted" style="font-size:13px;font-weight:500">${got}/${cards.length} débloquée${got > 1 ? "s" : ""}</span>
     ${isAdmin() ? `<button class="btn small" data-act="card-preview" data-id="${pid}" style="float:right">${pv ? "Fermer l'aperçu" : "👀 Aperçu de toutes les cartes"}</button>` : ""}</h3>
     <div class="cardrow">${cards.map(c => `<button class="cardbtn" data-act="${c.unlocked ? "card-open" : "card-locked"}" data-id="${pid}" data-k="${c.key}" aria-label="Carte ${esc(c.name)}">${cardFace(pid, c, false)}</button>`).join("")}</div>
-    <p class="muted" style="font-size:12px;margin:8px 0 0">Bronze au 1er trophée, argent au 3e, or au 5e.${feat("photos") ? " Cartes de la galerie : 📸 tagué·e sur 5, 15, 30 photos · 📷 5, 20, 50 photos publiées · 🏆 1, 3, 5 fois sur la photo du mois (elles ne comptent pas pour le shiny)." : ""} Touche une carte débloquée pour l'agrandir.</p>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">Bronze au 1er trophée, argent au 3e, or au 5e.${feat("photos") ? " Cartes de la galerie : 📸 tagué·e sur 5, 15, 30 photos · 📷 5, 20, 50 photos publiées · 🏆 1, 3, 5 fois sur la photo du mois (elles ne comptent pas pour le shiny)." : ""}${feat("activite") ? " 👑 Supporter du mois : le membre le plus présent sur le site (1, 3, 5 mois)." : ""} Touche une carte débloquée pour l'agrandir.</p>
     ${pv ? `<div class="cardpreview"><span class="eyebrow">Aperçu admin : toutes les cartes et tous les niveaux (rien n'est attribué pour de vrai)</span>
       <div class="row" style="margin:6px 0;gap:6px"><span class="muted" style="font-size:12px">Cadre de la photo :</span>${["bronze", "argent", "shiny", "donkey", ...(feat("photos") ? ["star"] : [])].map(l => `<button class="btn small ${fpv === l ? "primary" : ""}" data-act="frame-preview" data-id="${pid}" data-lvl="${l}">${FRAME_LABEL[l]}</button>`).join("")}</div>
       <div class="cardrow">${prev.map(c => `<button class="cardbtn" data-act="card-open" data-id="${pid}" data-k="${c.key}" data-n="${c.n}">${cardFace(pid, c, false)}</button>`).join("")}</div></div>` : ""}</div>`;

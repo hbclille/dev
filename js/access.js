@@ -81,7 +81,7 @@ function viewAccess(){
       <div class="row"><div class="seg">${Object.entries(IST).map(([k, l]) => `<button data-act="idea-st" data-id="${esc(i.id)}" data-st="${k}" aria-pressed="${(i.status || "new") === k}">${l}</button>`).join("")}</div>
         <button class="btn small sp ${S.ui.confirm === "id-" + i.id ? "danger" : ""}" data-act="idea-del" data-id="${esc(i.id)}">${S.ui.confirm === "id-" + i.id ? "Confirmer" : "Supprimer"}</button></div>
     </div>`).join("")}</div>` : `<div class="empty">Aucune idée pour l'instant. Le bouton « 💡 Une idée ? » est en bas à droite de toutes les pages.</div>`}</div>`;
-  return `<div class="eyebrow">Administration</div><h1>Accès</h1>
+  return `<div class="eyebrow">Administration</div><h1>Accès</h1>${actConsole()}
   ${window.HBCL_FB && window.HBCL_FB.IS_DEV ? `<div class="section derbyhint" style="border-color:#7C3AED;background:color-mix(in srgb,#7C3AED 12%,var(--surface))"><h3 style="margin:0 0 6px">🧪 Version test : données</h3>
     <p style="margin:0 0 8px">Recopie ici les joueurs, matchs, actions et réglages du vrai site, pour tester sur du réaliste. Ça remplace les données de test du même nom ; le vrai site n'est jamais modifié. Les comptes et les accès restent propres à la version test.</p>
     <button class="btn primary" data-act="copy-prod">Recopier les données du vrai site</button></div>` : ""}

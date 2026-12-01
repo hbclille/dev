@@ -96,6 +96,7 @@ function recapSlides(ym){
   const next = typeof upcomingMatches === "function" ? upcomingMatches().slice(0, 3) : [];
   slides.push({cls:"st-end", html:`<small>${L}</small><h2>À suivre…</h2>
     ${donk ? `<div class="st-fact"><span>🫏</span><div><small>Bonnet d'âne du mois (avec tendresse)</small><b>${esc(pl(donk[0]).name)}</b><em>Le mois prochain, c'est le bon !</em></div></div>` : ""}
+    ${feat("activite") && actWinners()[ym] ? `<div class="st-fact"><span>👑</span><div><small>Supporter du mois (le plus présent sur le site)</small><b>${esc(actWinners()[ym].name)}</b><em>${actWinners()[ym].days} jours de visite · ${fmtDur(actWinners()[ym].seconds)}</em></div></div>` : ""}
     ${next.length ? `<div class="st-next"><small>Prochains matchs</small>${next.map(m => `<div><b>${esc(mTeamName(m))}</b> – ${esc(m.opponent || "")} <span>${esc(fmtDate(m.date))}${m.time ? " · " + esc(m.time.replace(":", "h")) : ""}</span></div>`).join("")}</div>` : ""}
     <p class="st-hint">Allez le HBCL ! 💛🖤</p>`});
   return slides;
