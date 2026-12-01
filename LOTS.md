@@ -12,8 +12,8 @@ et « livrer » un lot = passer sa ligne à `true` (et publier ses règles Fireb
 | Interrupteur | Contenu | Règles Firebase | Statut |
 |---|---|---|---|
 | `gamification` | trophées du match, palmarès, cartes (bronze/argent/or), cadres photo et shiny, rétro du mois en stories + pastilles | non | prêt |
-| `prochain` | encart « prochain match » avec compte à rebours, ajout au calendrier (.ics avec rappel) | non | prêt |
-| `partage` | visuels story 1080×1920 : résultat du match, stats de saison d'un joueur | non | prêt |
+| `prochain` | encart « prochain match » avec compte à rebours, ajout au calendrier (.ics avec rappel) | non | **en prod le 01/12/2026** |
+| `partage` | visuels story 1080×1920 : résultat du match, stats de saison d'un joueur | non | **en prod le 01/12/2026** |
 | `records` | records du club / de la saison, course au meilleur buteur et gardien, jalons de carrière | non | prêt |
 | `pronos` | pronostics de score avant match + classement, vote « MVP du public » 48 h après | **oui** (pronos, votes) | prêt, règles à publier |
 

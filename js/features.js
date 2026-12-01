@@ -4,8 +4,8 @@
 "use strict";
 const LOTS = {
   gamification: false,  // trophées du match, palmarès, cartes à collectionner, cadres photo, rétro du mois en stories
-  prochain:     false,  // encart « prochain match » avec compte à rebours, ajout au calendrier du téléphone
-  partage:      false,  // visuels à partager (story Instagram du résultat, carte joueur)
+  prochain:     true,   // encart « prochain match » avec compte à rebours, ajout au calendrier du téléphone
+  partage:      true,   // visuels à partager (story Instagram du résultat, carte joueur)
   records:      false,  // records du club, jalons de carrière, course au meilleur buteur
   pronos:       false,  // pronostics avant match et vote « MVP du public » (règles Firebase à publier)
 };
