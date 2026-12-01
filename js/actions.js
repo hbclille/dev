@@ -155,6 +155,7 @@ document.addEventListener("click", async ev => {
     case "ev-goto": { ev.preventDefault(); const el = document.getElementById("ev-" + t.dataset.id); if (el){ el.scrollIntoView({behavior:"smooth", block:"center"}); el.classList.add("flashsel"); setTimeout(() => el.classList.remove("flashsel"), 1500); } break; }
     case "cal-scroll": { const el = $("#calstrip"); S.ui.calUser = true; if (el) el.scrollBy({left:+t.dataset.d * el.clientWidth * .9, behavior:"smooth"}); break; }
     case "cal-today": S.ui.calScroll = null; calPlace(true); break;
+    case "chat-toggle": { S.ui.chatOff = !S.ui.chatOff; const b = t.closest(".tvblock"); if (b) b.classList.toggle("chat-off", !!S.ui.chatOff); break; }
     case "media-ok": setMedia(true); render(); toast("Vidéos activées"); break;
     case "media-no": setMedia(false); toast("Accord retiré"); setTimeout(() => location.reload(), 600); break;
     case "legal-go": { ev.preventDefault(); const id = "lg-" + (t.dataset.sec === "privacy" ? "privacy" : t.dataset.sec === "cookies" ? "cookies" : "mentions");

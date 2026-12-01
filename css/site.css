@@ -443,3 +443,17 @@ img,svg,canvas,select,input{max-width:100%}
   .filters label.f{flex:1 1 140px}.filters select{width:100%}
   h1{font-size:clamp(30px,9vw,44px);overflow-wrap:anywhere}
 }
+/* direct vidéo + chat Twitch */
+.tvblock{margin-top:14px}
+.tvblock .tv{margin-top:0}
+.tvwrap.with-chat{display:grid;grid-template-columns:1fr;gap:10px}
+.tvchat{height:330px;border-radius:var(--r);overflow:hidden;background:var(--surface);border:1px solid var(--line)}
+.tvchat iframe{width:100%;height:100%;border:0;display:block}
+@media (min-width:900px){.tvwrap.with-chat{grid-template-columns:minmax(0,1fr) 340px}.tvchat{height:auto}}
+.tvblock.chat-off .tvwrap.with-chat{grid-template-columns:1fr}
+.tvblock.chat-off .tvchat{display:none}
+.tvnote{font-size:12px;margin-top:6px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.tvchat-tools{display:flex;gap:6px;flex-wrap:wrap}
+.tvchat-tools .off,.tvblock.chat-off .tvchat-tools .on{display:none}.tvblock.chat-off .tvchat-tools .off{display:inline}
+.tvchat-help{flex-basis:100%}
+.tvblock.chat-off .tvchat-help{display:none}

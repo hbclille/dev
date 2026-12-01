@@ -16,6 +16,7 @@ et « livrer » un lot = passer sa ligne à `true` (et publier ses règles Fireb
 | `partage` | visuels story 1080×1920 : résultat du match, stats de saison d'un joueur | non | **en prod le 01/12/2026** |
 | `records` | records du club / de la saison, course au meilleur buteur et gardien, jalons de carrière | non | prêt |
 | `pronos` | pronostics de score avant match + classement, vote « MVP du public » 48 h après | **oui** (pronos, votes) | prêt, règles à publier |
+| `chat` | chat Twitch à côté du direct vidéo (page Direct), masquable, bouton « écrire dans une fenêtre Twitch » | non | **en prod le 01/12/2026** |
 
 ## Historique
 
@@ -28,4 +29,5 @@ et « livrer » un lot = passer sa ligne à `true` (et publier ses règles Fireb
 | Overlay rangé en 6 fichiers + calcul des stats commun au site (js/shared.js) ; textes neutres en derby | prod | 2026-12-01 | 2026-12-01 | |
 | Nettoyage : code mort retiré, commentaires en français, logo sorti du code (img/hbcl-96.png), doublons site/overlay supprimés | prod | 2026-12-01 | 2026-12-01 | |
 | Gamification : trophées de chaque match (MVP, meilleur buteur, meilleure buteuse, meilleur gardien, bonnet d'âne), palmarès par saison sur la fiche joueur, cartes à collectionner (bronze / argent / or), rétro du mois en stories + pastilles des mois passés (Calendrier et Saison), cartes selon le poste, phrases par niveau, cadre photo bronze / argent / shiny selon la collection, « shiny d'âne » (5 bonnets), bonnet d'âne en 3 niveaux | dev | 2026-12-01 | | à tester par Jules ; rien n'est stocké en base, tout est calculé |
-| Intégration au site du club (handballclublille.fr/hbcl-stats/) : adresse publique dans les visuels, l'agenda et les messages, lecteur Twitch autorisé dans l'iframe, adresse de la page transmise au site du club | test | 2026-12-01 | | à passer en prod |
+| Intégration au site du club (handballclublille.fr/hbcl-stats/) : adresse publique dans les visuels, l'agenda et les messages, lecteur Twitch autorisé dans l'iframe, adresse de la page transmise au site du club | prod | 2026-12-01 | 2026-12-01 | |
+| Direct : le lecteur Twitch ne se recharge plus à chaque but saisi (bloc vidéo gardé entre deux affichages) | prod | 2026-12-01 | 2026-12-01 | correctif, sans interrupteur |

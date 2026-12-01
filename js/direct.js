@@ -53,8 +53,16 @@ function twitchEmbed(m){
   // uniquement quand la chaîne est réellement en live
   if (TV.live !== true) return "";
   if (!mediaOk()) return `<div class="section">${mediaGate("Le match est diffusé en direct sur Twitch", "https://www.twitch.tv/" + ch)}</div>`;
-  return `<div class="tv"><iframe src="https://player.twitch.tv/?channel=${ch}&${twitchParents()}&muted=true&autoplay=true" allowfullscreen title="Direct vidéo Twitch"></iframe></div>
-    <div class="muted" style="font-size:12px;margin-top:4px">Vidéo en direct sur <a href="https://www.twitch.tv/${ch}" target="_blank" rel="noopener">twitch.tv/${ch}</a> · le son est coupé au départ, touche l'image pour l'activer.</div>`;
+  const chat = feat("chat"), dark = document.documentElement.dataset.theme === "dark" || (document.documentElement.dataset.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const key = ch + (chat ? "+chat" + (dark ? "-dark" : "") : "");
+  return `<!--keep:${key}--><div data-keep="${key}" class="tvblock${chat && S.ui.chatOff ? " chat-off" : ""}">
+    <div class="tvwrap${chat ? " with-chat" : ""}"><div class="tv"><iframe src="https://player.twitch.tv/?channel=${ch}&${twitchParents()}&muted=true&autoplay=true" allowfullscreen title="Direct vidéo Twitch"></iframe></div>
+    ${chat ? `<div class="tvchat"><iframe src="https://www.twitch.tv/embed/${ch}/chat?${twitchParents()}${dark ? "&darkpopout" : ""}" title="Chat du direct Twitch"></iframe></div>` : ""}</div>
+    <div class="muted tvnote">Vidéo en direct sur <a href="https://www.twitch.tv/${ch}" target="_blank" rel="noopener">twitch.tv/${ch}</a> · le son est coupé au départ, touche l'image pour l'activer.
+      ${chat ? `<span class="tvchat-tools"><button class="btn small" data-act="chat-toggle"><span class="on">💬 Masquer le chat</span><span class="off">💬 Afficher le chat</span></button>
+        <a class="btn small" href="https://www.twitch.tv/popout/${ch}/chat?popout=" target="_blank" rel="noopener">Écrire dans une fenêtre Twitch ↗</a></span>
+        <span class="tvchat-help">Pour écrire, connecte-toi à ton compte Twitch (gratuit) dans le chat. Si la connexion ne passe pas ici, utilise le bouton « fenêtre Twitch ».</span>` : ""}</div>
+  </div><!--/keep-->`;
 }
 function viewDirect(){
   const lives = liveMatches(), m = S.matches[S.route.id];
