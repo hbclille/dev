@@ -53,7 +53,7 @@ function twitchEmbed(m){
   // uniquement quand la chaîne est réellement en live
   if (TV.live !== true) return "";
   if (!mediaOk()) return `<div class="section">${mediaGate("Le match est diffusé en direct sur Twitch", "https://www.twitch.tv/" + ch)}</div>`;
-  return `<div class="tv"><iframe src="https://player.twitch.tv/?channel=${ch}&parent=${location.hostname}&muted=true&autoplay=true" allowfullscreen title="Direct vidéo Twitch"></iframe></div>
+  return `<div class="tv"><iframe src="https://player.twitch.tv/?channel=${ch}&${twitchParents()}&muted=true&autoplay=true" allowfullscreen title="Direct vidéo Twitch"></iframe></div>
     <div class="muted" style="font-size:12px;margin-top:4px">Vidéo en direct sur <a href="https://www.twitch.tv/${ch}" target="_blank" rel="noopener">twitch.tv/${ch}</a> · le son est coupé au départ, touche l'image pour l'activer.</div>`;
 }
 function viewDirect(){

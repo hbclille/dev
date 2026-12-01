@@ -25,9 +25,8 @@ function standingsBlock(team){
 }
 /* ---- replays & capsules vidéo (Twitch, YouTube…) ---- */
 function videoEmbed(url){
-  const host = location.hostname || "hbclille.github.io";
-  let m = url.match(/twitch\.tv\/videos\/(\d+)/); if (m) return `https://player.twitch.tv/?video=${m[1]}&parent=${host}&autoplay=false`;
-  m = url.match(/clips\.twitch\.tv\/([\w-]+)/) || url.match(/twitch\.tv\/\w+\/clip\/([\w-]+)/); if (m) return `https://clips.twitch.tv/embed?clip=${m[1]}&parent=${host}&autoplay=false`;
+  let m = url.match(/twitch\.tv\/videos\/(\d+)/); if (m) return `https://player.twitch.tv/?video=${m[1]}&${twitchParents()}&autoplay=false`;
+  m = url.match(/clips\.twitch\.tv\/([\w-]+)/) || url.match(/twitch\.tv\/\w+\/clip\/([\w-]+)/); if (m) return `https://clips.twitch.tv/embed?clip=${m[1]}&${twitchParents()}&autoplay=false`;
   m = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{6,})/); if (m) return `https://www.youtube-nocookie.com/embed/${m[1]}`;
   return null;
 }

@@ -51,7 +51,7 @@ async function shareResult(m, evs){
   const aw = matchAwards(m, evs); y += 20;
   const line = [aw.mvp ? `⭐ MVP : ${pl(aw.mvp.pid).name}` : "", aw.gk ? `🧤 ${pl(aw.gk.pid).name} : ${st.G[aw.gk.pid].arrets} arrêts` : ""].filter(Boolean);
   for (const l of line){ x.save(); x.fillStyle = "rgba(0,0,0,.22)"; x.beginPath(); x.roundRect(110, y - 54, SW - 220, 80, 40); x.fill(); x.restore(); txt(x, l, SW / 2, y, 44, {c:"#fff", w:800, max:820}); y += 105; }
-  txt(x, "Handball Club de Lille · hbclille.github.io", SW / 2, SH - 90, 34, {c:ink, w:600});
+  txt(x, "Handball Club de Lille · " + PUBLIC_HOST, SW / 2, SH - 90, 34, {c:ink, w:600});
   await finish(c, `HBCL-${m.date}-${normTxt(m.opponent || "match")}.png`);
 }
 
@@ -82,7 +82,7 @@ async function sharePlayer(pid){
   tiles.forEach(([v, l], i) => { const X = 140 + (i % 2) * 420, Y = 1260 + Math.floor(i / 2) * 260;
     x.save(); x.fillStyle = "rgba(0,0,0,.22)"; x.beginPath(); x.roundRect(X, Y, 380, 220, 30); x.fill(); x.restore();
     txt(x, v, X + 190, Y + 130, 110, {f:DISPLAY, w:900, c:acc === "#16150F" ? "#16150F" : "#F5C400"}); txt(x, l, X + 190, Y + 190, 36, {c:ink, w:700}); });
-  txt(x, "Handball Club de Lille · hbclille.github.io", SW / 2, SH - 90, 34, {c:ink, w:600});
+  txt(x, "Handball Club de Lille · " + PUBLIC_HOST, SW / 2, SH - 90, 34, {c:ink, w:600});
   await finish(c, `HBCL-${normTxt(p.name)}.png`);
 }
 

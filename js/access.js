@@ -40,8 +40,8 @@ function viewAccess(){
       && (!x.verified || (!reqSet.has(x.email) && !linked.has(x.email) && !edSet.has(x.email) && !adm.has(x.email))))
     .sort((a, b) => (b.last || 0) - (a.last || 0));
   const helpMail = x => `mailto:${encodeURIComponent(x.email)}?subject=${encodeURIComponent("Ton compte sur le site du HBCL")}&body=${encodeURIComponent(x.verified
-    ? "Salut ! Ton e-mail est bien validé sur hbclille.github.io, mais ta demande d'accès n'est pas encore partie. Connecte-toi, va dans « Mon compte » et remplis le petit formulaire (équipe, poste) pour que je puisse relier ta fiche joueur.\n\nJules"
-    : "Salut ! Ton compte sur hbclille.github.io est créé mais ton e-mail n'est pas encore validé. Regarde dans tes spams / courrier indésirable : l'e-mail vient de noreply@hbcl-stats.firebaseapp.com. Sinon, connecte-toi puis « Renvoyer l'e-mail », ou utilise « Mot de passe oublié ? ». Si rien n'arrive, recrée un compte avec une adresse Gmail.\n\nJules")}`;
+    ? `Salut ! Ton e-mail est bien validé sur ${PUBLIC_HOST}, mais ta demande d'accès n'est pas encore partie. Connecte-toi, va dans « Mon compte » et remplis le petit formulaire (équipe, poste) pour que je puisse relier ta fiche joueur.\n\nJules`
+    : `Salut ! Ton compte sur ${PUBLIC_HOST} est créé mais ton e-mail n'est pas encore validé. Regarde dans tes spams / courrier indésirable : l'e-mail vient de noreply@hbcl-stats.firebaseapp.com. Sinon, connecte-toi puis « Renvoyer l'e-mail », ou utilise « Mot de passe oublié ? ». Si rien n'arrive, recrée un compte avec une adresse Gmail.\n\nJules`)}`;
   const stuckBlock = `<div class="section" id="stuck"><h3>🆘 Comptes en difficulté${stuck.length ? ` · <span style="color:#E5322D">${stuck.length}</span>` : ""}</h3>
     <p class="muted" style="font-size:13px;margin:0 0 10px">Les personnes qui ont créé un compte mais n'ont pas validé leur e-mail, ou qui l'ont validé sans envoyer de demande. Mis à jour à chacune de leurs connexions.</p>
     ${stuck.length ? `<div class="stack" style="gap:8px">${stuck.map(x => `<div class="form stuckrow"><div class="row">
