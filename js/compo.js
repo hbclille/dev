@@ -51,6 +51,7 @@ function viewCompo(){
       ${edit ? `<select class="possel" data-compoadd="${x.k}"><option value="">+ Ajouter</option>${[...placed].filter(id => !c[x.k].includes(id)).map(id => `<option value="${id}">${esc(pl(id).name)} (actuellement ${SLOTS.find(x => c[x.k].includes(id)).k})</option>`).join("")}${avail.length ? `<optgroup label="Non convoqués">${avail.map(id => `<option value="${id}">${esc(pl(id).name)}</option>`).join("")}</optgroup>` : ""}</select>` : ""}</div></div>`;
   return `<div class="eyebrow">${esc(fmtLongDate(m.date, m.time))}${m.place ? " · " + esc(m.place) : ""}</div>${rdvLine(m)}
   <h1>Compo · ${esc(mTeamName(m))} – ${esc(m.opponent || "")} ${derbyTag(m)}</h1>
+  ${!isPlayed(m) && convIds(m).length ? `<div class="row" style="margin-top:8px">${shareNextBtn(m)}</div>` : ""}
   ${twinOf(m) ? `<div class="row derbysw" style="margin-top:6px">${[m, twinOf(m)].sort((a, b) => tIdx(a.team) - tIdx(b.team)).map(x => `<a class="btn small ${x.id === m.id ? "primary" : ""}" href="#compo-${x.id}">Compo ${esc(mTeamName(x))}${convIds(x).length ? "" : " · à faire"}</a>`).join("")}</div>` : ""}
   ${addrLine(m)}${refsLine(m)}
   ${edit ? `<div class="row" style="margin-top:8px"><a class="btn small" href="#edit-${m.id}">Modifier la convocation</a><button class="btn small" data-act="compo-reset">Repartir des postes de l'effectif</button><span class="muted sp" style="font-size:12px">${m.compo ? "Compo modifiée à la main" : "Compo proposée d'après les postes"}</span></div>` : ""}

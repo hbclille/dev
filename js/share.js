@@ -86,5 +86,34 @@ async function sharePlayer(pid){
   await finish(c, `HBCL-${normTxt(p.name)}.png`);
 }
 
+/* ---- annonce du prochain match, avec la compo si la convocation est faite ---- */
+const siteHost = () => typeof PUBLIC_HOST !== "undefined" ? PUBLIC_HOST : "hbclille.github.io";
+async function shareNext(m){
+  await document.fonts.ready;
+  const team = m.team, ink = inkOf(team), acc = accentOf(team), {c, x} = canvasBase(team), logo = await loadImg("img/hbcl.png");
+  if (logo) x.drawImage(logo, SW / 2 - 100, 110, 200, 200);
+  const k = typeof kickoff === "function" ? kickoff(m) : null, days = k ? Math.round((new Date(m.date) - new Date(todayIso())) / 864e5) : null;
+  txt(x, days === 0 ? "C'EST CE SOIR !" : days === 1 ? "C'EST DEMAIN !" : "PROCHAIN MATCH", SW / 2, 420, 92, {f:DISPLAY, w:900, c:acc});
+  txt(x, mTeamName(m).toUpperCase(), SW / 2, 560, 96, {f:DISPLAY, w:900, c:ink, max:980});
+  txt(x, "VS", SW / 2, 650, 50, {f:DISPLAY, w:900, c:ink});
+  txt(x, (m.opponent || "").toUpperCase(), SW / 2, 750, 96, {f:DISPLAY, w:900, c:ink, max:980});
+  const home = /domicile/i.test(m.place || "");
+  x.save(); x.fillStyle = "rgba(0,0,0,.22)"; x.beginPath(); x.roundRect(110, 800, SW - 220, 190, 36); x.fill(); x.restore();
+  txt(x, fmtLongDate(m.date, m.time), SW / 2, 875, 46, {c:"#fff", w:800, max:820});
+  txt(x, `${home ? "🏠 À domicile" : "🚌 À l'extérieur"}${m.rdv ? " · RDV " + hh(m.rdv) : ""}`, SW / 2, 945, 40, {c:"#fff", w:600, max:820});
+  if (m.address) txt(x, "📍 " + m.address, SW / 2, 1050, 34, {c:ink, w:600, max:940});
+  // compo : convoqués, gardiens en premier
+  const ids = convIds(m).filter(id => S.players[id]), gk = new Set(matchGks(m));
+  const sorted = [...ids].sort((a, b) => (gk.has(b) - gk.has(a)) || pl(a).name.localeCompare(pl(b).name, "fr"));
+  if (sorted.length){
+    txt(x, `LA COMPO · ${sorted.length} CONVOQUÉ${sorted.length > 1 ? "S" : ""}`, SW / 2, 1150, 40, {c:acc, w:900});
+    const cols = sorted.length > 9 ? 2 : 1, per = Math.ceil(sorted.length / cols), size = sorted.length > 14 ? 36 : 42, lh = size + 20;
+    sorted.forEach((id, i) => { const col = Math.floor(i / per), row = i % per, X = cols === 1 ? SW / 2 : (col === 0 ? SW * .29 : SW * .71);
+      txt(x, (gk.has(id) ? "🧤 " : "") + pl(id).name, X, 1225 + row * lh, size, {c:ink, w:700, max:cols === 1 ? 900 : 440}); });
+  } else txt(x, "Venez nombreux nous encourager ! 📣", SW / 2, 1220, 46, {c:ink, w:700});
+  txt(x, "Suivez le match en direct · " + siteHost(), SW / 2, SH - 90, 34, {c:ink, w:600});
+  await finish(c, `HBCL-annonce-${m.date}-${normTxt(m.opponent || "match")}.png`);
+}
+const shareNextBtn = m => feat("partage") ? `<button class="btn small" data-act="share-next" data-id="${m.id}">📣 Partager l'annonce</button>` : "";
 const shareResultBtn = m => feat("partage") ? `<button class="btn small" data-act="share-result" data-id="${m.id}">📸 Partager le résultat</button>` : "";
 const sharePlayerBtn = pid => feat("partage") ? `<button class="btn small" data-act="share-player" data-id="${pid}">📸 Partager mes stats</button>` : "";

@@ -56,6 +56,7 @@ document.addEventListener("click", async ev => {
     case "tab": S.ui.tab = t.dataset.tab; S.ui.confirm = null; render(); break;
     case "share-result": { const m = S.matches[t.dataset.id]; if (!m) break; t.disabled = true; t.textContent = "Préparation…";
       try { await shareResult(m, S.evMatch === m.id ? S.events : (eventsByMatch()[m.id] || [])); } finally { t.disabled = false; t.textContent = "📸 Partager le résultat"; } break; }
+    case "share-next": { const m = S.matches[t.dataset.id]; if (!m) break; t.disabled = true; t.textContent = "Préparation…"; try { await shareNext(m); } finally { t.disabled = false; t.textContent = "📣 Partager l'annonce"; } break; }
     case "share-player": { t.disabled = true; t.textContent = "Préparation…"; try { await sharePlayer(t.dataset.id); } finally { t.disabled = false; t.textContent = "📸 Partager mes stats"; } break; }
     case "vote": await castVote(t.dataset.id, t.dataset.pid); break;
     case "ics": { const m = S.matches[t.dataset.id]; if (m) downloadIcs(m); break; }
