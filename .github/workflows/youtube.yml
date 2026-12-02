@@ -14,6 +14,12 @@ on:
         description: "Mode essai (rien n'est envoyé sur YouTube)"
         type: boolean
         default: true
+      livrer:
+        description: "Mode essai : déposer résumé et miniatures sur une branche « livraison » (pour un envoi à la main)"
+        type: boolean
+        default: false
+permissions:
+  contents: write
 concurrency:
   group: robot-youtube
   cancel-in-progress: false
@@ -52,7 +58,18 @@ jobs:
           ARGS=""
           if [ -n "${{ inputs.match }}" ]; then ARGS="--match ${{ inputs.match }}"; fi
           if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+          if [ "${{ inputs.livrer }}" = "true" ]; then export CRF=24; fi
           python robot/youtube.py $ARGS
+      - name: Livraison (branche temporaire, morceaux de 90 Mo)
+        if: inputs.livrer
+        run: |
+          mkdir -p /tmp/liv && cd /tmp/liv
+          cp /home/runner/work/out/miniature_*.jpg /home/runner/work/out/textes.json .
+          split -b 90m -d /home/runner/work/out/resume.mp4 resume.mp4.part
+          ls -la
+          git init -q -b livraison && git config user.name "Robot HBCL" && git config user.email "robot@hbclille.github.io"
+          git add . && git commit -qm "Livraison ${{ inputs.match }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" livraison
       - name: Fichiers produits (miniatures, textes, résumé)
         if: always() && steps.gate.outputs.skip == '0' && inputs.dry_run
         uses: actions/upload-artifact@v4

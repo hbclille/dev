@@ -215,7 +215,7 @@ class Timeline:
 
 
 # ---------------------------------------------------------------- vidéo
-ENC = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2", "-video_track_timescale", "90000"]
+ENC = ["-c:v", "libx264", "-preset", "veryfast", "-crf", os.environ.get("CRF", "21"), "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2", "-video_track_timescale", "90000"]
 
 
 def probe(f):
