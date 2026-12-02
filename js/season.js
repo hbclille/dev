@@ -11,7 +11,7 @@ const rankLine = m => { const a = ourRow(m.team), b = oppRow(m.opponent); if (!a
   return `<div class="muted" style="font-size:13px">🏆 Classement : ${a ? `${esc(mTeamName(m))} <b>${rankTxt(a)}</b>` : ""}${a && b ? " · " : ""}${b ? `${esc(m.opponent)} <b>${rankTxt(b)}</b>` : ""}</div>`; };
 const rankTxt = r => r ? `${r.rank === 1 ? "1er" : r.rank + "e"} · ${r.pts} pt${r.pts > 1 ? "s" : ""}` : "";
 /* logos des clubs adverses : img/clubs/<nom>.png (ex. roubaix.png), listés ici. Le robot YouTube s'en sert aussi pour les miniatures. */
-const CLUB_LOGOS = ["roubaix"];
+const CLUB_LOGOS = ["roubaix", "mons"];
 const clubKey = name => String(name || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 function clubLogo(name){
   const k = clubKey(name); if (!k) return "";
