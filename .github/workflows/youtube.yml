@@ -36,10 +36,14 @@ jobs:
       YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
       OUT_DIR: /home/runner/work/out
     steps:
-      - name: Rien à faire sans la clé Firebase (hors mode essai)
+      - name: Passage automatique en veille tant que le robot n'est pas branché (clé Firebase + accès YouTube)
         id: gate
         run: |
-          if [ -z "$FIREBASE_SA" ] && [ "${{ github.event_name }}" = "schedule" ]; then echo "skip=1" >> $GITHUB_OUTPUT; else echo "skip=0" >> $GITHUB_OUTPUT; fi
+          # En automatique (toutes les 15 min) : si la clé Firebase n'est pas un JSON complet ou si l'accès YouTube manque,
+          # on ne fait rien et on finit en succès, pour ne pas envoyer d'e-mail d'échec à chaque passage.
+          if [ "${{ github.event_name }}" = "schedule" ] && { [ "${FIREBASE_SA:0:1}" != "{" ] || [ -z "$YT_REFRESH_TOKEN" ]; }; then
+            echo "::notice::Robot en veille : clé Firebase ou accès YouTube pas encore en place."; echo "skip=1" >> $GITHUB_OUTPUT
+          else echo "skip=0" >> $GITHUB_OUTPUT; fi
       - uses: actions/checkout@v4
         if: steps.gate.outputs.skip == '0'
       - uses: actions/setup-python@v5
