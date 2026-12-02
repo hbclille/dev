@@ -28,7 +28,7 @@ jobs:
       YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
       YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
       YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-      OUT_DIR: ${{ runner.temp }}/out
+      OUT_DIR: /home/runner/work/out
     steps:
       - name: Rien à faire sans la clé Firebase (hors mode essai)
         id: gate
@@ -59,7 +59,7 @@ jobs:
         with:
           name: robot-youtube
           path: |
-            ${{ runner.temp }}/out/*.jpg
-            ${{ runner.temp }}/out/textes.json
-            ${{ runner.temp }}/out/resume.mp4
+            /home/runner/work/out/*.jpg
+            /home/runner/work/out/textes.json
+            /home/runner/work/out/resume.mp4
           retention-days: 3
