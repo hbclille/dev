@@ -29,7 +29,7 @@ const ROADMAP = [
    what:"Pronostic du score avant le match et classement, vote du MVP du public pendant 48 h.",
    missing:"Publier ses règles Firebase en prod.", when:"Lun. 4 janv. (une semaine avant le derby du 12)"},
   {id:"records", title:"📈 Records et jalons", status:"ready", lot:"records",
-   what:"Records du club, jalons de carrière, course au meilleur buteur.",
+   what:"Records du club, jalons de carrière, course au meilleur buteur, cartes de carrière à chaque palier, titres sur la fiche (Vétéran, Buteur invétéré…).",
    missing:"Rien.", when:"Vers le 19 janv. (bilan de mi-saison)"},
   {id:"youtube", title:"🎬 Robot YouTube (replay Twitch → match complet + résumé)", status:"blocked", lot:"youtube",
    what:"Un bouton sur le match ; le robot monte le résumé façon Mons (écran titre, tous les buts, feuille de stats, musique avec le live qui remonte quand ça s'anime), les miniatures, les chapitres et publie sur la chaîne.",
