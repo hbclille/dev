@@ -73,7 +73,7 @@ class Base:
 
     @staticmethod
     def _rest_doc(_self, d):
-        return {"id": d["name"].rsplit("/", 1)[1], **{k: self._val(v) for k, v in d.get("fields", {}).items()}}
+        return {"id": d["name"].rsplit("/", 1)[1], **{k: Base._val(v) for k, v in d.get("fields", {}).items()}}
 
     def get(self, coll, id_):
         if self.db:
