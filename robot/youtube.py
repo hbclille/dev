@@ -49,9 +49,11 @@ def run(cmd, **kw):
 class Base:
     """Firebase : avec la clé du compte de service on lit et on écrit tout ; sans clé (mode essai), lecture publique seulement."""
 
-    def __init__(self):
-        sa = os.environ.get("FIREBASE_SA", "").strip()
+    def __init__(self, dry=False):
+        sa = "" if dry else os.environ.get("FIREBASE_SA", "").strip()   # mode essai : lecture publique seulement
         self.db = None
+        if sa and not sa.startswith("{"):
+            raise SystemExit("Le secret FIREBASE_SA doit contenir tout le fichier JSON de la clé (il commence par « { »)")
         if sa:
             import firebase_admin
             from firebase_admin import credentials, firestore
@@ -511,7 +513,7 @@ def main():
     ap.add_argument("--dry-run", action="store_true", default=os.environ.get("DRY_RUN") == "1")
     ap.add_argument("--height", type=int, default=int(os.environ.get("MAX_HEIGHT", 1080)))
     a = ap.parse_args()
-    base = Base()
+    base = Base(dry=a.dry_run)
     if a.match:
         process(base, a.match, a.dry_run, a.height); return
     if not base.db:
