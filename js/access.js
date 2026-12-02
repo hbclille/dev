@@ -105,7 +105,7 @@ function viewAccess(){
          <a class="btn primary" href="https://hbclille.github.io/dev/#acces" target="_blank" rel="noopener">Ouvrir la feuille de route (site de test)</a></div>`],
     ["idees", "💡 Idées", nNew, () => ideaBlock],
     ["reglages", "⚙️ Réglages", 0, () => devBlock + (legacyAccess().split("<!--tail-->")[1] || "")]];
-  let cur = S.ui.admTab || (() => { try { return localStorage.getItem("hbcl-admtab"); } catch(e){ return null; } })() || (reqs.length ? "comptes" : "route");
+  let cur = S.ui.admTab || (() => { try { return localStorage.getItem("hbcl-admtab"); } catch(e){ return null; } })() || "comptes";
   if (!tabs.some(t => t[0] === cur)) cur = "comptes";
   const tab = tabs.find(t => t[0] === cur);
   return `<div class="eyebrow">Administration</div><h1>Admin</h1>
