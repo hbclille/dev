@@ -64,7 +64,7 @@ jobs:
         if: inputs.livrer
         run: |
           mkdir -p /tmp/liv && cd /tmp/liv
-          cp /home/runner/work/out/miniature_*.jpg /home/runner/work/out/textes.json .
+          cp /home/runner/work/out/miniature_*.jpg /home/runner/work/out/textes.json /home/runner/work/out/feuille_stats.png .
           split -b 90m -d /home/runner/work/out/resume.mp4 resume.mp4.part
           ls -la
           git init -q -b livraison && git config user.name "Robot HBCL" && git config user.email "robot@hbclille.github.io"
@@ -77,6 +77,7 @@ jobs:
           name: robot-youtube
           path: |
             /home/runner/work/out/*.jpg
+            /home/runner/work/out/feuille_stats.png
             /home/runner/work/out/textes.json
             /home/runner/work/out/resume.mp4
           retention-days: 3

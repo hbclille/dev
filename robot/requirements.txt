@@ -2,3 +2,5 @@ yt-dlp
 requests
 Pillow
 firebase-admin
+numpy
+scipy

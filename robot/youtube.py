@@ -156,7 +156,10 @@ def match_story(base, mid):
     except Exception:
         comp = "Championnat"
     res = "VICTOIRE" if score["us"] > score["them"] else "DÉFAITE" if score["us"] < score["them"] else "MATCH NUL"
-    return {"m": m, "evs": evs, "goals": goals, "timeline": timeline, "score": score, "scorers": scorers, "summ": summ,
+    mt = {"us": 0, "them": 0}   # score à la mi-temps
+    for x in timeline:
+        if x.get("half", 1) == 1: mt = {"us": x["us"], "them": x["them"]}
+    return {"m": m, "evs": evs, "goals": goals, "timeline": timeline, "score": score, "scorers": scorers, "summ": summ, "players": players, "mt": mt,
             "team": team, "opp": opp, "home": home, "date_txt": date_txt, "venue": venue, "comp": comp, "res": res,
             "first": evs[0]["at"] / 1000 if evs else None, "last": evs[-1]["at"] / 1000 if evs else None}
 
@@ -250,38 +253,250 @@ def font(size, bold=True):
 FONT_FILE = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 
-def build_summary(st, tl, card, out):
-    """Résumé : carte titre (3 s) puis chaque but, avec buteur et score en bas à gauche."""
+INTRO_BARS, OUTRO_BARS = 6, 8                       # en mesures de musique (1,875 s) : écran titre 11,25 s, feuille de stats 15 s
+
+
+def build_summary(st, tl, bg_at, out):
+    """Résumé, la norme depuis Mons : écran titre (~11 s, sur des images du match floutées) → tous les buts →
+    feuille de stats (15 s), avec la musique du club ; le son du live remonte quand ça s'anime et la musique baisse."""
+    from musique import BAR, mixer, synth
     goals = [g for g in st["goals"] if tl.src(g["at"] / 1000)[0]]
     if not goals: raise RuntimeError("Aucun but ne tombe dans l'archive Twitch : impossible de monter le résumé")
     info = probe(tl.parts[0]["file"])
     W, H, fps = info["w"], info["h"], min(info["fps"], 60)
-    clips = []
-    intro = OUT / "s_000.mp4"
-    run(["ffmpeg", "-y", "-v", "error", "-loop", "1", "-t", "3", "-i", card, "-f", "lavfi", "-t", "3", "-i", "anullsrc=r=48000:cl=stereo",
-         "-vf", f"scale={W}:{H}:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2,fps={fps},format=yuv420p", *ENC, "-shortest", intro])
-    clips.append(intro)
     # fusionne les buts trop rapprochés pour éviter de revoir deux fois la même action
     wins = []
     for g in goals:
         a, b = g["at"] / 1000 - CLIP_BEFORE, g["at"] / 1000 + CLIP_AFTER
         if wins and a <= wins[-1]["b"]: wins[-1]["b"] = b; wins[-1]["gs"].append(g)
         else: wins.append({"a": a, "b": b, "gs": [g]})
+    clips, zones, forcer, pos = [], [], [], INTRO_BARS * BAR
+    bf, bt = bg_at
+    clips.append(build_intro(st, bf, bt, W, H, fps, len(goals), sum(w["b"] - w["a"] for w in wins), OUT / "s_000.mp4"))
     fs = max(22, H // 24)
     for i, w in enumerate(wins, 1):
         f, t = tl.src(w["a"] + CLIP_BEFORE)
         t0 = max(0, t - CLIP_BEFORE)
-        label = "   ".join(f"⚽ {g['who']}{' (7 m)' if g['seven'] else ''} · {g['us']}-{g['them']}" for g in w["gs"])
-        tf = OUT / f"lab_{i:03d}.txt"; tf.write_text(label.replace("⚽ ", ""))
+        d = w["b"] - w["a"]
+        label = "   ".join(f"{g['who']}{' (7 m)' if g['seven'] else ''} · {g['us']}-{g['them']}" for g in w["gs"])
+        tf = OUT / f"lab_{i:03d}.txt"; tf.write_text(label)
         draw = (f"drawbox=x=0:y=ih-{int(fs*2.6)}:w=iw:h={int(fs*2.6)}:color=black@0.55:t=fill,"
                 f"drawtext=fontfile={FONT_FILE}:textfile={tf}:fontcolor=0xF5C400:fontsize={fs}:x={fs}:y=h-{int(fs*1.8)}")
         o = OUT / f"s_{i:03d}.mp4"
         vf = f"scale={W}:{H},fps={fps}," + (draw + "," if os.environ.get("CAPTIONS") == "1" else "") + "format=yuv420p"   # l'overlay du live montre déjà buteur et score
-        run(["ffmpeg", "-y", "-v", "error", "-ss", f"{t0:.2f}", "-i", f, "-t", f"{w['b'] - w['a']:.2f}", "-vf", vf, *ENC, o])
-        clips.append(o)
+        run(["ffmpeg", "-y", "-v", "error", "-ss", f"{t0:.2f}", "-i", f, "-t", f"{d:.2f}", "-vf", vf, *ENC, o])
+        d = probe(o)["dur"]
+        zones.append((pos, pos + d))
+        for g in w["gs"]:   # le but et la joie qui suit : le live passe devant la musique
+            tg = pos + (g["at"] / 1000 - w["a"]); forcer.append((tg - 1.0, tg + CLIP_AFTER - 0.5))
+        clips.append(o); pos += d
+    card = stats_card(st, OUT / "feuille_stats.png", W, H)
+    clips.append(still_clip(card, OUTRO_BARS * BAR, W, H, fps, OUT / "s_999.mp4", fade_in=0.6, fade_out=2.5))
     lst = OUT / "summary.txt"; lst.write_text("".join(f"file '{c.name}'\n" for c in clips))
-    run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", "-movflags", "+faststart", out])
+    brut = OUT / "resume_brut.mp4"
+    run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", brut])
+    finish_audio(brut, zones, forcer, out)
     return out, len(goals)
+
+
+def finish_audio(brut, zones, forcer, out):
+    """Pose la musique et le mixage « Mons » sur un montage déjà assemblé."""
+    from musique import BAR, mixer, synth
+    total = probe(brut)["dur"]
+    voix, mus, mix = OUT / "voix.wav", OUT / "musique.wav", OUT / "mix.wav"
+    run(["ffmpeg", "-y", "-v", "error", "-i", brut, "-vn", "-ac", "2", "-ar", "48000", voix])
+    synth(total, mus, intro_bars=INTRO_BARS, outro_bars=OUTRO_BARS)
+    r = mixer(voix, mus, mix, zones, forcer, intro=zones[0][0] if zones else 0)
+    log(f"mixage : seuil {r['seuil_db']} dB, live mis en avant {r['anime_pct']} % du temps")
+    run(["ffmpeg", "-y", "-v", "error", "-i", brut, "-i", mix, "-map", "0:v", "-map", "1:a", "-c:v", "copy",
+         "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out])
+    return out
+
+
+def still_clip(img, dur, W, H, fps, out, fade_in=0.0, fade_out=0.0):
+    vf = f"scale={W}:{H},fps={fps},format=yuv420p"
+    if fade_in: vf += f",fade=in:st=0:d={fade_in}"
+    if fade_out: vf += f",fade=out:st={dur - fade_out:.2f}:d={fade_out}"
+    run(["ffmpeg", "-y", "-v", "error", "-loop", "1", "-t", f"{dur:.3f}", "-i", img, "-f", "lavfi", "-t", f"{dur:.3f}", "-i", "anullsrc=r=48000:cl=stereo",
+         "-vf", vf, *ENC, "-shortest", out])
+    return out
+
+
+def build_intro(st, src, t, W, H, fps, ngoals, slen, out):
+    """Écran titre animé : images du match (floutées, assombries) et, par-dessus, les éléments qui arrivent un à un."""
+    from musique import BAR
+    dur = INTRO_BARS * BAR
+    layers = intro_layers(st, W, H, ngoals, slen + dur + OUTRO_BARS * BAR)
+    ins, fl = [], []
+    if src:
+        ins += ["-ss", f"{max(0, t):.2f}", "-t", f"{dur:.3f}", "-i", str(src)]
+        bg = (f"[0:v]scale={W // 4}:{H // 4},boxblur=6:2,scale={W}:{H},eq=brightness=-0.22:saturation=0.75,"
+              f"fps={fps},setpts=PTS-STARTPTS,fade=in:st=0:d=1.2[bg]")
+    else:
+        ins += ["-f", "lavfi", "-t", f"{dur:.3f}", "-i", f"color=c=0x100f0c:s={W}x{H}:r={fps}"]
+        bg = "[0:v]null[bg]"
+    fl.append(bg)
+    last = "bg"
+    for k, (png, at) in enumerate(layers, 1):
+        ins += ["-loop", "1", "-t", f"{dur:.3f}", "-i", str(png)]
+        fl.append(f"[{k}:v]format=rgba,fade=in:st={at}:d=0.7:alpha=1[l{k}]")
+        fl.append(f"[{last}][l{k}]overlay=0:0:shortest=1[o{k}]"); last = f"o{k}"
+    fl.append(f"[{last}]fade=out:st={dur - 0.5:.2f}:d=0.5,format=yuv420p[v]")
+    na = len(layers) + 1
+    ins += ["-f", "lavfi", "-t", f"{dur:.3f}", "-i", "anullsrc=r=48000:cl=stereo"]
+    run(["ffmpeg", "-y", "-v", "error", *ins, "-filter_complex", ";".join(fl), "-map", "[v]", "-map", f"{na}:a",
+         "-t", f"{dur:.3f}", "-r", str(fps), *ENC, out])
+    return out
+
+
+def intro_layers(st, W, H, ngoals, total):
+    """Calques transparents de l'écran titre (en 1280×720, agrandis à la taille de la vidéo) et leur moment d'apparition."""
+    k = W / 1280
+    def layer():
+        return Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    def F(sz): return font(int(sz * k))
+    out = []
+    # 1. pastille « RÉSUMÉ DU MATCH » + compétition
+    im = layer(); d = ImageDraw.Draw(im)
+    pill = "RÉSUMÉ DU MATCH"; f = F(30); tw = d.textlength(pill, font=f)
+    d.rounded_rectangle((W / 2 - tw / 2 - 26 * k, 70 * k, W / 2 + tw / 2 + 26 * k, 124 * k), radius=int(12 * k), fill=YELLOW)
+    d.text((W / 2, 97 * k), pill, font=f, fill=INK, anchor="mm")
+    d.text((W / 2, 160 * k), st["comp"], font=F(24), fill=(235, 235, 230), anchor="mm", stroke_width=int(2 * k), stroke_fill=(0, 0, 0))
+    out.append((im, 0.6))
+    # 2. les deux équipes (logos + noms)
+    im = layer(); d = ImageDraw.Draw(im)
+    lg = int(190 * k)
+    club = circle_logo(ROOT / "img" / "hbcl.png", lg)
+    slug = re.sub(r"[^a-z0-9]+", "-", fold(st["opp"])).strip("-")
+    logo = next((p for p in sorted((ROOT / "img" / "clubs").glob("*.png")) if f"-{p.stem}-" in f"-{slug}-"), None)
+    opp = circle_logo(logo or st["opp"], lg)
+    im.paste(club, (int(150 * k), int(215 * k)), club); im.paste(opp, (int(W - 150 * k - lg), int(215 * k)), opp)
+    for x, name in ((150 * k + lg / 2, st["team"]), (W - 150 * k - lg / 2, st["opp"])):
+        d.text((x, 450 * k), name.upper(), font=F(34), fill="white", anchor="mm", stroke_width=int(3 * k), stroke_fill=(0, 0, 0))
+    out.append((im, 1.6))
+    # 3. le score et le résultat
+    im = layer(); d = ImageDraw.Draw(im)
+    d.text((W / 2, 300 * k), f"{st['score']['us']}-{st['score']['them']}", font=F(150), fill=YELLOW, anchor="mm", stroke_width=int(6 * k), stroke_fill=(20, 18, 10))
+    d.text((W / 2, 420 * k), st["res"], font=F(36), fill="white", anchor="mm", stroke_width=int(3 * k), stroke_fill=(0, 0, 0))
+    out.append((im, 3.0))
+    # 4. bandeau du bas : date, lieu, contenu
+    im = layer(); d = ImageDraw.Draw(im)
+    d.rectangle((0, 560 * k, W, H), fill=(14, 14, 12, 235)); d.rectangle((0, 554 * k, W, 560 * k), fill=YELLOW)
+    d.text((W / 2, 608 * k), f"{st['date_txt']} · {st['venue']}", font=F(34), fill=(240, 240, 235), anchor="mm")
+    d.text((W / 2, 660 * k), f"Les {ngoals} buts du {st['team']} en {max(1, round(total / 60))} min · et les stats à la fin", font=F(24), fill=YELLOW, anchor="mm")
+    out.append((im, 4.4))
+    files = []
+    for i, (im, at) in enumerate(out):
+        p = OUT / f"intro_{i}.png"; im.save(p); files.append((p, at))
+    return files
+
+
+def match_stats(st):
+    """Mêmes calculs que la fiche du match sur le site (js/shared.js computeMatchStats)."""
+    m, P, G = st["m"], {}, {}
+    dbl = m.get("femaleDouble") is not False
+    sex = lambda pid: st["players"].get(pid, {}).get("sex")
+    gF = 0
+    for e in st["evs"]:
+        if e.get("kind") == "tir":
+            p = P.setdefault(e.get("pid"), {"tirs": 0, "buts": 0, "pts": 0, "st": 0, "sb": 0})
+            p["tirs"] += 1
+            if e.get("seven"): p["st"] += 1; p["sb"] += e.get("res") == "but"
+            if e.get("res") == "but":
+                fem = sex(e.get("pid")) == "F"; pts = 2 if (dbl and fem and not e.get("seven")) else 1
+                p["buts"] += 1; p["pts"] += pts; gF += fem
+        elif e.get("kind") == "gb" and e.get("res") != "cote":
+            g = G.setdefault(e.get("pid") or "_", {"cadres": 0, "arrets": 0})
+            g["cadres"] += 1; g["arrets"] += e.get("res") == "arret"
+    deux = sum(1 for e in st["evs"] if e.get("kind") == "sanc" and e.get("res") == "deux")
+    cartons = sum(1 for e in st["evs"] if e.get("kind") == "sanc" and e.get("res") in ("jaune", "rouge"))
+    tirs = sum(p["tirs"] for p in P.values()); buts = sum(p["buts"] for p in P.values())
+    st7 = sum(p["st"] for p in P.values()); sb7 = sum(p["sb"] for p in P.values())
+    cad = sum(g["cadres"] for g in G.values()); arr = sum(g["arrets"] for g in G.values())
+    return {"P": P, "G": G, "tirs": tirs, "buts": buts, "st": st7, "sb": sb7, "cadres": cad, "arrets": arr, "gF": gF, "dbl": dbl, "deux": deux, "cartons": cartons}
+
+
+def pct(a, b): return f"{round(100 * a / b)} %" if b else "–"
+
+
+def stats_card(st, out, W=1280, H=720):
+    """Feuille de stats de fin de résumé (modèle Mons) : titre et score, 5 chiffres clés, buteurs, gardiens."""
+    S = match_stats(st)
+    k = W / 1280
+    im = Image.new("RGB", (W, H), (17, 17, 17)); d = ImageDraw.Draw(im)
+    F = lambda sz, b=True: font(int(sz * k), b)
+    X = lambda v: int(v * k)
+    GREY, TILE, LINE, WHITE = (150, 150, 150), (30, 30, 30), (52, 52, 52), (245, 245, 245)
+    lg = circle_logo(ROOT / "img" / "hbcl.png", X(76)); im.paste(lg, (X(44), X(30)), lg)
+    d.text((X(136), X(46)), "LES STATS DU MATCH", font=F(20), fill=YELLOW, anchor="lm")
+    title = f"{st['team']} – {st['opp']}".upper(); tsz = 40
+    while d.textlength(title, font=F(tsz)) > X(560) and tsz > 24: tsz -= 2
+    d.text((X(136), X(82)), title, font=F(tsz), fill=WHITE, anchor="lm")
+    d.text((X(1236), X(72)), f"{st['score']['us']} – {st['score']['them']}", font=F(76), fill=YELLOW, anchor="rm")
+    dd = dt.date.fromisoformat(st["m"]["date"])
+    mc = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."][dd.month - 1]
+    d.text((X(1236), X(117)), f"Mi-temps {st['mt']['us']} – {st['mt']['them']} · {dd.day} {mc} {dd.year}", font=F(19, False), fill=GREY, anchor="rm")
+    d.rectangle((X(44), X(131), X(1236), X(135)), fill=YELLOW)
+    tiles = [("RÉUSSITE AU TIR", pct(S["buts"], S["tirs"]), f"{S['buts']} buts / {S['tirs']} tirs"),
+             ("ARRÊTS", pct(S["arrets"], S["cadres"]), f"{S['arrets']} sur {S['cadres']} tirs cadrés"),
+             ("JETS DE 7 M", f"{S['sb']}/{S['st']}" if S["st"] else "–", pct(S["sb"], S["st"]) if S["st"] else "aucun"),
+             ("BUTS DE FILLES", str(S["gF"]), "comptent double" if S["dbl"] else "1 point chacun"),
+             ("EXCLUSIONS", str(S["deux"]), f"{S['cartons']} carton{'s' if S['cartons'] > 1 else ''}")]
+    tw = (1192 - 4 * 12) / 5
+    for i, (lab, val, sub) in enumerate(tiles):
+        x0 = 44 + i * (tw + 12)
+        d.rounded_rectangle((X(x0), X(152), X(x0 + tw), X(260)), radius=X(10), fill=TILE)
+        d.text((X(x0 + 14), X(171)), lab, font=F(14), fill=GREY, anchor="lm")
+        d.text((X(x0 + 14), X(207)), val, font=F(44), fill=YELLOW, anchor="lm")
+        d.text((X(x0 + 14), X(241)), sub, font=F(15, False), fill=WHITE, anchor="lm")
+    # buteurs (tous ceux qui ont tiré), sur deux colonnes
+    rows = []
+    for pid, p in S["P"].items():
+        pl = st["players"].get(pid, {}); name = pl.get("name", "?")
+        det = []
+        if p["st"]: det.append(f"{p['sb']}/{p['st']} à 7 m")
+        if S["dbl"] and pl.get("sex") == "F" and p["buts"]: det.append("× 2 pts")
+        rows.append((p["buts"], p["pts"], -p["tirs"], name, " · ".join(det), p["tirs"]))
+    rows.sort(key=lambda r: (-r[0], -r[1], -r[2], r[3]))
+    gks = [(st["players"].get(pid, {}).get("name", "Gardien" if pid == "_" else "?"), g) for pid, g in S["G"].items() if g["cadres"]]
+    gks.sort(key=lambda x: -x[1]["cadres"])
+    gks = gks[:3]
+    top, bottom = 292, (580 if gks else 672)
+    maxrows = 8
+    if len(rows) > 2 * maxrows:
+        rest = rows[2 * maxrows - 1:]; rows = rows[:2 * maxrows - 1]
+        rows.append((sum(r[0] for r in rest), 0, 0, f"+ {len(rest)} autres", "", sum(r[5] for r in rest)))
+    per = max(1, math.ceil(len(rows) / 2)); rh = min(44, (bottom - top - 18) / max(per, 1))
+    nsz = 24 if rh >= 40 else 21 if rh >= 34 else 18
+    for c, x0 in enumerate((44, 660)):
+        chunk = rows[c * per:(c + 1) * per]
+        if not chunk and c: break
+        d.text((X(x0), X(top)), "BUTEURS" + (" (suite)" if c else ""), font=F(15), fill=GREY, anchor="lm")
+        d.text((X(x0 + 475), X(top)), "BUTS", font=F(15), fill=GREY, anchor="rm")
+        d.text((X(x0 + 565), X(top)), "TIRS", font=F(15), fill=GREY, anchor="rm")
+        for j, (b, _, _, name, det, tirs) in enumerate(chunk):
+            y = top + 36 + j * rh
+            nm = name; f = F(nsz)
+            while d.textlength(nm, font=f) > X(300) and len(nm) > 4: nm = nm[:-2] + "…" if not nm.endswith("…") else nm[:-2] + "…"
+            d.text((X(x0), X(y)), nm, font=f, fill=WHITE, anchor="lm")
+            if det:
+                xd = x0 + 12 + d.textlength(nm, font=f) / k
+                if xd + 110 < x0 + 440: d.text((X(xd), X(y + 2)), det, font=F(15, False), fill=GREY, anchor="lm")
+            d.text((X(x0 + 475), X(y)), str(b), font=F(nsz + 6), fill=YELLOW if b else (130, 130, 130), anchor="rm")
+            d.text((X(x0 + 565), X(y)), str(tirs), font=F(nsz - 2, False), fill=WHITE, anchor="rm")
+            d.line((X(x0), X(y + rh / 2), X(x0 + 577), X(y + rh / 2)), fill=LINE, width=max(1, X(1)))
+    if gks:
+        d.text((X(44), X(597)), "GARDIENS", font=F(15), fill=GREY, anchor="lm")
+        gw = (1192 - 24 * (len(gks) - 1)) / len(gks)
+        for i, (name, g) in enumerate(gks):
+            x0 = 44 + i * (gw + 24)
+            d.rounded_rectangle((X(x0), X(612), X(x0 + gw), X(676)), radius=X(10), fill=TILE)
+            d.text((X(x0 + 16), X(645)), name, font=F(26 if len(gks) < 3 else 22), fill=WHITE, anchor="lm")
+            d.text((X(x0 + gw - 16), X(642)), f"{g['arrets']} arrêt{'s' if g['arrets'] > 1 else ''} · {pct(g['arrets'], g['cadres'])}",
+                   font=F(28 if len(gks) < 3 else 22), fill=YELLOW, anchor="rm")
+    d.text((X(640), X(700)), "Toutes les stats sur hbclille.github.io", font=F(17, False), fill=GREY, anchor="mm")
+    im.save(out)
+    return out
 
 
 def frame_at(f, t, out):
@@ -482,8 +697,8 @@ def process(base, mid, dry, height, job=None):
     g = gs[len(gs) // 2] if gs else None
     bf, bt = tl.src(g["at"] / 1000 - 5) if g else (parts[0]["file"], (parts[0]["a"] + parts[0]["b"]) / 2)
     bgf = frame_at(bf, bt, OUT / "fond.jpg")
-    th_card = thumbnail(st, bgf, "RÉSUMÉ", f"Tous les buts · Handball Club de Lille · {st['comp'].split('– ')[-1]}", OUT / "carte.jpg")
-    summ, ng = build_summary(st, tl, th_card, OUT / "resume.mp4")
+    # images de l'écran titre : l'action qui précède ce même but (floutée)
+    summ, ng = build_summary(st, tl, (bf, max(0, bt - 8)), OUT / "resume.mp4")
     slen = probe(summ)["dur"]
     th_full = thumbnail(st, bgf, "MATCH COMPLET", f"Handball Club de Lille · {st['comp']}", OUT / "miniature_match.jpg")
     th_sum = thumbnail(st, bgf, f"RÉSUMÉ · {max(1, round(slen / 60))} MIN", f"Tous les buts · Handball Club de Lille · {st['comp'].split('– ')[-1]}", OUT / "miniature_resume.jpg")
