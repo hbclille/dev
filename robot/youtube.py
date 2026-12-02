@@ -6,7 +6,7 @@ Déroulé, pour chaque demande « ytjobs » en attente (bouton 🎬 du site, ré
   2. retrouve sur Twitch l'archive du live qui couvre le match (ou les morceaux, si le live a coupé) ;
   3. télécharge, coupe le match complet (coup d'envoi − 1 min → fin + 1 min) ;
   4. monte le résumé : chaque but du club, de ~13 s avant sa saisie à ~2 s après (l'overlay change au même moment),
-     avec le nom du buteur et le score en bas de l'écran, et une carte titre au début ;
+     (l'overlay du live affiche déjà « BUT ! » avec le buteur et le score), et une carte titre au début ;
   5. fabrique les miniatures (même modèle que celles faites à la main), écrit titres, description et chapitres ;
   6. envoie les deux vidéos sur YouTube (en privé : YouTube l'impose aux outils non audités, Jules les passe en public),
      puis range les liens dans le match (le site les affiche) et marque la demande « publiée ».
@@ -28,7 +28,7 @@ PROJECT = os.environ.get("FIREBASE_PROJECT", "hbcl-stats-dev")
 FALLBACK_PROJECT = os.environ.get("FALLBACK_PROJECT", "hbcl-stats")
 SITE = os.environ.get("SITE_URL", "https://hbclille.github.io/dev/")
 CLIP_BEFORE = float(os.environ.get("CLIP_BEFORE", 13))   # secondes avant la saisie du but
-CLIP_AFTER = float(os.environ.get("CLIP_AFTER", 2))      # secondes après
+CLIP_AFTER = float(os.environ.get("CLIP_AFTER", 3))      # secondes après (l'overlay affiche « BUT ! » au moment de la saisie)
 PARIS = ZoneInfo("Europe/Paris")
 TEAMS = {"vaselille": "Vaselille", "lillicoptere": "Lill'icoptère"}
 JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
@@ -274,8 +274,8 @@ def build_summary(st, tl, card, out):
         draw = (f"drawbox=x=0:y=ih-{int(fs*2.6)}:w=iw:h={int(fs*2.6)}:color=black@0.55:t=fill,"
                 f"drawtext=fontfile={FONT_FILE}:textfile={tf}:fontcolor=0xF5C400:fontsize={fs}:x={fs}:y=h-{int(fs*1.8)}")
         o = OUT / f"s_{i:03d}.mp4"
-        run(["ffmpeg", "-y", "-v", "error", "-ss", f"{t0:.2f}", "-i", f, "-t", f"{w['b'] - w['a']:.2f}",
-             "-vf", f"scale={W}:{H},fps={fps},{draw},format=yuv420p", *ENC, o])
+        vf = f"scale={W}:{H},fps={fps}," + (draw + "," if os.environ.get("CAPTIONS") == "1" else "") + "format=yuv420p"   # l'overlay du live montre déjà buteur et score
+        run(["ffmpeg", "-y", "-v", "error", "-ss", f"{t0:.2f}", "-i", f, "-t", f"{w['b'] - w['a']:.2f}", "-vf", vf, *ENC, o])
         clips.append(o)
     lst = OUT / "summary.txt"; lst.write_text("".join(f"file '{c.name}'\n" for c in clips))
     run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", "-movflags", "+faststart", out])
