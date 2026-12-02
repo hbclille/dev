@@ -98,8 +98,11 @@ function viewAccess(){
   // sous-menus : une thématique à la fois, plus besoin de tout faire défiler
   const tabs = [
     ["comptes", "👥 Comptes", reqs.length + stuck.length, () => reqBlock + stuckBlock + invBlock + pplBlock + roles],
-    ["connexions", "📊 Connexions", 0, () => actConsole()],
-    ["route", "🗺️ Feuille de route", 0, () => roadmapBlock()],
+    ...(typeof actConsole === "function" && feat("activite") ? [["connexions", "📊 Connexions", 0, () => actConsole()]] : []),
+    // la feuille de route vit sur le site de test (une seule liste, un seul endroit pour les notes) ; ici, juste le lien
+    ["route", "🗺️ Feuille de route", 0, () => typeof roadmapBlock === "function" && ON_TEST ? roadmapBlock()
+      : `<div class="section"><h3>🗺️ Feuille de route</h3><p class="muted" style="max-width:62ch">Les nouveautés en préparation, ce qui leur manque et leur ordre de sortie se suivent sur le site de test, là où on les essaie.</p>
+         <a class="btn primary" href="https://hbclille.github.io/dev/#acces" target="_blank" rel="noopener">Ouvrir la feuille de route (site de test)</a></div>`],
     ["idees", "💡 Idées", nNew, () => ideaBlock],
     ["reglages", "⚙️ Réglages", 0, () => devBlock + (legacyAccess().split("<!--tail-->")[1] || "")]];
   let cur = S.ui.admTab || (() => { try { return localStorage.getItem("hbcl-admtab"); } catch(e){ return null; } })() || (reqs.length ? "comptes" : "route");
