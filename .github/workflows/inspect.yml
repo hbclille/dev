@@ -1,0 +1,12 @@
+name: Diagnostic overlay
+on:
+  workflow_dispatch:
+    inputs:
+      vod: {description: "Archive Twitch", required: true}
+      t: {description: "Seconde", required: true}
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -qq ffmpeg >/dev/null && pip install -q yt-dlp Pillow && python robot/inspect.py ${{ inputs.vod }} ${{ inputs.t }}
