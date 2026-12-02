@@ -1,0 +1,65 @@
+# HBCL · Robot YouTube : publie les matchs demandés depuis le site (bouton 🎬, admins et liveurs).
+# Tourne tout seul toutes les 15 minutes ; on peut aussi le lancer à la main (onglet Actions > Robot YouTube > Run workflow),
+# en mode essai pour vérifier le montage sans rien publier.
+name: Robot YouTube
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      match:
+        description: "Identifiant du match (vide = demandes en attente)"
+        required: false
+      dry_run:
+        description: "Mode essai (rien n'est envoyé sur YouTube)"
+        type: boolean
+        default: true
+concurrency:
+  group: robot-youtube
+  cancel-in-progress: false
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      FIREBASE_PROJECT: hbcl-stats-dev
+      SITE_URL: https://hbclille.github.io/dev/
+      FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      OUT_DIR: ${{ runner.temp }}/out
+    steps:
+      - name: Rien à faire sans la clé Firebase (hors mode essai)
+        id: gate
+        run: |
+          if [ -z "$FIREBASE_SA" ] && [ "${{ github.event_name }}" = "schedule" ]; then echo "skip=1" >> $GITHUB_OUTPUT; else echo "skip=0" >> $GITHUB_OUTPUT; fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.skip == '0'
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.skip == '0'
+        with:
+          python-version: "3.12"
+      - name: Outils (ffmpeg, polices, Python)
+        if: steps.gate.outputs.skip == '0'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core >/dev/null
+          pip install -q -r robot/requirements.txt
+          df -h / | tail -1
+      - name: Robot
+        if: steps.gate.outputs.skip == '0'
+        run: |
+          ARGS=""
+          if [ -n "${{ inputs.match }}" ]; then ARGS="--match ${{ inputs.match }}"; fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+          python robot/youtube.py $ARGS
+      - name: Fichiers produits (miniatures, textes, résumé)
+        if: always() && steps.gate.outputs.skip == '0' && inputs.dry_run
+        uses: actions/upload-artifact@v4
+        with:
+          name: robot-youtube
+          path: |
+            ${{ runner.temp }}/out/*.jpg
+            ${{ runner.temp }}/out/textes.json
+            ${{ runner.temp }}/out/resume.mp4
+          retention-days: 3
