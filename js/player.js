@@ -71,7 +71,7 @@ function viewPlayer(){
         ${p.photo ? `<button class="btn small ${S.ui.confirm === "ph-" + p.id ? "danger" : ""}" data-act="del-photo" data-id="${p.id}">${S.ui.confirm === "ph-" + p.id ? "Confirmer" : "Retirer la photo"}</button>` : ""}
       </div>`}</div>
     <div class="pinfo">
-      <div class="row" style="gap:8px">${p.num ? `<span class="pnum num">#${esc(p.num)}</span>` : ""}<span class="chip team">${esc(teamIdByName(p.team) ? teamName(teamIdByName(p.team), selSeason()) : p.team || "Équipe à définir")}</span>${p.sex === "F" ? '<span class="chip f">Fille</span>' : `<span class="chip">${sexLabel(p.sex || "H")}</span>`}</div>
+      <div class="row" style="gap:8px">${p.num ? `<span class="pnum num">#${esc(p.num)}</span>` : ""}${feat("anciens") && p.active === false && !teamIdByName(p.team) ? `<span class="chip team">🪦 ${p.sex === "F" ? "Ancienne" : "Ancien"} du club</span>` : `<span class="chip team">${esc(teamIdByName(p.team) ? teamName(teamIdByName(p.team), selSeason()) : p.team || "Équipe à définir")}</span>`}${p.sex === "F" ? '<span class="chip f">Fille</span>' : `<span class="chip">${sexLabel(p.sex || "H")}</span>`}</div>
       <h1 style="margin-top:6px">${esc(p.name)}</h1>
       ${feat("anciens") && p.active === false ? `<div class="ripband">🪦 <b>A quitté le club</b>${p.leftSeason ? ` en ${esc(String(p.leftSeason).replace("-", "–"))}` : ""} · ses stats restent gravées ici, et la tribune lui est toujours ouverte.</div>` : ""}
       ${typeof titlesRow === "function" ? titlesRow(pid) : ""}
@@ -101,8 +101,7 @@ function viewPlayer(){
   </form>` : ""}
   ${feat("partage") ? `<div class="row" style="margin-top:12px">${sharePlayerBtn(pid)}</div>` : ""}
   ${careerBlock(pid)}
-  ${trophyShelf(pid)}
-  ${cardsBlock(pid)}
+  ${feat("anciens") && p.active === false && !(S.allEvents || []).some(e => e.pid === pid) ? "" : trophyShelf(pid) + cardsBlock(pid)}
   ${playerPhotos(pid)}
   ${!rows.length ? `<div class="section">${filterBar(false)}<div class="empty" style="margin-top:12px"><b>Pas de match saisi pour ${esc(p.name)} ${selSeason() === "all" ? "" : "en " + selSeason().replace("-", "–")}</b><span>Choisis une autre saison ci-dessus ou attends son prochain match.</span></div></div>` : `
   <div class="section"><h2>Dernier match · ${esc(mTeamName(last.m))} – ${esc(last.m.opponent || "")}</h2>
