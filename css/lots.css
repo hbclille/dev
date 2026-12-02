@@ -126,3 +126,7 @@ a.record:hover{border-color:var(--ink)}
 .act-bar small{font-size:10px;color:var(--muted);margin-top:3px}
 /* ---- lot « youtube » ---- */
 .ytbox{border:1px dashed var(--line);border-radius:10px;padding:12px;margin:6px 0 12px;font-size:14px}
+
+/* lot records : petits titres sous le nom du joueur */
+.ptitles{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.chip.ttl{background:color-mix(in srgb,var(--brand) 18%,var(--surface));border:1px solid color-mix(in srgb,var(--brand) 45%,transparent);cursor:pointer;font:inherit;font-size:12px;font-weight:700;color:var(--ink)}

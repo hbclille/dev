@@ -96,6 +96,30 @@ const CARD_SETS = [
   /* bonus fréquentation (lot activite) : 👑 Supporter du mois = le membre le plus présent sur le site ce mois-là */
   {key:"actMvp", name:"Supporter du mois", tiers:[1, 3, 5], icon:"👑", bonus:true, lot:"activite", who:() => false},
 ];
+/* cartes de carrière (lot records) : une carte par palier des barres « Carrière au club », de bronze à or.
+   On voit celles qu'on a gagnées, plus la prochaine de sa catégorie en carte secrète. */
+const CAREER_CARDS = [
+  ["buts", 10, "Premier frisson", "bronze", "{p} a planté ses 10 premiers buts au club. Le filet commence à le reconnaître."],
+  ["buts", 25, "Gâchette", "bronze", "25 buts : {p} ne tremble plus, c'est le filet qui tremble."],
+  ["buts", 50, "Demi-centurion", "argent", "50 buts au compteur. {p} a son rond de serviette dans la surface."],
+  ["buts", 100, "Centurion", "argent", "100 buts ! On pense à graver le nom de {p} sur un poteau."],
+  ["buts", 150, "Machine à buts", "or", "150 buts. {p} tire, ça rentre, on ne pose plus de questions."],
+  ["buts", 200, "Double centurion", "or", "200 buts : {p} a officiellement plus de buts que de chaussettes."],
+  ["buts", 300, "Légende du filet", "or", "300 buts. Les gardiens de la région ont une photo de {p} dans leur vestiaire."],
+  ["arrets", 25, "Gants neufs", "bronze", "25 arrêts : {p} a cassé ses gants, et quelques attaquants avec."],
+  ["arrets", 50, "Rempart", "bronze", "50 arrêts. Derrière {p}, la défense dort tranquille."],
+  ["arrets", 100, "Muraille", "argent", "100 arrêts ! Les tireurs adverses prennent rendez-vous chez le psy."],
+  ["arrets", 200, "Forteresse", "argent", "200 arrêts : on parle de classer la cage de {p} monument historique."],
+  ["arrets", 300, "La Pieuvre", "or", "300 arrêts. {p} a au moins huit bras, c'est prouvé."],
+  ["arrets", 500, "Gardien du temple", "or", "500 arrêts. {p} n'est plus un gardien, c'est une religion."],
+  ["matchs", 10, "Habitué", "bronze", "10 matchs avec le club : {p} connaît déjà le chemin du vestiaire les yeux fermés."],
+  ["matchs", 25, "Pilier", "bronze", "25 matchs : sans {p}, la feuille de match a l'air vide."],
+  ["matchs", 50, "Vétéran", "argent", "50 matchs. {p} a vu passer des générations de ballons."],
+  ["matchs", 100, "Monument", "or", "100 matchs ! Le club envisage de donner le nom de {p} à la buvette."],
+  ["matchs", 150, "Légende du club", "or", "150 matchs. {p} était là avant le parquet, selon certaines sources."],
+];
+for (const [stat, n, name, look, txt] of CAREER_CARDS)
+  CARD_SETS.push({key:`car-${stat}-${n}`, name, tiers:[n], icon:MILESTONES[stat].icon, look, txt, career:stat, bonus:true, lot:"records", who:() => false});
 /* gardien : coché comme tel, poste « Gardien », ou trophée de meilleur gardien déjà gagné */
 const isKeeper = (p, all) => !!p.gk || p.poste === "Gardien" || (all && all.gk.length > 0);
 const TIER = ["bronze", "argent", "or"];
@@ -151,11 +175,18 @@ const hashStr = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.cha
 function playerCards(pid, preview){
   const p = pl(pid), {all} = playerTrophies(pid), gk = isKeeper(p, all);
   // aperçu (admin) : toutes les cartes, débloquées au plus haut niveau, pour voir à quoi elles ressemblent
-  const cnt = c => !c.bonus ? all[c.key].length : c.lot === "activite" ? (typeof actWinsOf === "function" ? actWinsOf(pid) : 0) : (typeof photoCount === "function" ? photoCount(pid, c.key) : 0);
-  return CARD_SETS.filter(c => (!c.bonus || feat(c.lot)) && (preview || c.bonus || c.who(p, gk) || cnt(c))).map(c => {
+  const car = feat("records") && typeof careerTotals === "function" ? careerTotals(pid) : {buts:0, arrets:0, matchs:0};
+  const cnt = c => c.career ? car[c.career] : !c.bonus ? all[c.key].length : c.lot === "activite" ? (typeof actWinsOf === "function" ? actWinsOf(pid) : 0) : (typeof photoCount === "function" ? photoCount(pid, c.key) : 0);
+  // carrière : ses buts (ou ses arrêts s'il est gardien) et ses matchs ; on montre les cartes gagnées + la prochaine
+  const carStats = ["matchs", gk ? "arrets" : "buts"];
+  const nextCar = stat => CARD_SETS.find(c => c.career === stat && car[stat] < c.tiers[0]);
+  const showCar = c => car[c.career] >= c.tiers[0] || (carStats.includes(c.career) && nextCar(c.career) === c);
+  // aperçu admin : seulement les cartes que CE joueur peut avoir (pas de « Reine du filet » pour un garçon, pas de « Mur » pour un joueur de champ)
+  const fits = c => c.career ? carStats.includes(c.career) || car[c.career] >= c.tiers[0] : c.bonus || c.who(p, gk) || cnt(c);
+  return CARD_SETS.filter(c => (!c.bonus || feat(c.lot)) && (preview ? fits(c) : c.career ? showCar(c) : c.bonus || c.who(p, gk) || cnt(c))).map(c => {
     const n = preview ? c.tiers[c.tiers.length - 1] : cnt(c), tier = c.tiers.filter(t => n >= t).length - 1;
     const next = c.tiers.find(t => n < t) || null;
-    const tiers3 = c.tiers.length === 1 ? ["or"] : TIER;
+    const tiers3 = c.tiers.length === 1 ? [c.look || "or"] : TIER;
     return {...c, n, unlocked:tier >= 0, tier:tier >= 0 ? tiers3[tier] : null, next};
   });
 }
@@ -179,7 +210,7 @@ function trophyShelf(pid){
     ${AWARD_ORDER.filter(k => bySeason[s][k].length).map(k => `<span class="trophy aw-${k}" title="${esc(bySeason[s][k].map(m => (m.opponent || "") + " · " + fmtDate(m.date)).join("\n"))}">
       <span class="aw-ic">${AWARDS[k].icon}</span><b>${bySeason[s][k].length}</b><small>${AWARDS[k].short}</small></span>`).join("")}</div></div>`).join("")}</div>`;
 }
-const cardTxt = (pid, c) => { const l = (CARD_TXT[c.key] || {})[c.tier] || []; if (!l.length) return "";
+const cardTxt = (pid, c) => { const l = c.txt ? [c.txt] : (CARD_TXT[c.key] || {})[c.tier] || []; if (!l.length) return "";
   return l[hashStr(pid + c.key + c.tier) % l.length].replaceAll("{p}", String(pl(pid).name || "").split(" ")[0]).replaceAll("{n}", c.n); };
 /* chiffres du joueur, toutes saisons (affichés au dos… enfin, en bas de la carte agrandie) */
 function cardStats(pid){
@@ -218,7 +249,8 @@ function cardFace(pid, c, big){
       <div class="hc-ribbon"><b>${esc(c.name)}</b>${c.unlocked && c.tiers.length > 1 ? `<small>${c.tier}</small>` : ""}</div>
       ${big && c.unlocked ? `<p class="hc-txt">« ${esc(cardTxt(pid, c))} »</p>
         <div class="hc-stats"><span><b>${c.n}</b>${c.icon}</span><span><b>${st.mj}</b>matchs</span>${st.arrets > st.buts ? `<span><b>${st.arrets}</b>arrêts</span>` : `<span><b>${st.buts}</b>buts</span>`}</div>
-        <p class="hc-next">${nxTier ? `Prochain niveau : <b>${nxTier}</b> · ${c.n}/${nx} ${c.icon}` : "🏆 Niveau maximum atteint"}</p>` : ""}
+        <p class="hc-next">${c.career ? (() => { const nc = CARD_SETS.find(x => x.career === c.career && x.tiers[0] > c.tiers[0]); return nc ? `Prochaine carte : <b>${esc(nc.name)}</b> · ${c.n}/${nc.tiers[0]} ${c.icon}` : "🏆 Dernière carte de la série"; })()
+          : nxTier ? `Prochain niveau : <b>${nxTier}</b> · ${c.n}/${nx} ${c.icon}` : "🏆 Niveau maximum atteint"}</p>` : ""}
       <div class="hc-foot"><span>${esc(team)}</span><span>HBCL · ${no}/${SETS.length}</span></div>
     </div>
     <i class="hc-shine"></i>${!big && isNewCard(pid, c) ? '<em class="hc-new">NOUVEAU</em>' : ""}
@@ -250,14 +282,15 @@ const FRAME_BANNER = {
 function cardsBlock(pid){
   if (!feat("gamification")) return "";
   const cards = playerCards(pid), got = cards.filter(c => c.unlocked).length, pv = S.ui.cardPreview === pid;
-  const prev = pv ? CARD_SETS.filter(c => !c.bonus || feat(c.lot)).flatMap(c => c.tiers.map(n => {
+  const mine = pv ? playerCards(pid, true).map(x => x.key) : [];
+  const prev = pv ? CARD_SETS.filter(c => mine.includes(c.key)).flatMap(c => c.tiers.map(n => {
     const x = playerCards(pid, true).find(y => y.key === c.key); const tier = c.tiers.filter(t => n >= t).length - 1;
-    return {...x, n, tier:c.tiers.length > 1 ? TIER[tier] : "or"}; })) : [];
+    return {...x, n, tier:c.tiers.length > 1 ? TIER[tier] : c.look || "or"}; })) : [];
   const fr = photoFrame(pid), fpv = S.ui.framePreview && S.ui.framePreview.pid === pid ? S.ui.framePreview.lvl : null;
   return `<div class="section">${fr ? `<div class="shinybanner f-${fr}">${FRAME_BANNER[fr]}</div>` : ""}<h3>Cartes <span class="muted" style="font-size:13px;font-weight:500">${got}/${cards.length} découverte${got > 1 ? "s" : ""}</span>
     ${isAdmin() ? `<button class="btn small" data-act="card-preview" data-id="${pid}" style="float:right">${pv ? "Fermer l'aperçu" : "👀 Aperçu de toutes les cartes"}</button>` : ""}</h3>
     <div class="cardrow">${cards.map(c => `<button class="cardbtn" data-act="${c.unlocked ? "card-open" : "card-locked"}" data-id="${pid}" data-k="${c.key}" aria-label="${c.unlocked ? "Carte " + esc(c.name) : "Carte secrète"}">${cardFace(pid, c, false)}</button>`).join("")}</div>
-    <p class="muted" style="font-size:12px;margin:8px 0 0">Les cartes « ? » sont secrètes : personne ne sait comment les obtenir… à toi de les découvrir. Une fois débloquée, une carte passe de bronze à argent puis or. Touche une carte pour l'agrandir.</p>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">Les cartes « ? » sont secrètes : personne ne sait comment les obtenir… à toi de les découvrir. Une fois débloquée, une carte passe de bronze à argent puis or. Les cartes de carrière ⚽ 🧤 👕 tombent à chaque palier franchi. Touche une carte pour l'agrandir.</p>
     ${pv ? `<div class="cardpreview"><span class="eyebrow">Aperçu admin : toutes les cartes et tous les niveaux (rien n'est attribué pour de vrai)</span>
       <div class="row" style="margin:6px 0;gap:6px"><span class="muted" style="font-size:12px">Cadre de la photo :</span>${["bronze", "argent", "shiny", "donkey", ...(feat("photos") ? ["star"] : [])].map(l => `<button class="btn small ${fpv === l ? "primary" : ""}" data-act="frame-preview" data-id="${pid}" data-lvl="${l}">${FRAME_LABEL[l]}</button>`).join("")}</div>
       <div class="cardrow">${prev.map(c => `<button class="cardbtn" data-act="card-open" data-id="${pid}" data-k="${c.key}" data-n="${c.n}">${cardFace(pid, c, false)}</button>`).join("")}</div></div>` : ""}</div>`;
@@ -265,7 +298,7 @@ function cardsBlock(pid){
 function cardHost(){ let h = document.getElementById("cardlayer"); if (!h){ h = document.createElement("div"); h.id = "cardlayer"; document.body.appendChild(h); } return h; }
 function cardModal(pid, key, n){
   let c = playerCards(pid, n != null).find(x => x.key === key); if (!c) return "";
-  if (n != null){ const tier = c.tiers.filter(t => n >= t).length - 1; c = {...c, n, tier:c.tiers.length > 1 ? TIER[tier] : "or"}; }
+  if (n != null){ const tier = c.tiers.filter(t => n >= t).length - 1; c = {...c, n, tier:c.tiers.length > 1 ? TIER[tier] : c.look || "or"}; }
   return `<div class="scrim cardscrim" data-act="card-close"><div class="cardstage" data-stop>${cardFace(pid, c, true)}
     <button class="btn small" data-act="card-close" style="margin-top:14px">Fermer</button></div></div>`;
 }

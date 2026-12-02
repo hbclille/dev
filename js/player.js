@@ -73,6 +73,7 @@ function viewPlayer(){
     <div class="pinfo">
       <div class="row" style="gap:8px">${p.num ? `<span class="pnum num">#${esc(p.num)}</span>` : ""}<span class="chip team">${esc(teamIdByName(p.team) ? teamName(teamIdByName(p.team), selSeason()) : p.team || "Équipe à définir")}</span>${p.sex === "F" ? '<span class="chip f">Fille</span>' : `<span class="chip">${sexLabel(p.sex || "H")}</span>`}</div>
       <h1 style="margin-top:6px">${esc(p.name)}</h1>
+      ${typeof titlesRow === "function" ? titlesRow(pid) : ""}
       <div class="pmeta">
         <div><span>Poste</span><b>${ph(p.poste || (p.gk ? "Gardien" : ""))}</b></div>
         <div><span>Âge</span><b>${age != null ? age + " ans" : ph("")}</b></div>

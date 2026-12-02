@@ -54,6 +54,7 @@ document.addEventListener("click", async ev => {
   const m = S.route.id ? S.matches[S.route.id] : null;
   switch (act){
     case "tab": S.ui.tab = t.dataset.tab; S.ui.confirm = null; render(); break;
+    case "ttl": toast(t.dataset.why); break;
     case "adm-tab": S.ui.admTab = t.dataset.tab; S.ui.confirm = null; try { localStorage.setItem("hbcl-admtab", t.dataset.tab); } catch(e){} render(); window.scrollTo({top:0}); break;
     case "share-result": { const m = S.matches[t.dataset.id]; if (!m) break; t.disabled = true; t.textContent = "Préparation…";
       try { await shareResult(m, S.evMatch === m.id ? S.events : (eventsByMatch()[m.id] || [])); } finally { t.disabled = false; t.textContent = "📸 Partager le résultat"; } break; }
