@@ -325,7 +325,8 @@ def thumbnail(st, bg_frame, pill, sub, out):
     # logos et noms
     club = circle_logo(ROOT / "img" / "hbcl.png", 200)
     slug = re.sub(r"[^a-z0-9]+", "-", fold(st["opp"])).strip("-")
-    opp = circle_logo(next((p for p in [ROOT / "img" / "clubs" / f"{slug}.png", ROOT / "img" / "clubs" / f"{slug.split('-')[0]}.png"] if p.exists()), st["opp"]), 200)
+    logo = next((p for p in sorted((ROOT / "img" / "clubs").glob("*.png")) if f"-{p.stem}-" in f"-{slug}-"), None)   # ex. « La madeleine 1 » → madeleine.png
+    opp = circle_logo(logo or st["opp"], 200)
     im.paste(club, (150, 140), club); im.paste(opp, (W - 350, 140), opp)
     for x, name in ((250, st["team"]), (W - 250, st["opp"])):
         d.text((x, 385), name.upper(), font=font(36), fill="white", anchor="mm", stroke_width=3, stroke_fill=(0, 0, 0))

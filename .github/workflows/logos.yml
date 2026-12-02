@@ -1,0 +1,20 @@
+# HBCL · Récupère les logos des clubs adverses (robot/logos.json) et les range dans img/clubs/.
+name: Logos des clubs
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  logos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests Pillow && python robot/logos.py
+      - name: Enregistrer les logos dans le site
+        run: |
+          git config user.name "Robot HBCL"; git config user.email "robot@hbclille.github.io"
+          git add img/clubs
+          git diff --cached --quiet || (git commit -m "Logos des clubs adverses (robot)" && git push)
