@@ -127,8 +127,10 @@ document.addEventListener("click", async ev => {
       const p = {...S.players[t.dataset.id]}; delete p.id;
       if (act === "toggle-sex") p.sex = ({H:"F", F:"X", X:"H"})[p.sex || "H"] || "H";
       if (act === "toggle-gk") p.gk = !p.gk;
-      if (act === "toggle-active") p.active = p.active === false;
-      try { await Store.put("players", t.dataset.id, p); if (act === "toggle-active") toast(p.active === false ? `${esc(p.name)} archivé·e${S.ui.showArch ? "" : " (masqué·e)"}` : `${esc(p.name)} réactivé·e`); } catch(e){} break; }
+      if (act === "toggle-active"){ p.active = p.active === false;
+        if (p.active === false){ p.leftAt = Date.now(); p.leftSeason = curSeason(); } else { delete p.leftAt; delete p.leftSeason; } }
+      try { await Store.put("players", t.dataset.id, p); if (act === "toggle-active") toast(feat("anciens") ? (p.active === false ? `🪦 ${esc(p.name)} rejoint les anciens` : `↩️ ${esc(p.name)} revient au club !`)
+        : p.active === false ? `${esc(p.name)} archivé·e${S.ui.showArch ? "" : " (masqué·e)"}` : `${esc(p.name)} réactivé·e`); } catch(e){} break; }
     case "sort": { const k = t.dataset.k; S.ui.sort = {k, d:S.ui.sort.k === k ? -S.ui.sort.d : (k === "name" ? 1 : -1)}; render(); break; }
     case "season-refresh": S.allEvents = null; render(); loadSeason(); break;
     case "csv": exportCsv(); break;
@@ -185,6 +187,7 @@ document.addEventListener("click", async ev => {
       const m = S.matches[S.route.id], d = strip(m); delete d.debrief; delete d.debriefBy; delete d.debriefAt;
       try { await Store.put("matches", m.id, d); S.ui.editDebrief = null; toast("Débrief supprimé"); render(); } catch(e){} break; }
     case "roster-team": S.ui.rosterTeam = t.dataset.v; render(); break;
+    case "roster-tab": S.ui.rosterTab = t.dataset.v; render(); break;
     case "compo-conv": { const m = S.matches[S.route.id], lineup = [...new Set([...(m.lineup || []), t.dataset.id])];
       try { await Store.put("matches", m.id, {...strip(m), lineup, gks:lineup.filter(x => pl(x).gk)}); toast(esc(pl(t.dataset.id).name) + " convoqué·e"); } catch(e){} break; }
     case "compo-rm": { const m = S.matches[S.route.id], c = compoOf(m); c[t.dataset.slot] = c[t.dataset.slot].filter(x => x !== t.dataset.id); await saveCompo(m, c); break; }

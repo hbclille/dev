@@ -12,6 +12,7 @@ const LOTS = {
   photos:       false,
   activite:     false,
   aide:         false,
+  anciens:      false,  // « Les anciens » : joueurs partis du club, à part dans l'effectif (version 🪦), fiche toujours accessible
   youtube:      false,  // bouton « Publier sur YouTube » (robot GitHub : replay Twitch → match complet + résumé) ; règles Firebase ytjobs  // bulles d'aide à la première visite de chaque page, bouton « ? » pour les revoir  // fréquentation (console admin), « Supporter du mois » et sa carte (règles Firebase à publier)  // galerie photo du club : publication, tags, réactions, classements (règles Firebase à publier)
 };
 const ON_TEST = /^\/dev(\/|$)/.test(location.pathname) || location.hostname === "localhost";   // localhost : tests automatiques
