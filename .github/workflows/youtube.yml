@@ -63,3 +63,11 @@ jobs:
             /home/runner/work/out/textes.json
             /home/runner/work/out/resume.mp4
           retention-days: 3
+      - name: Match complet (gros fichier, mode essai)
+        if: always() && steps.gate.outputs.skip == '0' && inputs.dry_run
+        uses: actions/upload-artifact@v4
+        with:
+          name: match-complet
+          path: /home/runner/work/out/match_complet.mp4
+          compression-level: 0
+          retention-days: 3
