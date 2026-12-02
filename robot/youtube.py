@@ -25,6 +25,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(os.environ.get("OUT_DIR", ROOT / "out"))
 PROJECT = os.environ.get("FIREBASE_PROJECT", "hbcl-stats-dev")
+FALLBACK_PROJECT = os.environ.get("FALLBACK_PROJECT", "hbcl-stats")
 SITE = os.environ.get("SITE_URL", "https://hbclille.github.io/dev/")
 CLIP_BEFORE = float(os.environ.get("CLIP_BEFORE", 13))   # secondes avant la saisie du but
 CLIP_AFTER = float(os.environ.get("CLIP_AFTER", 2))      # secondes après
@@ -70,7 +71,8 @@ class Base:
         if k == "nullValue": return None
         return x
 
-    def _rest_doc(self, d):
+    @staticmethod
+    def _rest_doc(_self, d):
         return {"id": d["name"].rsplit("/", 1)[1], **{k: self._val(v) for k, v in d.get("fields", {}).items()}}
 
     def get(self, coll, id_):
@@ -78,7 +80,7 @@ class Base:
             s = self.db.collection(coll).document(id_).get()
             return {"id": s.id, **s.to_dict()} if s.exists else None
         r = requests.get(f"https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents/{coll}/{id_}", timeout=30)
-        return self._rest_doc(r.json()) if r.ok else None
+        return Base._rest_doc(None, r.json()) if r.ok else None
 
     def where(self, coll, field, value):
         if self.db:
@@ -86,7 +88,7 @@ class Base:
         q = {"structuredQuery": {"from": [{"collectionId": coll}], "where": {"fieldFilter": {"field": {"fieldPath": field}, "op": "EQUAL", "value": {"stringValue": value}}}}}
         r = requests.post(f"https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents:runQuery", json=q, timeout=60)
         r.raise_for_status()
-        return [self._rest_doc(x["document"]) for x in r.json() if "document" in x]
+        return [Base._rest_doc(None, x["document"]) for x in r.json() if "document" in x]
 
     def all(self, coll):
         if self.db:
@@ -95,7 +97,7 @@ class Base:
         while True:
             r = requests.get(f"https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/documents/{coll}", params={"pageSize": 300, **({"pageToken": tok} if tok else {})}, timeout=60)
             r.raise_for_status(); j = r.json()
-            out += [self._rest_doc(d) for d in j.get("documents", [])]
+            out += [Base._rest_doc(None, d) for d in j.get("documents", [])]
             tok = j.get("nextPageToken")
             if not tok: return out
 
@@ -114,6 +116,14 @@ def match_story(base, mid):
     if not m: raise SystemExit(f"Match {mid} introuvable")
     evs = sorted([e for e in base.where("events", "matchId", mid) if e.get("at")], key=lambda e: e["at"])
     players = {p["id"]: p for p in base.all("players")}
+    # base de test : les joueurs créés depuis la copie n'y sont pas → on complète avec la fiche publique de la prod
+    missing = {e.get("pid") for e in evs if e.get("pid") and e.get("pid") not in players}
+    for pid in missing:
+        try:
+            r = requests.get(f"https://firestore.googleapis.com/v1/projects/{FALLBACK_PROJECT}/databases/(default)/documents/players/{pid}", timeout=20)
+            if r.ok: players[pid] = Base._rest_doc(None, r.json())
+        except Exception:
+            pass
     dbl = m.get("femaleDouble") is not False
     us = them = 0
     goals, timeline = [], []
@@ -136,8 +146,8 @@ def match_story(base, mid):
     opp = m.get("opponent") or "Adversaire"
     d = dt.date.fromisoformat(m["date"])
     date_txt = f"{JOURS[d.weekday()].capitalize()} {d.day if d.day > 1 else '1er'} {MOIS[d.month - 1]} {d.year}"
-    venue = m.get("place") if m.get("place") and not home else (m.get("address") or "Lille")
-    venue = re.split(r",", venue)[0].strip() if venue else "Lille"
+    venue = "Lille" if home else (m.get("place") or "Lille")
+    venue = re.split(r",", venue)[0].strip()
     try:
         cl = json.loads((ROOT / "data" / "classement.json").read_text())
         comp = f"Championnat {cl.get('competition', '').split(' ')[0].lower()} – {cl.get('poule', '')}"
@@ -327,6 +337,27 @@ def thumbnail(st, bg_frame, pill, sub, out):
     return out
 
 
+def contact_sheet(st, tl, thumbs):
+    """Mode essai : planche de contrôle (miniatures + 4 premiers buts à −13 s, −6 s, saisie, +2 s), imprimée en base64 dans le journal."""
+    import base64, io
+    tiles = [Image.open(t).convert("RGB").resize((640, 360)) for t in thumbs]
+    rows = []
+    for g in st["goals"][:4]:
+        row = []
+        for dtc in (-13, -6, 0, 2):
+            f, t = tl.src(g["at"] / 1000)
+            fr = OUT / f"cs_{len(rows)}_{dtc}.jpg"
+            try: frame_at(f, t + dtc, fr); row.append(Image.open(fr).convert("RGB").resize((320, 180)))
+            except Exception: row.append(Image.new("RGB", (320, 180)))
+        rows.append(row)
+    sheet = Image.new("RGB", (1280, 360 + 180 * len(rows)), "black")
+    sheet.paste(tiles[0], (0, 0)); sheet.paste(tiles[1], (640, 0))
+    for i, row in enumerate(rows):
+        for j, im in enumerate(row): sheet.paste(im, (320 * j, 360 + 180 * i))
+    buf = io.BytesIO(); sheet.save(buf, "JPEG", quality=70)
+    print("PLANCHE-DEBUT\n" + base64.b64encode(buf.getvalue()).decode() + "\nPLANCHE-FIN", flush=True)
+
+
 # ---------------------------------------------------------------- textes
 def hms(s):
     s = int(max(0, s)); h, m, x = s // 3600, (s % 3600) // 60, s % 60
@@ -454,6 +485,7 @@ def process(base, mid, dry, height, job=None):
     (OUT / "textes.json").write_text(json.dumps(T, ensure_ascii=False, indent=2))
     log("Titre :", T["full"][0]); log(T["full"][1])
     if dry:
+        contact_sheet(st, tl, [th_full, th_sum])
         step("Essai terminé (rien n'est envoyé)"); return None
     step("Envoi sur YouTube : match complet")
     tok = yt_token()
