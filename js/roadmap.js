@@ -1,4 +1,4 @@
-/* HBCL · Feuille de route (page Accès, admins) : où en est chaque nouveauté, ce qui manque, l'ordre de sortie proposé.
+/* HBCL · Feuille de route (page Admin, admins) : où en est chaque nouveauté, ce qui manque, l'ordre de sortie proposé.
    La liste est tenue à jour par Claude dans ce fichier (ROADMAP) ; Jules y choisit l'ordre, ce sur quoi on travaille
    et peut laisser un mot par sujet : ces choix sont gardés dans config/roadmap (lisible par Claude, modifiable par les admins). */
 "use strict";
@@ -32,7 +32,7 @@ const ROADMAP = [
    what:"Records du club, jalons de carrière, course au meilleur buteur.",
    missing:"Rien.", when:"Vers le 19 janv. (bilan de mi-saison)"},
   {id:"youtube", title:"🎬 Robot YouTube (replay Twitch → match complet + résumé)", status:"blocked", lot:"youtube",
-   what:"Un bouton sur le match ; le robot monte le résumé, les miniatures, les chapitres et publie sur la chaîne.",
+   what:"Un bouton sur le match ; le robot monte le résumé façon Mons (écran titre, tous les buts, feuille de stats, musique avec le live qui remonte quand ça s'anime), les miniatures, les chapitres et publie sur la chaîne.",
    missing:"Autoriser la chaîne avec le compte du club (téléphone de validation) ; recoller la clé Firebase en entier dans GitHub. Étapes : robot/MISE-EN-ROUTE.md.", when:"Dès que l'accès est fait"},
   {id:"overlay", title:"🎥 Netteté de l'overlay", status:"wip",
    what:"Le bandeau du score est flou dans le live : probablement agrandi par Streamlabs.",

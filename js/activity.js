@@ -3,7 +3,7 @@
    - Pour les membres connectés : activity/{compte}_{mois} = visites, jours de présence, temps passé (page visible et active ;
      sur la page Direct on compte même sans toucher l'écran ; plafond de 2 h par jour pour rester honnête).
    - Les écritures sont groupées (toutes les 2 min et quand on quitte la page) pour ménager le quota gratuit.
-   - Console de suivi pour les admins (page Accès) ; le gagnant de chaque mois terminé est gardé dans config/activity
+   - Console de suivi pour les admins (page Admin) ; le gagnant de chaque mois terminé est gardé dans config/activity
      (seul son nom est public : 👑 Supporter du mois, carte à collectionner s'il a une fiche joueur). */
 "use strict";
 
@@ -73,7 +73,7 @@ async function actSaveWinners(acts){
   try { await Store.put("config", "activity", {winners:{...have, ...add}}); } catch(e){}
 }
 
-/* ---- console (page Accès) ---- */
+/* ---- console (page Admin) ---- */
 async function actLoad(){
   if (!isAdmin() || S.actData === "loading") return;
   S.actData = "loading";
