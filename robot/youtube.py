@@ -477,8 +477,11 @@ def process(base, mid, dry, height, job=None):
     full = build_full(tl, OUT / "match_complet.mp4")
     step("Montage du résumé")
     # image de fond des miniatures : au milieu du match
-    mid_t = (parts[0]["a"] + parts[0]["b"]) / 2
-    bgf = frame_at(parts[0]["file"], mid_t, OUT / "fond.jpg")
+    # fond des miniatures : une action de jeu (quelques secondes avant un but du milieu du match), pas la pause
+    gs = [g for g in st["goals"] if tl.src(g["at"] / 1000 - 5)[0]]
+    g = gs[len(gs) // 2] if gs else None
+    bf, bt = tl.src(g["at"] / 1000 - 5) if g else (parts[0]["file"], (parts[0]["a"] + parts[0]["b"]) / 2)
+    bgf = frame_at(bf, bt, OUT / "fond.jpg")
     th_card = thumbnail(st, bgf, "RÉSUMÉ", f"Tous les buts · Handball Club de Lille · {st['comp'].split('– ')[-1]}", OUT / "carte.jpg")
     summ, ng = build_summary(st, tl, th_card, OUT / "resume.mp4")
     slen = probe(summ)["dur"]
