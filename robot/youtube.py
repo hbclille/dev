@@ -457,7 +457,7 @@ def stats_card(st, out, W=1280, H=720):
         if p["st"]: det.append(f"{p['sb']}/{p['st']} à 7 m")
         if S["dbl"] and pl.get("sex") == "F" and p["buts"]: det.append("× 2 pts")
         rows.append((p["buts"], p["pts"], -p["tirs"], name, " · ".join(det), p["tirs"]))
-    rows.sort(key=lambda r: (-r[0], -r[1], -r[2], r[3]))
+    rows.sort(key=lambda r: (-r[1], -r[0], -r[2], r[3]))   # aux points (but de fille = 2), puis aux buts
     gks = [(st["players"].get(pid, {}).get("name", "Gardien" if pid == "_" else "?"), g) for pid, g in S["G"].items() if g["cadres"]]
     gks.sort(key=lambda x: -x[1]["cadres"])
     gks = gks[:3]
