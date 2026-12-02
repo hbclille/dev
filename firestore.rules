@@ -147,6 +147,14 @@ service cloud.firestore {
         && request.resource.data.days is list && request.resource.data.days.size() <= 31;
       allow delete: if isAdmin();
     }
+    // robot YouTube : les admins et liveurs déposent une demande par match ; le robot (compte de service) écrit l'avancement
+    match /ytjobs/{id} {
+      allow read: if isEditor();
+      allow create, update: if isEditor() && request.resource.data.keys().hasOnly(['matchId', 'status', 'by', 'uid', 'at'])
+        && request.resource.data.matchId == id && request.resource.data.status in ['requested', 'cancelled']
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if isAdmin();
+    }
     match /editors/{email} {
       allow read: if isAdmin() || (verified() && request.auth.token.email == email);
       allow write: if isAdmin();
