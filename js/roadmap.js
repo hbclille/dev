@@ -33,7 +33,7 @@ const ROADMAP = [
    missing:"Rien.", when:"Vers le 19 janv. (bilan de mi-saison)"},
   {id:"anciens", title:"🪦 Les anciens (joueurs partis du club)", status:"totest", lot:"anciens",
    what:"Sous-menu « Les anciens » dans l'Effectif : carte grisée et pierre tombale, fiche et compte gardés, bandeau sur la fiche. Prépare la saison 2027-2028.",
-   missing:"Ton avis sur le ton (« Paix à leurs genoux »).", when:"Avant la fin de saison (juin), ou plus tôt si quelqu'un part"},
+   missing:"Ton avis sur le ton (« Paix à leurs genoux »). À la sortie : recréer en prod la fiche d'essai de Juliette Bourgade (ancienne, partie en 2025-2026, avec sa photo ; fiche test pmx6nsr2ec0vkf).", when:"Avant la fin de saison (juin), ou plus tôt si quelqu'un part"},
   {id:"youtube", title:"🎬 Robot YouTube (replay Twitch → match complet + résumé)", status:"blocked", lot:"youtube",
    what:"Un bouton sur le match ; le robot monte le résumé façon Mons (écran titre, tous les buts, feuille de stats, musique avec le live qui remonte quand ça s'anime), les miniatures, les chapitres et publie sur la chaîne.",
    missing:"Autoriser la chaîne avec le compte du club (téléphone de validation) ; recoller la clé Firebase en entier dans GitHub. Étapes : robot/MISE-EN-ROUTE.md.", when:"Dès que l'accès est fait"},
