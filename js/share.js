@@ -98,7 +98,9 @@ async function sharePlayer(pid){
   if (photo){ const s = Math.max(2 * R / photo.width, 2 * R / photo.height); x.drawImage(photo, cx - photo.width * s / 2, cy - R, photo.width * s, photo.height * s); }
   else txt(x, initials(p.name), cx, cy + 70, 220, {f:DISPLAY, w:900, c:acc});
   x.restore(); x.lineWidth = 14; x.strokeStyle = acc; x.beginPath(); x.arc(cx, cy, R + 7, 0, Math.PI * 2); x.stroke();
-  txt(x, String(p.name || "").toUpperCase(), SW / 2, 1080, 110, {f:DISPLAY, w:900, c:ink, max:980});
+  { const nm = String(p.name || "").toUpperCase(); let fs = 110; x.font = `900 ${fs}px ${DISPLAY}`;
+    while (x.measureText(nm).width > 980 && fs > 60){ fs -= 6; x.font = `900 ${fs}px ${DISPLAY}`; }   // les noms longs rapetissent au lieu d'être coupés
+    txt(x, nm, SW / 2, 1080, fs, {f:DISPLAY, w:900, c:ink, max:980}); }
   const who = hof ? `HALL OF FAME ${hof.year}` : gone ? (p.sex === "F" ? "Ancienne" : "Ancien") + (tid ? " de " + teamName(tid, curSeason()) : " du club") : tid ? teamName(tid, curSeason()) : "Handball Club de Lille";
   txt(x, who + (p.poste ? " · " + p.poste : ""), SW / 2, 1150, 44, {c:hof ? "#F5C400" : ink, w:hof ? 800 : 600});
   const keeper = cadres > tirs;
