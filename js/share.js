@@ -101,7 +101,7 @@ async function sharePlayer(pid){
   { const nm = String(p.name || "").toUpperCase(); let fs = 110; x.font = `900 ${fs}px ${DISPLAY}`;
     while (x.measureText(nm).width > 980 && fs > 60){ fs -= 6; x.font = `900 ${fs}px ${DISPLAY}`; }   // les noms longs rapetissent au lieu d'être coupés
     txt(x, nm, SW / 2, 1080, fs, {f:DISPLAY, w:900, c:ink, max:980}); }
-  const who = hof ? `HALL OF FAME ${hof.year}` : gone ? (p.sex === "F" ? "Ancienne" : "Ancien") + (tid ? " de " + teamName(tid, curSeason()) : " du club") : tid ? teamName(tid, curSeason()) : "Handball Club de Lille";
+  const who = hof ? `HALL OF FAME ${hof.year}` : gone ? (p.sex === "F" ? "Ancienne" : "Ancien") + (tid ? " de " + teamName(tid, curSeason()) : p.team ? " de " + p.team : " du club") : tid ? teamName(tid, curSeason()) : "Handball Club de Lille";
   txt(x, who + (p.poste ? " · " + p.poste : ""), SW / 2, 1150, 44, {c:hof ? "#F5C400" : ink, w:hof ? 800 : 600});
   const keeper = cadres > tirs;
   const tiles = keeper ? [[mj, "matchs"], [arrets, "arrêts"], [cadres ? Math.round(100 * arrets / cadres) + "%" : "–", "d'arrêts"], [mvp, "fois MVP"]]

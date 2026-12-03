@@ -16,7 +16,7 @@ function anciensView(){
   const card = p => `<a class="pcard-mini ghost${isSelf(p.id) ? " me" : ""}" href="#joueur-${p.id}">
       <span class="pm-photo">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<b>${esc(initials(p.name))}</b>`}</span>
       <span class="pm-txt"><b>${esc(p.name)}${p.num ? ` <small class="num">#${esc(p.num)}</small>` : ""}</b>
-      <small>${esc(p.poste || (p.gk ? "Gardien" : "Joueur"))} · ${leftTxt(p)}</small></span><span class="rip" aria-hidden="true">${typeof hofOf === "function" && feat("halloffame") && hofOf(p.id) ? "🏛️" : "🪦"}</span></a>`;
+      <small>${esc(p.poste || (p.gk ? "Gardien" : "Joueur"))}${p.team && !teamIdByName(p.team) ? " · " + esc(p.team) : ""} · ${leftTxt(p)}</small></span><span class="rip" aria-hidden="true">${typeof hofOf === "function" && feat("halloffame") && hofOf(p.id) ? "🏛️" : "🪦"}</span></a>`;
   return `<div class="section anciens"><h3>🪦 Ils nous ont quittés… ${ps.length ? `· ${ps.length}` : ""}</h3>
     <p class="muted" style="max-width:62ch;margin-top:-4px">Partis vers d'autres terrains, d'autres villes, ou juste vers le canapé. Leurs buts restent gravés ici, leur fiche aussi, et la tribune leur est toujours ouverte. Paix à leurs genoux.</p>
     ${ps.length ? `<div class="pgrid">${ps.map(card).join("")}</div>` : `<div class="empty">Personne n'a encore quitté le navire. 🚢</div>`}</div>`;
@@ -50,7 +50,7 @@ function viewRoster(){
     <td><button class="btn small" data-act="toggle-sex" data-id="${p.id}">${sexLabel(p.sex || "H")}</button></td>
     <td><button class="btn small" data-act="toggle-gk" data-id="${p.id}">${p.gk ? "Gardien·ne" : "Joueur·se de champ"}</button></td>
     <td>${posteSel(`data-poste="${p.id}" class="possel" aria-label="Poste de ${esc(p.name)}"`, p.poste || "")}</td>
-    <td><select class="possel" data-teamfor="${p.id}" aria-label="Équipe de ${esc(p.name)}"><option value="">Équipe à définir</option>${TEAMS.map(t => `<option value="${t.id}" ${teamIdByName(p.team) === t.id ? "selected" : ""}>${esc(teamName(t.id, curSeason()))}</option>`).join("")}</select></td>
+    <td><select class="possel" data-teamfor="${p.id}" aria-label="Équipe de ${esc(p.name)}"><option value="">Équipe à définir</option>${p.team && !teamIdByName(p.team) ? `<option value="${esc(p.team)}" selected>${esc(p.team)}</option>` : ""}${TEAMS.map(t => `<option value="${t.id}" ${teamIdByName(p.team) === t.id ? "selected" : ""}>${esc(teamName(t.id, curSeason()))}</option>`).join("")}</select></td>
     ${isAdmin() ? `<td>${accountSel(p.id)}</td>` : ""}
     <td><button class="btn small" data-act="toggle-active" data-id="${p.id}">${ANC ? (p.active === false ? "↩️ Revient au club" : "🪦 A quitté le club") : p.active === false ? "Réactiver" : "Archiver"}</button>${ANC && p.active === false ? `<br><small class="muted">${leftTxt(p)}</small>` : ""}</td></tr>`;
   if (ANC && tab === "anciens") return `<div class="eyebrow">Club</div><h1>Effectif</h1>${rosterTabs()}${anciensView()}

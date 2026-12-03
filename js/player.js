@@ -71,7 +71,7 @@ function viewPlayer(){
         ${p.photo ? `<button class="btn small ${S.ui.confirm === "ph-" + p.id ? "danger" : ""}" data-act="del-photo" data-id="${p.id}">${S.ui.confirm === "ph-" + p.id ? "Confirmer" : "Retirer la photo"}</button>` : ""}
       </div>`}</div>
     <div class="pinfo">
-      <div class="row" style="gap:8px">${p.num ? `<span class="pnum num">#${esc(p.num)}</span>` : ""}${feat("anciens") && p.active === false && !teamIdByName(p.team) ? `<span class="chip team">🪦 ${p.sex === "F" ? "Ancienne" : "Ancien"} du club</span>` : `<span class="chip team">${esc(teamIdByName(p.team) ? teamName(teamIdByName(p.team), selSeason()) : p.team || "Équipe à définir")}</span>`}${p.sex === "F" ? '<span class="chip f">Fille</span>' : `<span class="chip">${sexLabel(p.sex || "H")}</span>`}</div>
+      <div class="row" style="gap:8px">${p.num ? `<span class="pnum num">#${esc(p.num)}</span>` : ""}${feat("anciens") && p.active === false && !teamIdByName(p.team) ? `<span class="chip team">🪦 ${p.sex === "F" ? "Ancienne" : "Ancien"} ${p.team ? "de " + esc(p.team) : "du club"}</span>` : `<span class="chip team">${esc(teamIdByName(p.team) ? teamName(teamIdByName(p.team), selSeason()) : p.team || "Équipe à définir")}</span>`}${p.sex === "F" ? '<span class="chip f">Fille</span>' : `<span class="chip">${sexLabel(p.sex || "H")}</span>`}</div>
       <h1 style="margin-top:6px">${esc(p.name)}</h1>
       ${typeof hofBand === "function" ? hofBand(pid) : ""}
       ${feat("anciens") && p.active === false && !(typeof hofOf === "function" && feat("halloffame") && hofOf(pid)) ? `<div class="ripband">🪦 <b>A quitté le club</b>${p.leftSeason ? ` en ${esc(String(p.leftSeason).replace("-", "–"))}` : ""} · ses stats restent gravées ici, et la tribune lui est toujours ouverte.</div>` : ""}
@@ -91,7 +91,7 @@ function viewPlayer(){
       ${PUB ? "" : `<label class="f">Nom affiché<input id="pf-name" value="${esc(p.name)}"></label>`}
       <label class="f">Numéro<input id="pf-num" inputmode="numeric" value="${esc(p.num || "")}"></label>
       <label class="f">Poste<select id="pf-poste"><option value="">—</option>${POSTES.map(x => `<option ${p.poste === x ? "selected" : ""}>${x}</option>`).join("")}</select></label>
-      ${PUB ? "" : `<label class="f">Équipe<select id="pf-team"><option value="">Équipe à définir</option>${TEAMS.map(t => `<option value="${t.id}" ${teamIdByName(p.team) === t.id ? "selected" : ""}>${esc(teamOpt(t.id, selSeason()))}</option>`).join("")}</select></label>`}
+      ${PUB ? "" : `<label class="f">Équipe<select id="pf-team"><option value="">Équipe à définir</option>${p.team && !teamIdByName(p.team) ? `<option value="${esc(p.team)}" selected>${esc(p.team)} (ancienne équipe)</option>` : ""}${TEAMS.map(t => `<option value="${t.id}" ${teamIdByName(p.team) === t.id ? "selected" : ""}>${esc(teamOpt(t.id, selSeason()))}</option>`).join("")}</select></label>`}
       <label class="f">Année de naissance<input id="pf-birth" type="number" inputmode="numeric" min="1940" max="${new Date().getFullYear()}" placeholder="ex. 1992" value="${esc(birthYearOf(p) || "")}"></label>
       <label class="f">Taille (cm)<input id="pf-height" inputmode="numeric" value="${esc(p.height || "")}"></label>
       <label class="f">Poids (kg)<input id="pf-weight" inputmode="numeric" value="${esc(p.weight || "")}"></label>
