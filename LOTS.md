@@ -15,7 +15,7 @@ et « livrer » un lot = passer sa ligne à `true` (et publier ses règles Fireb
 | `prochain` | encart « prochain match » avec compte à rebours, ajout au calendrier (.ics avec rappel) | non | **en prod le 01/12/2026** |
 | `partage` | visuels story 1080×1920 : résultat du match, stats de saison d'un joueur | non | **en prod le 01/12/2026** |
 | `records` | records du club / de la saison, course au meilleur buteur et gardien, jalons de carrière | non | prêt |
-| `pronos` | pronostics de score avant match + classement, vote « MVP du public » 48 h après | **oui** (pronos, votes) | prêt, règles à publier |
+| `pronos` | pronostics de score avant match + classement, vote « MVP du public » 48 h après | **oui** (pronos, votes) | mis de côté le 03/12 : gros lot à enrichir (points, classement mis en valeur), pas de date |
 | `chat` | chat Twitch à côté du direct vidéo (page Direct), masquable, bouton « écrire dans une fenêtre Twitch » | non | **en prod le 01/12/2026** |
 | `activite` | fréquentation : console admin (page Accès, par mois / par année : visites, membres, temps passé, classement), 👑 Supporter du mois (carte à collectionner, rétro du mois) | **oui** (stats, activity) : publiées en test le 01/12 | en test |
 | `aide` | bulles d'aide à la 1re visite de chaque page (visite guidée, étapes sautées si l'élément n'est pas affiché), bouton « ? » pour la revoir | non | en test |
