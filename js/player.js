@@ -64,7 +64,7 @@ function viewPlayer(){
       <div class="kpi"><div class="l">Par mi-temps</div><div class="v num" style="font-size:26px">${last.P ? `${last.P.h[0].buts}/${last.P.h[0].tirs} · ${last.P.h[1].buts}/${last.P.h[1].tirs}` : "–"}</div><div class="d">buts / tirs, 1re puis 2e MT</div></div>
       <div class="kpi"><div class="l">Discipline</div><div class="v num">${last.P ? last.P.deux : 0}<span style="font-size:18px"> × 2'</span></div><div class="d">${last.P ? last.P.jaune : 0} jaune · ${last.P ? last.P.rouge : 0} rouge</div></div>`) : "";
   return `<section class="pcardx">
-    <div class="photocol"><div class="photo${shinyCls(p.id)}${feat("anciens") && p.active === false ? " rip-photo" : ""}" aria-label="Photo">${p.photo ? `<img src="${esc(p.photo)}" alt="Photo de ${esc(p.name)}">` : `<span>${esc(initials(p.name))}</span><small>Photo à venir</small>`}</div>
+    <div class="photocol"><div class="photo${shinyCls(p.id)}${typeof hofOf === "function" && feat("halloffame") && hofOf(pid) ? " hof-photo" : feat("anciens") && p.active === false ? " rip-photo" : ""}" aria-label="Photo">${p.photo ? `<img src="${esc(p.photo)}" alt="Photo de ${esc(p.name)}">` : `<span>${esc(initials(p.name))}</span><small>Photo à venir</small>`}</div>
       ${!canEditP(p.id) ? "" : `<div class="photobtns">
         <label class="btn small primary">📷 Prendre une photo<input type="file" accept="image/*" capture="environment" data-photo="${p.id}" hidden></label>
         <label class="btn small">Choisir une image<input type="file" accept="image/*" data-photo="${p.id}" hidden></label>
@@ -73,7 +73,8 @@ function viewPlayer(){
     <div class="pinfo">
       <div class="row" style="gap:8px">${p.num ? `<span class="pnum num">#${esc(p.num)}</span>` : ""}${feat("anciens") && p.active === false && !teamIdByName(p.team) ? `<span class="chip team">🪦 ${p.sex === "F" ? "Ancienne" : "Ancien"} du club</span>` : `<span class="chip team">${esc(teamIdByName(p.team) ? teamName(teamIdByName(p.team), selSeason()) : p.team || "Équipe à définir")}</span>`}${p.sex === "F" ? '<span class="chip f">Fille</span>' : `<span class="chip">${sexLabel(p.sex || "H")}</span>`}</div>
       <h1 style="margin-top:6px">${esc(p.name)}</h1>
-      ${feat("anciens") && p.active === false ? `<div class="ripband">🪦 <b>A quitté le club</b>${p.leftSeason ? ` en ${esc(String(p.leftSeason).replace("-", "–"))}` : ""} · ses stats restent gravées ici, et la tribune lui est toujours ouverte.</div>` : ""}
+      ${typeof hofBand === "function" ? hofBand(pid) : ""}
+      ${feat("anciens") && p.active === false && !(typeof hofOf === "function" && feat("halloffame") && hofOf(pid)) ? `<div class="ripband">🪦 <b>A quitté le club</b>${p.leftSeason ? ` en ${esc(String(p.leftSeason).replace("-", "–"))}` : ""} · ses stats restent gravées ici, et la tribune lui est toujours ouverte.</div>` : ""}
       ${typeof titlesRow === "function" ? titlesRow(pid) : ""}
       <div class="pmeta">
         <div><span>Poste</span><b>${ph(p.poste || (p.gk ? "Gardien" : ""))}</b></div>

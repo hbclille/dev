@@ -143,3 +143,36 @@ a.record:hover{border-color:var(--ink)}
 .photo.rip-photo{position:relative}
 .photo.rip-photo img{filter:grayscale(1) contrast(.95)}
 .photo.rip-photo::after{content:"🪦";position:absolute;right:10px;bottom:8px;font-size:30px;filter:drop-shadow(0 2px 4px rgb(0 0 0/.4))}
+
+/* lot halloffame : le mur des légendes */
+.admtabs .hoftab[aria-selected="true"]{background:linear-gradient(135deg,#F7D774,#C9962B);color:#2A1E05}
+.hof-hero{margin:14px 0 10px;padding:20px 18px;border-radius:16px;color:#2A1E05;background:radial-gradient(120% 140% at 0% 0%,#FFF1BF 0%,#F2CC5B 45%,#B9821D 100%);box-shadow:inset 0 0 0 2px rgb(255 255 255/.35),0 6px 20px rgb(185 130 29/.25)}
+.hof-hero-t{font-family:var(--display,inherit);font-size:30px;font-weight:900;letter-spacing:.02em;text-transform:uppercase}
+.hof-hero p{margin:6px 0 0;max-width:60ch;font-weight:600}
+.hof-wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin:12px 0}
+.hof-plaque{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 14px 16px;border-radius:14px;background:linear-gradient(160deg,var(--surface) 0%,var(--surface-2) 100%);border:2px solid #C9962B;box-shadow:0 0 0 4px color-mix(in srgb,#F2CC5B 18%,transparent)}
+.hof-plaque h3{margin:8px 0 2px;font-size:20px;color:var(--ink);letter-spacing:.02em}.hof-plaque h3 a{color:inherit;text-decoration:none}
+.hof-year{display:inline-block;margin-bottom:10px;padding:3px 12px;border-radius:99px;background:#2A1E05;color:#F7D774;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.hof-meta{font-size:13px;color:var(--muted)}
+.hof-stats{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:8px 0}
+.hof-stats span{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,#F2CC5B 22%,var(--surface))}
+.hof-plaque blockquote{margin:8px 0 0;font-style:italic;font-size:14px}
+.hof-votes{margin-top:8px;font-size:12px;color:var(--muted)}
+.hof-ph{display:inline-flex;align-items:center;justify-content:center;width:96px;height:120px;border-radius:12px;overflow:hidden;background:var(--board);color:var(--board-ink);font-size:30px;font-weight:900}
+.hof-ph img{width:100%;height:100%;object-fit:cover}
+.hof-ph.gold{border:4px solid transparent;background:linear-gradient(var(--board),var(--board)) padding-box,linear-gradient(135deg,#FFF1BF,#C9962B,#FFF1BF) border-box;box-shadow:0 6px 18px rgb(185 130 29/.35)}
+.hof-empty{border:2px dashed #C9962B}
+.hof-vote{border:2px solid #C9962B;border-radius:14px;padding:14px}
+.hof-cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.hof-cand{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font:inherit;color:inherit;cursor:pointer;text-align:center}
+.hof-cand .hof-ph{width:72px;height:90px;font-size:22px}
+.hof-cand small{color:var(--muted);font-size:12px}
+.hof-cand .hof-tick{margin-top:4px;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px;background:var(--surface-2)}
+.hof-cand.on{border:2px solid #C9962B;background:color-mix(in srgb,#F2CC5B 16%,var(--surface))}
+.hof-cand.on .hof-tick{background:#C9962B;color:#fff}
+.hof-cand:disabled{opacity:.7;cursor:default}
+.hof-pick{display:flex;flex-wrap:wrap;gap:6px 14px}
+.hof-tally td{padding:4px 10px}
+.hofband{margin:2px 0 10px;padding:9px 12px;border-radius:10px;font-size:13px;color:#2A1E05;background:linear-gradient(135deg,#FFF1BF,#F2CC5B);font-weight:600}
+.photo.hof-photo{position:relative;box-shadow:0 0 0 4px #C9962B,0 8px 24px rgb(185 130 29/.45)}
+.photo.hof-photo::after{content:"🏛️";position:absolute;right:8px;bottom:8px;font-size:28px;filter:drop-shadow(0 2px 4px rgb(0 0 0/.4))}

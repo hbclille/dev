@@ -188,6 +188,7 @@ document.addEventListener("click", async ev => {
       try { await Store.put("matches", m.id, d); S.ui.editDebrief = null; toast("Débrief supprimé"); render(); } catch(e){} break; }
     case "roster-team": S.ui.rosterTeam = t.dataset.v; render(); break;
     case "roster-tab": S.ui.rosterTab = t.dataset.v; render(); break;
+    case "hof-vote": case "hof-cancel": case "hof-remove": await hofAct(act, t); break;
     case "compo-conv": { const m = S.matches[S.route.id], lineup = [...new Set([...(m.lineup || []), t.dataset.id])];
       try { await Store.put("matches", m.id, {...strip(m), lineup, gks:lineup.filter(x => pl(x).gk)}); toast(esc(pl(t.dataset.id).name) + " convoqué·e"); } catch(e){} break; }
     case "compo-rm": { const m = S.matches[S.route.id], c = compoOf(m); c[t.dataset.slot] = c[t.dataset.slot].filter(x => x !== t.dataset.id); await saveCompo(m, c); break; }
@@ -276,6 +277,7 @@ document.addEventListener("input", ev => { const t = ev.target; if (t.dataset.k 
 document.addEventListener("submit", async ev => {
   ev.preventDefault();
   if (ev.target.dataset.form === "prono"){ await savePronoForm(ev.target); return; }
+  if (/^hof-/.test(ev.target.id || "")){ try { await hofSubmit(ev.target.id); } catch(e){ toast("Enregistrement impossible"); } return; }
   if (ev.target.id === "mform"){
     const d = S.ui.draft; if (!d.opponent.trim()){ toast("Indique le nom de l'adversaire."); return; }
     const edit = S.route.view === "edit"; const id = edit ? S.route.id : uid("m");

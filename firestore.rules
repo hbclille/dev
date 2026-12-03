@@ -72,6 +72,19 @@ service cloud.firestore {
       allow delete: if isAdmin() || (verified() && resource.data.uid == request.auth.uid);
     }
     // vote « MVP du public » : un par compte et par match, pendant 48 h après la fin du match
+    // Hall of Fame : un vote par membre et par élection, seulement quand l'élection est ouverte (config/hof)
+    match /hofVotes/{id} {
+      allow read: if true;
+      allow create, update: if verified()
+        && request.resource.data.keys().hasOnly(['year', 'uid', 'pid', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && id == string(request.resource.data.year) + '_' + request.auth.uid
+        && request.resource.data.pid is string
+        && get(/databases/$(database)/documents/config/hof).data.vote.open == true
+        && get(/databases/$(database)/documents/config/hof).data.vote.year == request.resource.data.year
+        && request.resource.data.pid in get(/databases/$(database)/documents/config/hof).data.vote.candidates;
+      allow delete: if isAdmin();
+    }
     match /votes/{id} {
       allow read: if true;
       allow create, update: if verified()

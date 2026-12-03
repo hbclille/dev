@@ -19,6 +19,7 @@ const NEWS_SOON = [
   {lot:"aide", ic:"🧭", when:"Décembre", tease:"Un petit guide pour ne rien rater.", reveal:"Des bulles d'aide sur chaque page, et le bouton « ? » pour les revoir."},
   {lot:"gamification", ic:"🃏", when:"Décembre", tease:"Des choses à collectionner. Certaines sont secrètes…", reveal:"Trophées de chaque match, cartes à collectionner, joueurs shiny."},
   {lot:"pronos", ic:"🔮", when:"Janvier", tease:"Et si tu devinais le score avant tout le monde ?", reveal:"Les pronos avant le match et le MVP du public."},
+  {lot:"halloffame", ic:"🏛️", when:"Juin", tease:"Certains anciens méritent l'éternité… À vous de choisir lesquels.", reveal:"Le Hall of Fame : chaque saison, les membres élisent un ancien pour l'éternité."},
   {lot:"records", ic:"📈", when:"Janvier", tease:"Des records à battre et des caps à franchir.", reveal:"Records du club, jalons de carrière et titres sur les fiches."},
 ];
 const newsOut = s => !!LOTS[s.lot];   // ce que voit le vrai site (même sur la version test, pour voir le rendu public)
