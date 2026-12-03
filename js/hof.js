@@ -71,7 +71,7 @@ const canVote = () => typeof myUid === "function" && !!hofUid() && (typeof verif
 /* coin des admins : ouvrir le vote, clôturer, introniser */
 function hofAdmin(){
   const H = hofCfg(), V = H.vote, anciens = playersArr().filter(p => p.active === false && !hofOf(p.id)).sort((a, b) => a.name.localeCompare(b.name));
-  const y = new Date().getFullYear() + (new Date().getMonth() >= 6 ? 1 : 0);
+  const y = +String(curSeason()).slice(0, 4) || new Date().getFullYear();   // promotion = 1re année de la saison (2026-2027 → 2026)
   if (V && V.open){
     const t = hofTally(V.year), rank = (V.candidates || []).map(pid => [pid, t[pid] || 0]).sort((a, b) => b[1] - a[1]);
     return `<div class="section"><h3>🔒 Admin : élection ${esc(String(V.year))}</h3>
