@@ -36,7 +36,7 @@ const ROADMAP = [
    missing:"Ton avis sur le ton (« Paix à leurs genoux »). À la sortie : recréer en prod la fiche d'essai de Juliette Bourgade (ancienne, partie en 2025-2026, avec sa photo ; fiche test pmx6nsr2ec0vkf).", when:"Avant la fin de saison (juin), ou plus tôt si quelqu'un part"},
   {id:"halloffame", title:"🏛️ Hall of Fame", status:"wip", lot:"halloffame",
    what:"Effectif > 🏛️ Hall of Fame : chaque saison, les membres élisent un ancien parmi 3 à 5 candidats choisis par les admins ; plaque dorée avec sa légende, bandeau doré et cadre or sur sa fiche.",
-   missing:"Ton feu vert pour publier la règle Firebase des votes (hofVotes) en test ; une photo pour la plaque d'essai. Sort avec ou après « Les anciens ».", when:"Fin de saison (juin) : élection à la fête du club"},
+   missing:"Règle des votes (hofVotes) publiée en test le 03/12, à publier en prod à la sortie ; une photo pour la plaque d'essai. Sort avec ou après « Les anciens ».", when:"Fin de saison (juin) : élection à la fête du club"},
   {id:"youtube", title:"🎬 Robot YouTube (replay Twitch → match complet + résumé)", status:"blocked", lot:"youtube",
    what:"Un bouton sur le match ; le robot monte le résumé façon Mons (écran titre, tous les buts, feuille de stats, musique avec le live qui remonte quand ça s'anime), les miniatures, les chapitres et publie sur la chaîne.",
    missing:"Autoriser la chaîne avec le compte du club (téléphone de validation) ; recoller la clé Firebase en entier dans GitHub. Étapes : robot/MISE-EN-ROUTE.md.", when:"Dès que l'accès est fait"},
