@@ -43,12 +43,13 @@ function ensurePhotoSubs(){
   S.photos = S.photos || []; S.photoReacts = S.photoReacts || [];
   photoSubs = [Store.sub("photos", null, d => { S.photos = d.sort((a, b) => (b.at || 0) - (a.at || 0)); S.photosLoaded = true; safeRender(); }, () => { S.photosLoaded = true; safeRender(); }),
                Store.sub("photoReacts", null, d => { S.photoReacts = d; safeRender(); }, () => {})];
-  if (isAdmin()) photoSubs.push(Store.sub("photoFlags", null, d => { S.photoFlags = d; safeRender(); }, () => {}));
+  if (feat("modo")) photoSubs.push(Store.sub("archive", null, d => { S.albums = d.sort((a, b) => (a.at || 0) - (b.at || 0)); safeRender(); }, () => {}));
+  if (isModo()) photoSubs.push(Store.sub("photoFlags", null, d => { S.photoFlags = d; safeRender(); }, () => {}));
 }
 
 /* miniatures à la demande : <img data-th> se remplit quand elle approche de l'écran (anciennes photos : miniature déjà dans le document) */
 const PH_THUMBS = {}, PH_BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
-const phSrc = p => p.thumb || PH_THUMBS[p.id] || (p.archive ? "" : null);
+const phSrc = p => p.thumb || PH_THUMBS[p.id] || null;
 function phImg(p, attrs = ""){
   const s = phSrc(p);
   return `<img src="${s ? esc(s) : PH_BLANK}" ${s ? "" : `data-th="${esc(p.id)}" class="ph-wait" `}${attrs} alt="${esc(p.caption || "Photo du club")}" loading="lazy">`;
@@ -145,7 +146,8 @@ async function toggleReact(id, k){
 }
 async function deletePhoto(id){
   const p = photoById(id); if (!p) return;
-  try { await Store.del("photos", id, {self:true}); await PhotoStore.remove(p); S.ui.lb = null; drawLightbox(); toast("Photo supprimée"); } catch(e){}
+  if (p.album){ try { await Store.del("archive", id, {self:true}); await PhotoStore.remove(p); S.ui.lb = null; drawLightbox(); toast("Photo retirée des archives"); } catch(e){} return; }
+  try { await Store.del("photos", id, {self:true}); await PhotoStore.remove(p); if (isModo()) await clearFlags(id); S.ui.lb = null; drawLightbox(); toast("Photo supprimée"); } catch(e){}
 }
 async function untagMe(id){
   const p = photoById(id); if (!p || !AUTH.pid) return;
@@ -153,9 +155,9 @@ async function untagMe(id){
   try { await Store.put("photos", id, d, {self:true}); toast("Tu n'es plus tagué·e sur cette photo"); } catch(e){}
 }
 async function flagPhoto(id){
-  try { await Store.put("photoFlags", `${id}_${myUid()}`, {photoId:id, uid:myUid(), at:Date.now()}, {self:true}); toast("Merci, Jules va regarder cette photo"); } catch(e){}
+  try { await Store.put("photoFlags", `${id}_${myUid()}`, {photoId:id, uid:myUid(), at:Date.now()}, {self:true}); toast("Merci, un modérateur va regarder cette photo"); } catch(e){}
 }
-const canDel = p => isAdmin() || p.uid === myUid();
+const canDel = p => p.archive && !p.album ? false : isModo() || p.uid === myUid();
 
 /* ---- affichage ---- */
 const tagLinks = p => (p.pids || []).filter(id => S.players[id]).map(id => `<a href="#joueur-${id}">${esc(pl(id).name)}</a>`).join(", ");
@@ -164,7 +166,7 @@ function reactBar(p, big){
   return `<div class="ph-react${big ? " big" : ""}">${REACTS.map(([k, ic]) => `<button class="${R.mine.has(k) ? "on" : ""}" data-act="ph-react" data-id="${p.id}" data-k="${k}" aria-label="Réagir ${ic}">${ic}${R.c[k] ? `<b>${R.c[k]}</b>` : ""}</button>`).join("")}</div>`;
 }
 function photoCard(p, big){
-  const flags = isAdmin() ? (S.photoFlags || []).filter(f => f.photoId === p.id).length : 0;
+  const flags = isModo() ? (S.photoFlags || []).filter(f => f.photoId === p.id).length : 0;
   return `<figure class="ph-card${big ? " big" : ""}">
     <button class="ph-img" data-act="ph-open" data-id="${p.id}" aria-label="Agrandir">${phImg(p)}${flags ? `<i class="ph-flag">⚠️ ${flags}</i>` : ""}</button>
     <figcaption>${p.caption ? `<p>${esc(p.caption)}</p>` : ""}${(p.pids || []).length ? `<div class="ph-tags">🏷️ ${tagLinks(p)}</div>` : ""}
@@ -228,7 +230,7 @@ function viewGallery(){
   if (!canPlay()) return head + `<div class="empty" style="margin-top:16px"><b>Valide ton adresse e-mail</b><span>Clique sur le lien reçu par e-mail pour accéder à la galerie.</span></div>`;
   ensurePhotoSubs();
   const tab = S.ui.phTab || "fil";
-  const tabs = `<div class="tabs" role="tablist">${[["fil", "Le fil"], ["top", "🏆 Classements"], ...((S.archive || []).length ? [["arc", "🗂️ Archives"]] : [])].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-act="ph-tab" data-k="${k}">${l}</button>`).join("")}</div>`;
+  const tabs = `<div class="tabs" role="tablist">${[["fil", "Le fil"], ["top", "🏆 Classements"], ...(arcItems().length || (isModo() && feat("modo")) ? [["arc", "🗂️ Archives"]] : [])].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" data-act="ph-tab" data-k="${k}">${l}</button>`).join("")}</div>`;
   const intro = `<p class="muted" style="margin:4px 0 12px">Matchs, soirées, entraînements… poste tes photos, tague les copains et réagis. Les meilleures finissent dans les stories du club.</p>`;
   const body = tab === "arc" ? archiveView() : !S.photosLoaded ? `<div class="empty">Chargement des photos…</div>` : tab === "top" ? photoBoards() : photoFeed();
   return head + intro + (feat("gamification") ? starBanner() : "") + `<div class="row" style="margin-bottom:12px">${uploadBtn()}</div>` + composer() + tabs + body;
@@ -243,7 +245,7 @@ function photoFeed(){
     if (!byKey[k]){ byKey[k] = {c, at:p.at, list:[]}; groups.push(byKey[k]); }
     byKey[k].list.push(p);
   }
-  const flagged = isAdmin() ? new Set((S.photoFlags || []).map(f => f.photoId)) : new Set();
+  const flagged = isModo() ? new Set((S.photoFlags || []).map(f => f.photoId)) : new Set();
   return (flagged.size ? `<div class="section ph-alert">⚠️ ${flagged.size} photo${flagged.size > 1 ? "s" : ""} signalée${flagged.size > 1 ? "s" : ""} : elles portent un badge ⚠️ dans le fil.</div>` : "")
     + (filt ? `<div class="row" style="margin-bottom:8px"><button class="btn small" data-act="ph-filter" data-k="">← Toutes les photos</button></div>` : "")
     + phPage(groups).shown.map(g => `<section class="ph-group"><h3>${g.c ? `${esc(g.c.ic)} ${g.c.href ? `<a href="${g.c.href}">${esc(g.c.label)}</a>` : esc(g.c.label)} <small class="muted">${esc(g.c.sub)}</small>${!filt ? `<button class="btn small sp" data-act="ph-filter" data-k="${esc(g.c.key)}">Tout voir</button>` : ""}`
@@ -338,8 +340,18 @@ function drawLightbox(){
       ${reactBar(p, true)}
       <div class="row lb-tools">${tagged ? `<button class="btn small" data-act="ph-untag" data-id="${p.id}">Me retirer du tag</button>` : ""}
         ${canDel(p) ? `<button class="btn small ${S.ui.confirm === "phd-" + p.id ? "danger" : ""}" data-act="ph-del" data-id="${p.id}">${S.ui.confirm === "phd-" + p.id ? "Confirmer la suppression" : "Supprimer"}</button>` : ""}
-        ${p.uid !== myUid() ? `<button class="btn small" data-act="ph-flag" data-id="${p.id}">Signaler</button>` : ""}</div></div></div></div>`;
+        ${p.uid !== myUid() ? `<button class="btn small" data-act="ph-flag" data-id="${p.id}">Signaler</button>` : ""}</div>
+      ${isModo() ? modoTools(p) : ""}</div></div></div>`;
 }
+/* boîte à outils des modérateurs (et admins) dans la visionneuse */
+function modoTools(p){
+  const fl = (S.photoFlags || []).filter(f => f.photoId === p.id).length, tags = (p.pids || []).filter(id => S.players[id]);
+  if (!fl && !tags.length) return "";
+  return `<div class="modo-box"><b>🛡️ Modération</b>
+    ${fl ? `<div class="row"><span>⚠️ ${fl} signalement${fl > 1 ? "s" : ""}</span><button class="btn small" data-act="ph-flagok" data-id="${p.id}">✅ Photo OK, retirer l'alerte</button></div>` : ""}
+    ${tags.length ? `<div class="row" style="flex-wrap:wrap;gap:6px"><span class="muted" style="font-size:12px">Retirer un tag :</span>${tags.map(id => `<button class="btn small" data-act="ph-untag-x" data-id="${p.id}" data-pid="${id}">✕ ${esc(pl(id).name)}</button>`).join("")}</div>` : ""}</div>`;
+}
+async function clearFlags(id){ for (const f of (S.photoFlags || []).filter(f => f.photoId === id)) try { await Store.del("photoFlags", f.id, {self:true}); } catch(e){} }
 function lbGo(d){ const st = S.ui.lb; if (!st) return; const i = st.list.indexOf(st.id) + d; if (i < 0 || i >= st.list.length) return; openPhoto(st.list[i], st.list); }
 addEventListener("keydown", e => { if (!S.ui.lb) return; if (e.key === "Escape"){ S.ui.lb = null; drawLightbox(); } else if (e.key === "ArrowRight") lbGo(1); else if (e.key === "ArrowLeft") lbGo(-1); });
 
@@ -362,6 +374,13 @@ document.addEventListener("click", async ev => {
     case "ph-react": await toggleReact(id, t.dataset.k); if (S.ui.lb) drawLightbox(); break;
     case "ph-untag": await untagMe(id); drawLightbox(); break;
     case "ph-flag": await flagPhoto(id); break;
+    case "alb-new": S.ui.alb = {}; render(); break;
+    case "alb-cancel": S.ui.alb = null; render(); break;
+    case "alb-go": await albumUpload(); break;
+    case "alb-del": if (S.ui.confirm !== "alb-" + t.dataset.k){ S.ui.confirm = "alb-" + t.dataset.k; render(); break; } S.ui.confirm = null; await albumDelete(t.dataset.k); break;
+    case "ph-flagok": await clearFlags(id); toast("✅ Alerte retirée"); drawLightbox(); break;
+    case "ph-untag-x": { const p = photoById(id); if (!p) break; const d = {...p}; delete d.id; d.pids = (p.pids || []).filter(x => x !== t.dataset.pid);
+      try { await Store.put("photos", id, d, {self:true}); toast(`Tag de ${pl(t.dataset.pid).name} retiré`); } catch(e){ toast("Retrait refusé"); } drawLightbox(); break; }
     case "ph-del": if (S.ui.confirm !== "phd-" + id){ S.ui.confirm = "phd-" + id; drawLightbox(); break; } S.ui.confirm = null; await deletePhoto(id); break;
     case "lb-close": S.ui.lb = null; S.ui.confirm = null; drawLightbox(); break;
     case "lb-go": lbGo(+t.dataset.d); break;
@@ -375,6 +394,7 @@ document.addEventListener("click", async ev => {
 document.addEventListener("change", ev => {
   const t = ev.target;
   if (t.dataset.phupload !== undefined && t.files && t.files.length){ pickPhotos(t.files); t.value = ""; }
+  if (t.dataset.albupload !== undefined && t.files && t.files.length && S.ui.alb){ const u = S.ui.alb; u.name = ($("#alb-name") || {}).value || u.name; u.date = ($("#alb-date") || {}).value || u.date; u.files = [...t.files]; t.value = ""; render(); }
   if (t.id === "upl-ctx" && S.ui.upl){ S.ui.upl.caption = (document.getElementById("upl-cap") || {}).value || ""; S.ui.upl.ctx = t.value; render(); }
 });
 
@@ -439,9 +459,11 @@ function starBanner(){
    Index dans config/archive (items : id, src d'origine, page, w, h, titre) ; images rangées comme les photos de la galerie
    (photoData/{id} en grand, photoData/{id}_t en miniature). Elles servent aussi de fond aux visuels à partager. */
 const ARC_THUMBS = {};
+/* toutes les archives : celles du site du club (config/archive) + les albums ajoutés par les modérateurs (collection archive) */
+const arcItems = () => [...(S.albums || []).map(a => ({...a, page:"album:" + a.album + "|" + (a.date || ""), album:true})), ...(S.archive || [])];
 function archiveItem(id){
-  const a = (S.archive || []).find(x => x.id === id); if (!a) return null;
-  return {id:a.id, store:"inline", thumb:ARC_THUMBS[a.id] || "", by:"Site du club", caption:a.title || "", pids:[], at:a.at || 0, archive:true, w:a.w, h:a.h};
+  const a = arcItems().find(x => x.id === id); if (!a) return null;
+  return {id:a.id, store:"inline", thumb:ARC_THUMBS[a.id] || "", by:a.album ? (a.by || "Archives du club") : "Site du club", caption:a.title || (a.album ? a.page.split("|")[0].slice(6) : ""), pids:[], at:a.at || 0, archive:true, album:!!a.album, uid:a.uid, w:a.w, h:a.h};
 }
 let arcLoading = false;
 async function loadArchiveThumbs(){
@@ -454,15 +476,55 @@ async function loadArchiveThumbs(){
 }
 const ARC_PAGES = {"/phototheque/":"Photothèque", "/le-hbcl-au-tournoi-de-genech/":"Tournoi de Genech", "/a-propos-de/":"À propos", "/contact/":"Contact", "/infos_pratiques/":"Infos pratiques"};
 function archiveView(){
-  const items = S.archive || []; if (!items.length) return `<div class="empty">Pas encore d'archives.</div>`;
-  if (items.some(a => !ARC_THUMBS[a.id])) loadArchiveThumbs();
+  const items = arcItems();
+  const add = isModo() && feat("modo") ? albumForm() : "";
+  if (!items.length) return add + `<div class="empty">Pas encore d'archives.</div>`;
   const groups = {}; for (const a of items) (groups[a.page] ||= []).push(a);
-  return `<p class="muted" style="margin:12px 0">Les photos historiques du site du club. Elles ne comptent pas dans le fil ni les classements, mais servent de fond aux visuels à partager.</p>`
-    + Object.entries(groups).map(([pg, list]) => `<section class="ph-group"><h3>🗂️ ${esc(ARC_PAGES[pg] || pg)} <small class="muted">${list.length} photo${list.length > 1 ? "s" : ""}</small></h3>
-      <div class="ph-strip arc">${list.map(a => `<button class="ph-img" data-act="ph-open" data-id="${a.id}">${ARC_THUMBS[a.id] ? `<img src="${ARC_THUMBS[a.id]}" alt="${esc(a.title || "")}" loading="lazy">` : `<span class="arc-ph"></span>`}</button>`).join("")}</div></section>`).join("");
+  const title = pg => { if (!pg.startsWith("album:")){ return `🗂️ ${esc(ARC_PAGES[pg] || pg)}`; } const [n, d] = pg.slice(6).split("|"); return `📁 ${esc(n)}${d ? ` <small class="muted">${esc(new Date(d + "T12:00").toLocaleDateString("fr-FR", {day:"numeric", month:"long", year:"numeric"}))}</small>` : ""}`; };
+  const keys = Object.keys(groups).sort((a, b) => (b.startsWith("album:") - a.startsWith("album:")) || (b.split("|")[1] || "").localeCompare(a.split("|")[1] || ""));
+  return add + `<p class="muted" style="margin:12px 0">Les photos historiques du club : anciens albums et site du club. Elles ne comptent pas dans le fil ni les classements, mais servent de fond aux visuels à partager.</p>`
+    + keys.map(pg => { const list = groups[pg];
+      return `<section class="ph-group"><h3>${title(pg)} <small class="muted">${list.length} photo${list.length > 1 ? "s" : ""}</small>${isModo() && pg.startsWith("album:") ? `<button class="btn small sp ${S.ui.confirm === "alb-" + pg ? "danger" : ""}" data-act="alb-del" data-k="${esc(pg)}">${S.ui.confirm === "alb-" + pg ? "Confirmer : supprimer l'album" : "🗑️ Album"}</button>` : ""}</h3>
+      <div class="ph-strip arc">${list.map(a => `<button class="ph-img" data-act="ph-open" data-id="${a.id}">${phImg(archiveItem(a.id))}</button>`).join("")}</div></section>`; }).join("");
+}
+/* modérateurs et admins : ajouter un ancien album en masse (nom, date, photos) */
+function albumForm(){
+  const u = S.ui.alb;
+  if (!u) return `<div class="row" style="margin:12px 0"><button class="btn" data-act="alb-new">📁 Ajouter un ancien album</button><span class="muted" style="font-size:13px">Réservé aux modérateurs et admins : les photos des saisons passées, d'un coup.</span></div>`;
+  return `<div class="section ph-comp" id="albform"><h3 style="margin:0 0 10px">📁 Nouvel album d'archives</h3>
+    <div class="fgrid"><label class="f">Nom de l'album<input id="alb-name" maxlength="60" value="${esc(u.name || "")}" placeholder="ex. Tournoi de Genech 2024"></label>
+      <label class="f">Date de l'événement<input id="alb-date" type="date" value="${esc(u.date || "")}"></label></div>
+    <label class="btn ph-add">🖼️ Choisir les photos (plusieurs d'un coup)<input type="file" accept="image/*" multiple data-albupload hidden></label>
+    ${u.files ? `<p class="muted" style="margin:6px 0">${u.files.length} photo${u.files.length > 1 ? "s" : ""} choisie${u.files.length > 1 ? "s" : ""}${u.files.length > 150 ? " (150 au plus par envoi : les suivantes au prochain)" : ""}</p>` : ""}
+    ${u.busy ? `<div class="alb-prog"><div style="width:${Math.round(100 * u.done / u.total)}%"></div></div><p class="muted" style="margin:6px 0">Envoi ${u.done}/${u.total}… garde la page ouverte.</p>` : ""}
+    <div class="row"><button class="btn primary" data-act="alb-go" ${u.busy || !u.files ? "disabled" : ""}>Ajouter aux archives</button><button class="btn" data-act="alb-cancel" ${u.busy ? "disabled" : ""}>Annuler</button></div></div>`;
+}
+async function albumUpload(){
+  const u = S.ui.alb; if (!u || !u.files || u.busy) return;
+  u.name = ($("#alb-name").value || "").trim().slice(0, 60); u.date = $("#alb-date").value || "";
+  if (!u.name){ toast("Donne un nom à l'album"); return; }
+  const files = [...u.files].slice(0, 150); u.busy = true; u.done = 0; u.total = files.length; render();
+  const base = Date.parse((u.date || todayIso()) + "T12:00"); let ok = 0;
+  for (const [i, f] of files.entries()){
+    try {
+      const id = uid("arc"), full = await shrink(f, PH_FULL, PH_FULL_MAX), th = await shrink(f, PH_THUMB, PH_THUMB_MAX);
+      await Store.put("photoData", id, {uid:myUid(), data:full.url}, {self:true});
+      await Store.put("photoData", id + "_t", {uid:myUid(), data:th.url}, {self:true}); PH_THUMBS[id] = th.url;
+      await Store.put("archive", id, {album:u.name, date:u.date, title:"", w:full.w, h:full.h, uid:myUid(), by:myName().slice(0, 40), at:base + i}, {self:true});
+      ok++;
+    } catch(e){ console.error(e); }
+    u.done = i + 1; const bar = document.querySelector(".alb-prog div"); if (bar) bar.style.width = Math.round(100 * u.done / u.total) + "%";
+    const t = document.querySelector("#albform .alb-prog + p"); if (t) t.textContent = `Envoi ${u.done}/${u.total}… garde la page ouverte.`;
+  }
+  S.ui.alb = null; render(); toast(ok ? `📁 ${ok} photo${ok > 1 ? "s" : ""} ajoutée${ok > 1 ? "s" : ""} à « ${u.name} »` : "Envoi refusé. Réessaie.");
+}
+async function albumDelete(pg){
+  const list = arcItems().filter(a => a.page === pg && a.album); let n = 0;
+  for (const a of list){ try { await Store.del("archive", a.id, {self:true}); await Store.del("photoData", a.id, {self:true}); await Store.del("photoData", a.id + "_t", {self:true}); n++; } catch(e){} }
+  toast(`Album supprimé (${n} photo${n > 1 ? "s" : ""})`);
 }
 /* une photo d'archive au hasard (stable dans la journée) pour un visuel, de préférence au format paysage ou portrait selon le besoin */
 function archivePick(seed){
-  const items = (S.archive || []).filter(a => a.w && a.h); if (!items.length || !canPlay()) return null;
+  const items = arcItems().filter(a => a.w && a.h); if (!items.length || !canPlay()) return null;
   const a = items[hashStr(String(seed) + todayIso()) % items.length]; return archiveItem(a.id);
 }

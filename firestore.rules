@@ -7,6 +7,8 @@ service cloud.firestore {
     function isAdmin() {
       return isSuper() || (verified() && exists(/databases/$(database)/documents/admins/$(request.auth.token.email)));
     }
+    // rôles en plus (cases à cocher dans Admin > Comptes) : roles/{email} = {extra:['modo', …]}
+    function isModo() { return isAdmin() || (verified() && exists(/databases/$(database)/documents/roles/$(request.auth.token.email)) && 'modo' in get(/databases/$(database)/documents/roles/$(request.auth.token.email)).data.extra); }
     function isEditor() {
       return isAdmin() || (verified() && exists(/databases/$(database)/documents/editors/$(request.auth.token.email)));
     }
@@ -98,6 +100,18 @@ service cloud.firestore {
     }
     // galerie photo : réservée aux comptes connectés ; chacun publie, supprime les siennes ; un joueur tagué peut se retirer du tag
     function linkedPid() { return get(/databases/$(database)/documents/links/$(request.auth.token.email)).data.pid; }
+    match /roles/{email} {
+      allow read: if isAdmin() || (verified() && request.auth.token.email == email);
+      allow write: if isAdmin();
+    }
+    // archives : anciens albums ajoutés en masse par les modérateurs et admins (photos dans photoData/{id} et {id}_t)
+    match /archive/{id} {
+      allow read: if verified();
+      allow create: if isModo() && request.resource.data.keys().hasOnly(['album', 'date', 'title', 'w', 'h', 'uid', 'by', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.album is string && request.resource.data.album.size() <= 60;
+      allow update, delete: if isModo();
+    }
     match /photos/{id} {
       allow read: if verified();
       allow create: if verified()
@@ -107,7 +121,7 @@ service cloud.firestore {
         && request.resource.data.caption is string && request.resource.data.caption.size() <= 280
         && request.resource.data.by is string && request.resource.data.by.size() <= 40
         && request.resource.data.pids is list && request.resource.data.pids.size() <= 30;
-      allow update: if isAdmin()
+      allow update: if isModo()
         || (verified() && resource.data.uid == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['caption', 'pids', 'matchId', 'eventId'])
             && request.resource.data.caption is string && request.resource.data.caption.size() <= 280
@@ -116,7 +130,7 @@ service cloud.firestore {
             && linkedPid() in resource.data.pids && !(linkedPid() in request.resource.data.pids)
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pids'])
             && request.resource.data.pids.size() == resource.data.pids.size() - 1);
-      allow delete: if isAdmin() || (verified() && resource.data.uid == request.auth.uid);
+      allow delete: if isModo() || (verified() && resource.data.uid == request.auth.uid);
     }
     // la photo en grand (stockage « inline » dans la base, sans formule payante)
     match /photoData/{id} {
@@ -124,20 +138,20 @@ service cloud.firestore {
       allow create: if verified() && request.resource.data.keys().hasOnly(['uid', 'data'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.data is string && request.resource.data.data.size() <= 500000;
-      allow delete: if isAdmin() || (verified() && resource.data.uid == request.auth.uid);
+      allow delete: if isModo() || (verified() && resource.data.uid == request.auth.uid);
     }
     match /photoReacts/{id} {
       allow read: if verified();
       allow create, update: if verified() && request.resource.data.keys().hasOnly(['photoId', 'uid', 'r'])
         && request.resource.data.uid == request.auth.uid && id == request.resource.data.photoId + '_' + request.auth.uid
         && request.resource.data.r is list && request.resource.data.r.size() <= 4;
-      allow delete: if isAdmin() || (verified() && resource.data.uid == request.auth.uid);
+      allow delete: if isModo() || (verified() && resource.data.uid == request.auth.uid);
     }
     // signalements : visibles seulement par les admins
     match /photoFlags/{id} {
       allow create: if verified() && request.resource.data.keys().hasOnly(['photoId', 'uid', 'at'])
         && request.resource.data.uid == request.auth.uid && id == request.resource.data.photoId + '_' + request.auth.uid;
-      allow read, delete: if isAdmin();
+      allow read, delete: if isModo();
     }
     // fréquentation : compteurs du jour (anonymes, +1 visite et quelques minutes au plus à chaque écriture), lus par les admins
     match /stats/{day} {

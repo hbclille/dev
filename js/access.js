@@ -64,11 +64,14 @@ function viewAccess(){
   const people = [...new Set([me, ...admins.map(a => a.id), ...eds.map(e => e.id), ...links.map(l => l.id)].filter(Boolean))].sort((a, b) => (b === me) - (a === me) || a.localeCompare(b));
   const roleOf = em => { if (adSet.has(em)) return "admin"; const e = eds.find(x => x.id === em); return e ? (e.role === "captain" && e.team ? "captain:" + e.team : "editor") : "player"; };
   const pplBlock = `<div class="section"><h3>Comptes · ${people.length}</h3>
-    ${people.length ? `<div class="tablewrap"><table><thead><tr><th>Compte</th><th>Fiche joueur</th><th>Rôle</th><th></th></tr></thead><tbody>
+    ${feat("modo") ? `<p class="muted" style="font-size:13px;margin-top:-4px">Chacun a <b>un rôle principal</b> (Joueur → Liveur → Capitaine → Admin, chacun fait aussi tout ce que fait le précédent) et peut avoir <b>des rôles en plus</b>, à cocher : ${EXTRA_ROLES.map(r => `${r.ic} ${esc(r.label)} (${esc(r.desc)})`).join(" ; ")}.</p>` : ""}
+    ${people.length ? `<div class="tablewrap"><table><thead><tr><th>Compte</th><th>Fiche joueur</th><th>Rôle principal</th>${feat("modo") ? "<th>En plus</th>" : ""}<th></th></tr></thead><tbody>
     ${people.map(em => { const l = links.find(x => x.id === em), e = eds.find(x => x.id === em) || admins.find(x => x.id === em);
       return `<tr><td class="name" style="text-align:left">${esc((e && e.name) || (l && l.name) || "")}<div class="muted" style="font-size:12px;font-weight:400">${esc(em)}</div></td>
       <td><select class="possel" data-linkfor="${esc(em)}">${playerOpts(l && l.pid, true)}</select></td>
       <td>${em === me ? (AUTH.super ? "Administrateur principal" : "Admin (toi)") : roleOf(em) === "admin" && !isSuper() ? "Admin" : roleSel(`class="possel" data-rolefor="${esc(em)}"`, roleOf(em))}</td>
+      ${feat("modo") ? `<td class="xroles">${roleOf(em) === "admin" ? `<span class="muted" style="font-size:12px">tout compris</span>` : EXTRA_ROLES.map(r => { const on = ((AUTH.roles || []).find(x => x.id === em) || {}).extra || [];
+        return `<label class="toggle" title="${esc(r.desc)}"><input type="checkbox" data-extrafor="${esc(em)}" data-x="${r.k}" ${on.includes(r.k) ? "checked" : ""}> ${r.ic} ${esc(r.label)}</label>`; }).join("")}</td>` : ""}
       <td>${em === me ? "" : `<div class="row" style="justify-content:flex-end"><button class="btn small" data-act="invite-again" data-id="${esc(em)}">Renvoyer l'e-mail</button>
       <button class="btn small ${S.ui.confirm === "ed-" + em ? "danger" : ""}" data-act="del-account" data-id="${esc(em)}">${S.ui.confirm === "ed-" + em ? "Confirmer" : "Retirer"}</button></div>`}</td></tr>`; }).join("")}
     </tbody></table></div>` : `<div class="empty">Personne d'autre que toi pour l'instant.</div>`}</div>`;

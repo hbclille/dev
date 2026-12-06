@@ -107,6 +107,10 @@ const handSel = (attrs, cur) => `<select ${attrs}><option value="">—</option>$
 const isSelf = pid => !!(AUTH.user && AUTH.pid && AUTH.pid === pid && AUTH.user.emailVerified);
 const canEditP = pid => !PUB || isSelf(pid);
 const isAdmin = () => AUTH.role === "admin";
+/* rôles en plus (lot modo) : cumulables avec le rôle principal ; stockés dans roles/{email} = {extra:["modo", …]} */
+const EXTRA_ROLES = [{k:"modo", ic:"📸", label:"Modérateur galerie", desc:"voit les photos signalées, peut retirer une photo ou un tag, et valider une photo signalée"}];
+const hasExtra = k => feat("modo") && (AUTH.extra || []).includes(k);
+const isModo = () => isAdmin() || hasExtra("modo");
 const isSuper = () => isAdmin() && AUTH.super;
 const ROLES_FN = () => ({player:"Joueur : modifie sa fiche", editor:"Liveur : saisie des matchs en direct",
   ...Object.fromEntries(TEAMS.map(t => ["captain:" + t.id, `Capitaine ${t.slot} · ${teamName(t.id, curSeason())} : compos + saisie`])),
@@ -132,7 +136,7 @@ function applyRole(){
   if (isAdmin() && Store.fb && !AUTH.unsubEditors){
     const re = () => { if (S.route.view === "acces" || S.route.view === "effectif") render(); else updateBadges(); };
     AUTH.unsubEditors = Store.sub("editors", null, docs => { AUTH.editors = docs.sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id, "fr")); re(); });
-    AUTH.unsubs = [Store.sub("admins", null, docs => { AUTH.admins = docs; re(); }), Store.sub("links", null, docs => { AUTH.links = docs; re(); }), Store.sub("requests", null, docs => { AUTH.requests = docs.sort((a, b) => (b.at || 0) - (a.at || 0)); re(); }), Store.sub("ideas", null, docs => { AUTH.ideas = docs.sort((a, b) => (b.at || 0) - (a.at || 0)); re(); }), Store.sub("signups", null, docs => { AUTH.signups = docs; re(); })];
+    AUTH.unsubs = [Store.sub("admins", null, docs => { AUTH.admins = docs; re(); }), Store.sub("links", null, docs => { AUTH.links = docs; re(); }), Store.sub("requests", null, docs => { AUTH.requests = docs.sort((a, b) => (b.at || 0) - (a.at || 0)); re(); }), Store.sub("ideas", null, docs => { AUTH.ideas = docs.sort((a, b) => (b.at || 0) - (a.at || 0)); re(); }), Store.sub("signups", null, docs => { AUTH.signups = docs; re(); }), ...(feat("modo") ? [Store.sub("roles", null, docs => { AUTH.roles = docs; re(); })] : [])];
   }
   if (!isAdmin() && AUTH.unsubEditors){ AUTH.unsubEditors(); AUTH.unsubs.forEach(f => f && f()); AUTH.unsubEditors = null; AUTH.unsubs = []; AUTH.editors = []; AUTH.links = []; AUTH.requests = []; AUTH.admins = []; AUTH.ideas = []; AUTH.signups = []; }
 }
@@ -148,7 +152,7 @@ async function trackSignup(u, extra){
 async function resolveRole(u){
   const FB = Store.fb;
   AUTH.user = u || null;
-  AUTH.role = "viewer"; AUTH.super = false; AUTH.captain = null;
+  AUTH.role = "viewer"; AUTH.super = false; AUTH.captain = null; AUTH.extra = [];
   if (!u){ return; }
   trackSignup(u);
   if (!u.emailVerified){ AUTH.role = "pending"; return; }
@@ -160,6 +164,7 @@ async function resolveRole(u){
     if (AUTH.role !== "admin"){ try { const d = await FB.fs.getDoc(FB.fs.doc(FB.db, "editors", email)); AUTH.role = d.exists() ? "editor" : "viewer"; AUTH.captain = d.exists() && d.data().role === "captain" ? d.data().team : null; } catch(e){ AUTH.role = "viewer"; } }
   }
   try { const l = await FB.fs.getDoc(FB.fs.doc(FB.db, "links", email)); AUTH.pid = l.exists() ? l.data().pid : null; } catch(e){ AUTH.pid = null; }
+  if (feat("modo")) try { const x = await FB.fs.getDoc(FB.fs.doc(FB.db, "roles", email)); AUTH.extra = x.exists() ? (x.data().extra || []) : []; } catch(e){ AUTH.extra = []; }
   if (AUTH.role === "viewer"){
     try { const r = await FB.fs.getDoc(FB.fs.doc(FB.db, "requests", email)); AUTH.request = r.exists();
       if (r.exists()) AUTH.request = r.data();

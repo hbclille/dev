@@ -214,3 +214,9 @@ a.record:hover{border-color:var(--ink)}
 img.ph-wait{background:linear-gradient(90deg,var(--surface-2),var(--surface),var(--surface-2));background-size:200% 100%;animation:phshimmer 1.2s linear infinite;min-height:160px}
 @keyframes phshimmer{to{background-position:-200% 0}}
 .ph-loadmore{max-width:620px;margin:16px auto;display:flex;align-items:center;justify-content:center;gap:12px}
+
+/* modération (lot modo) */
+.modo-box{margin-top:10px;padding:10px;border-radius:10px;border:1px dashed var(--line);background:var(--surface-2);display:flex;flex-direction:column;gap:8px;font-size:13px}
+td.xroles .toggle{margin:0;font-size:13px;white-space:nowrap}
+.alb-prog{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:8px}
+.alb-prog div{height:100%;background:var(--brand);transition:width .3s}
