@@ -199,7 +199,8 @@ a.record:hover{border-color:var(--ink)}
 .ph-postfoot p{margin:0}
 
 /* galerie : choix des tags */
-.ph-tagbox input[type=search]{margin:6px 0 4px}
+.ph-tagbox{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+.ph-tagbox input[type=search]{margin:6px 0 4px;width:100%;max-width:none;box-sizing:border-box}
 .ph-sel{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border-radius:10px;background:color-mix(in srgb,var(--brand) 12%,var(--surface))}
 .ph-pickwrap{display:flex;flex-direction:column;gap:10px;max-height:340px;overflow:auto;padding:2px}
 .ph-pickgrp > small{display:block;margin-bottom:4px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:11px}
