@@ -158,11 +158,45 @@ function composer(){
     <div class="ph-prev">${u.items.map(it => `<img src="${it.prev}" alt="">`).join("")}</div>
     <label class="f">C'était pendant…<select id="upl-ctx">${opts}</select></label>
     <label class="f">Un petit mot (facultatif)<input id="upl-cap" maxlength="280" value="${esc(u.caption)}" placeholder="ex. Quelle ambiance ce soir !"></label>
-    <div class="f"><span>Qui est sur la photo ? <small class="muted">(touche pour taguer)</small></span>
-      <div class="ph-pick">${ids.map(id => noTag(id) ? `<span class="tag off" title="Ne souhaite pas être tagué·e">${esc(pl(id).name)} 🚫</span>`
-        : `<button class="tag${u.pids.includes(id) ? " on" : ""}" data-act="upl-tag" data-id="${id}">${esc(pl(id).name)}</button>`).join("")}</div></div>
+    ${tagPicker(u)}
     <div class="row"><button class="btn primary" data-act="upl-go" ${u.busy ? "disabled" : ""}>${u.busy ? "Envoi en cours…" : `Publier ${u.items.length > 1 ? `les ${u.items.length} photos` : "la photo"}`}</button><button class="btn" data-act="upl-cancel">Annuler</button></div></div>`;
 }
+/* qui est sur la photo ? la saison en cours d'abord (par équipe), les joueurs du match en tête, les anciens derrière un bouton, et une recherche */
+function tagPicker(u){
+  const tag = id => noTag(id) ? `<span class="tag off" title="Ne souhaite pas être tagué·e">${esc(pl(id).name)} 🚫</span>`
+    : `<button class="tag${u.pids.includes(id) ? " on" : ""}" data-act="upl-tag" data-id="${id}" data-q="${esc(normTxt(pl(id).name))}">${esc(pl(id).name)}</button>`;
+  const byName = (a, b) => pl(a).name.localeCompare(pl(b).name, "fr");
+  const all = Object.keys(S.players).filter(id => S.players[id].name).sort(byName);
+  const cur = all.filter(id => S.players[id].active !== false), old = all.filter(id => S.players[id].active === false);
+  const m = u.ctx && u.ctx.startsWith("m-") ? S.matches[u.ctx.slice(2)] : null;
+  const onSheet = m ? ctxPlayers(u.ctx).filter(id => S.players[id]).sort(byName) : [];
+  const teamOf = id => teamIdByName(pl(id).team) || "";
+  const blocks = [];
+  if (onSheet.length) blocks.push([`Sur la feuille de match`, onSheet]);
+  const rest = cur.filter(id => !onSheet.includes(id));
+  for (const t of TEAMS){ const l = rest.filter(id => teamOf(id) === t.id); if (l.length) blocks.push([`${onSheet.length ? "Le reste de " : ""}${teamName(t.id, curSeason())}`, l]); }
+  const noTeam = rest.filter(id => !teamOf(id)); if (noTeam.length) blocks.push(["Équipe à définir", noTeam]);
+  const sel = u.pids.filter(id => S.players[id]);
+  return `<div class="f ph-tagbox"><span>Qui est sur la photo ? <small class="muted">(touche pour taguer)</small></span>
+    ${sel.length ? `<div class="ph-sel">${sel.map(id => `<button class="tag on" data-act="upl-tag" data-id="${id}">${esc(pl(id).name)} ✕</button>`).join("")}</div>` : ""}
+    <input id="upl-q" type="search" placeholder="🔎 Chercher un nom (anciens compris)…" value="${esc(u.q || "")}" autocomplete="off">
+    <div class="ph-pickwrap${u.q ? " searching" : ""}">
+      ${blocks.map(([t, l]) => `<div class="ph-pickgrp"><small class="muted">${esc(t)}</small><div class="ph-pick">${l.map(tag).join("")}</div></div>`).join("")}
+      ${old.length ? `<div class="ph-pickgrp old${u.showOld ? " open" : ""}"><button class="btn small" data-act="upl-old">${u.showOld ? "Masquer les anciens" : `🪦 Afficher les anciens (${old.length})`}</button>
+        <div class="ph-pick">${old.map(tag).join("")}</div></div>` : ""}
+      <p class="muted ph-none" hidden>Personne à ce nom.</p></div></div>`;
+}
+function filterTags(){
+  const q = normTxt((document.getElementById("upl-q") || {}).value || ""), box = document.querySelector(".ph-pickwrap"); if (!box) return;
+  if (S.ui.upl) S.ui.upl.q = q;
+  box.classList.toggle("searching", !!q);
+  let n = 0;
+  box.querySelectorAll(".ph-pick .tag").forEach(b => { const ok = !q || (b.dataset.q || normTxt(b.textContent)).includes(q); b.hidden = !ok; if (ok) n++; });
+  box.querySelectorAll(".ph-pickgrp").forEach(g => { g.hidden = !!q && !g.querySelector(".tag:not([hidden])"); });
+  box.querySelector(".ph-none").hidden = !q || n > 0;
+}
+document.addEventListener("input", ev => { if (ev.target.id === "upl-q") filterTags(); });
+
 const uploadBtn = (label = "📸 Ajouter des photos") => `<label class="btn primary ph-add">${label}<input type="file" accept="image/*" multiple data-phupload hidden></label>`;
 
 function viewGallery(){
@@ -293,7 +327,8 @@ document.addEventListener("click", async ev => {
     case "lb-close": S.ui.lb = null; S.ui.confirm = null; drawLightbox(); break;
     case "lb-go": lbGo(+t.dataset.d); break;
     case "upl-tag": if (!u) break; u.caption = (document.getElementById("upl-cap") || {}).value || u.caption;
-      u.pids = u.pids.includes(id) ? u.pids.filter(x => x !== id) : [...u.pids, id]; render(); break;
+      u.pids = u.pids.includes(id) ? u.pids.filter(x => x !== id) : [...u.pids, id]; render(); filterTags(); break;
+    case "upl-old": if (!u) break; u.caption = (document.getElementById("upl-cap") || {}).value || u.caption; u.showOld = !u.showOld; render(); filterTags(); break;
     case "upl-go": await publishPhotos(); break;
     case "upl-cancel": S.ui.upl = null; render(); break;
   }

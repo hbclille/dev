@@ -197,3 +197,14 @@ a.record:hover{border-color:var(--ink)}
 .ph-rc{position:absolute;left:8px;bottom:8px;padding:2px 8px;border-radius:99px;background:rgb(0 0 0/.6);color:#fff;font-style:normal;font-size:12px;font-weight:800}
 .ph-postfoot{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .ph-postfoot p{margin:0}
+
+/* galerie : choix des tags */
+.ph-tagbox input[type=search]{margin:6px 0 4px}
+.ph-sel{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border-radius:10px;background:color-mix(in srgb,var(--brand) 12%,var(--surface))}
+.ph-pickwrap{display:flex;flex-direction:column;gap:10px;max-height:340px;overflow:auto;padding:2px}
+.ph-pickgrp > small{display:block;margin-bottom:4px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:11px}
+.ph-pickgrp.old > .ph-pick{display:none;margin-top:8px}
+.ph-pickgrp.old.open > .ph-pick,.ph-pickwrap.searching .ph-pickgrp.old > .ph-pick{display:flex}
+.ph-pickwrap.searching .ph-pickgrp.old > .btn{display:none}
+.ph-pickgrp.old .tag{opacity:.75}
+.ph-pick .tag[hidden]{display:none}
