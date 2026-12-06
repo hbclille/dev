@@ -140,10 +140,10 @@ function reactBar(p, big){
   const R = reactsOf(p.id);
   return `<div class="ph-react${big ? " big" : ""}">${REACTS.map(([k, ic]) => `<button class="${R.mine.has(k) ? "on" : ""}" data-act="ph-react" data-id="${p.id}" data-k="${k}" aria-label="Réagir ${ic}">${ic}${R.c[k] ? `<b>${R.c[k]}</b>` : ""}</button>`).join("")}</div>`;
 }
-function photoCard(p){
+function photoCard(p, big){
   const flags = isAdmin() ? (S.photoFlags || []).filter(f => f.photoId === p.id).length : 0;
-  return `<figure class="ph-card">
-    <button class="ph-img" data-act="ph-open" data-id="${p.id}" aria-label="Agrandir"><img src="${esc(p.thumb)}" alt="${esc(p.caption || "Photo du club")}" loading="lazy">${flags ? `<i class="ph-flag">⚠️ ${flags}</i>` : ""}</button>
+  return `<figure class="ph-card${big ? " big" : ""}">
+    <button class="ph-img" data-act="ph-open" data-id="${p.id}" aria-label="Agrandir"><img src="${esc(p.thumb)}" ${big ? `data-hi="${p.id}" ` : ""}alt="${esc(p.caption || "Photo du club")}" loading="lazy">${flags ? `<i class="ph-flag">⚠️ ${flags}</i>` : ""}</button>
     <figcaption>${p.caption ? `<p>${esc(p.caption)}</p>` : ""}${(p.pids || []).length ? `<div class="ph-tags">🏷️ ${tagLinks(p)}</div>` : ""}
       <div class="ph-by">📷 ${esc(p.by || "?")} · ${esc(new Date(p.at).toLocaleDateString("fr-FR", {day:"numeric", month:"short"}))}</div>${reactBar(p)}</figcaption></figure>`;
 }
@@ -191,7 +191,30 @@ function photoFeed(){
     + (filt ? `<div class="row" style="margin-bottom:8px"><button class="btn small" data-act="ph-filter" data-k="">← Toutes les photos</button></div>` : "")
     + groups.map(g => `<section class="ph-group"><h3>${g.c ? `${esc(g.c.ic)} ${g.c.href ? `<a href="${g.c.href}">${esc(g.c.label)}</a>` : esc(g.c.label)} <small class="muted">${esc(g.c.sub)}</small>${!filt ? `<button class="btn small sp" data-act="ph-filter" data-k="${esc(g.c.key)}">Tout voir</button>` : ""}`
         : `🗓️ ${esc(new Date(g.at).toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}))}`}</h3>
-      <div class="ph-grid">${g.list.map(photoCard).join("")}</div></section>`).join("");
+      ${phPost(g.list)}</section>`).join("");
+}
+/* une publication du fil : 1 photo en grand, sinon une mosaïque (2, 3, 4 cases, « +N » au-delà) */
+function phPost(list){
+  if (list.length === 1) return `<div class="ph-post" data-list="${list[0].id}">${photoCard(list[0], true)}</div>`;
+  const n = list.length, show = list.slice(0, 4), more = n - 4;
+  const tile = (p, i) => { const R = reactsOf(p.id), last = i === 3 && more > 0;
+    return `<button class="ph-tile" data-act="ph-open" data-id="${p.id}" aria-label="Agrandir"><img src="${esc(p.thumb)}" ${i === 0 ? `data-hi="${p.id}" ` : ""}alt="${esc(p.caption || "Photo du club")}" loading="lazy">
+      ${last ? `<b class="ph-more">+${more + 1}</b>` : R.n ? `<i class="ph-rc">${R.n} ${REACT_IC[Object.entries(R.c).sort((a, b) => b[1] - a[1])[0][0]] || "🔥"}</i>` : ""}</button>`; };
+  const by = [...new Set(list.map(p => p.by || "?"))], caps = list.filter(p => p.caption).slice(0, 2), tags = [...new Set(list.flatMap(p => p.pids || []))].filter(id => S.players[id]);
+  const tot = list.reduce((a, p) => a + reactsOf(p.id).n, 0);
+  return `<div class="ph-post multi" data-list="${list.map(p => p.id).join(",")}">
+    <div class="ph-mosaic m${Math.min(n, 4)}">${show.map(tile).join("")}</div>
+    <div class="ph-postfoot">${caps.map(p => `<p>${esc(p.caption)}</p>`).join("")}
+      ${tags.length ? `<div class="ph-tags">🏷️ ${tags.slice(0, 8).map(id => `<a href="#joueur-${id}">${esc(pl(id).name)}</a>`).join(", ")}${tags.length > 8 ? ` et ${tags.length - 8} autres` : ""}</div>` : ""}
+      <div class="ph-by">📷 ${by.slice(0, 3).map(esc).join(", ")}${by.length > 3 ? "…" : ""} · ${n} photos${tot ? ` · ${tot} réaction${tot > 1 ? "s" : ""}` : ""} · <span class="muted">touche une photo pour réagir</span></div></div></div>`;
+}
+/* les grandes photos du fil passent en pleine définition quand elles arrivent à l'écran */
+let phHiObs = null;
+function photosHiRes(){
+  const imgs = document.querySelectorAll("img[data-hi]:not([data-hi-done])"); if (!imgs.length) return;
+  phHiObs = phHiObs || new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting){ const im = e.target; phHiObs.unobserve(im);
+    PhotoStore.url(photoById(im.dataset.hi)).then(u => { if (u && u.startsWith("data:")) im.src = u; }).catch(() => {}); } }, {rootMargin:"300px"});
+  imgs.forEach(im => { im.dataset.hiDone = "1"; phHiObs.observe(im); });
 }
 function photoRanks(){
   const ps = S.photos || [], ym = new Date().toISOString().slice(0, 7);
@@ -261,7 +284,8 @@ document.addEventListener("click", async ev => {
   switch (t.dataset.act){
     case "ph-tab": S.ui.phTab = t.dataset.k; render(); break;
     case "ph-filter": S.ui.phFilter = t.dataset.k || ""; render(); window.scrollTo(0, 0); break;
-    case "ph-open": { const g = t.closest(".ph-grid, .ph-strip"); const list = g ? [...g.querySelectorAll("[data-act=ph-open]")].map(b => b.dataset.id) : null; openPhoto(id, list); break; }
+    case "ph-open": { const pl_ = t.closest("[data-list]"); if (pl_){ openPhoto(id, pl_.dataset.list.split(",")); break; }
+      const g = t.closest(".ph-grid, .ph-strip"); const list = g ? [...g.querySelectorAll("[data-act=ph-open]")].map(b => b.dataset.id) : null; openPhoto(id, list); break; }
     case "ph-react": await toggleReact(id, t.dataset.k); if (S.ui.lb) drawLightbox(); break;
     case "ph-untag": await untagMe(id); drawLightbox(); break;
     case "ph-flag": await flagPhoto(id); break;

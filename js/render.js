@@ -83,6 +83,7 @@ function render(){
   drawCharts();
   tick();
   tipsHook();
+  if (typeof photosHiRes === "function") photosHiRes();
 }
 
 const mapsUrl = a => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(a);
