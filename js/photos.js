@@ -12,7 +12,7 @@
 
 const PHOTO_BACKEND = "inline";
 const PH_FULL = 1440, PH_FULL_MAX = 380000;   // grand format : 1440 px de côté au plus, ~380 000 caractères au plus (limite d'un document : 1 Mo)
-const PH_THUMB = 480, PH_THUMB_MAX = 45000;   // miniature du fil
+const PH_THUMB = 720, PH_THUMB_MAX = 90000;   // miniature du fil (assez nette pour l'afficher en grand ; la pleine définition ne se charge qu'à l'ouverture)
 const REACTS = [["fire", "🔥"], ["clap", "👏"], ["lol", "😂"], ["hand", "🤾"]];
 const REACT_IC = Object.fromEntries(REACTS);
 
@@ -21,7 +21,7 @@ const PhotoStore = {
     inline: {
       async save(id, full){ await Store.put("photoData", id, {uid:myUid(), data:full}, {self:true}); return {store:"inline"}; },
       async load(p){ const d = await Store.get("photoData", p.id); return d && d.data; },
-      async remove(p){ try { await Store.del("photoData", p.id, {self:true}); } catch(e){} },
+      async remove(p){ try { await Store.del("photoData", p.id, {self:true}); } catch(e){} try { await Store.del("photoData", p.id + "_t", {self:true}); } catch(e){} },
     },
     /* storage: { save(id, full) → {store:"storage", url}, load(p) → p.url, remove(p) } : à écrire le jour où on passe en Blaze */
   },
@@ -31,7 +31,7 @@ const PhotoStore = {
     if (!p) return null; if (p.url) return p.url;
     if (this.cache[p.id]) return this.cache[p.id];
     const b = this.backends[p.store || "inline"]; const u = b ? await b.load(p).catch(() => null) : null;
-    if (u) this.cache[p.id] = u; return u || p.thumb;
+    if (u) this.cache[p.id] = u; return u || p.thumb || PH_THUMBS[p.id];
   },
   remove(p){ const b = this.backends[p.store || "inline"]; return b ? b.remove(p) : null; },
 };
@@ -45,6 +45,27 @@ function ensurePhotoSubs(){
                Store.sub("photoReacts", null, d => { S.photoReacts = d; safeRender(); }, () => {})];
   if (isAdmin()) photoSubs.push(Store.sub("photoFlags", null, d => { S.photoFlags = d; safeRender(); }, () => {}));
 }
+
+/* miniatures à la demande : <img data-th> se remplit quand elle approche de l'écran (anciennes photos : miniature déjà dans le document) */
+const PH_THUMBS = {}, PH_BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
+const phSrc = p => p.thumb || PH_THUMBS[p.id] || (p.archive ? "" : null);
+function phImg(p, attrs = ""){
+  const s = phSrc(p);
+  return `<img src="${s ? esc(s) : PH_BLANK}" ${s ? "" : `data-th="${esc(p.id)}" class="ph-wait" `}${attrs} alt="${esc(p.caption || "Photo du club")}" loading="lazy">`;
+}
+let phThObs = null;
+function loadThumbs(){
+  const imgs = document.querySelectorAll("img[data-th]:not([data-th-go])"); if (!imgs.length) return;
+  phThObs = phThObs || new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting){ const im = e.target; phThObs.unobserve(im); fetchThumb(im.dataset.th); } }, {rootMargin:"600px"});
+  imgs.forEach(im => { im.dataset.thGo = "1"; if (PH_THUMBS[im.dataset.th]) setThumb(im.dataset.th); else phThObs.observe(im); });
+}
+const phThWait = {};
+async function fetchThumb(id){
+  if (PH_THUMBS[id]){ setThumb(id); return; }
+  if (phThWait[id]) return; phThWait[id] = true;
+  try { const d = await Store.get("photoData", id + "_t"); if (d && d.data){ PH_THUMBS[id] = d.data; setThumb(id); } } catch(e){} finally { delete phThWait[id]; }
+}
+function setThumb(id){ document.querySelectorAll(`img[data-th="${CSS.escape(id)}"]`).forEach(im => { if (im.src === PH_BLANK || im.classList.contains("ph-wait")){ im.src = PH_THUMBS[id]; im.classList.remove("ph-wait"); } }); }
 
 const photoById = id => (S.photos || []).find(p => p.id === id) || archiveItem(id);
 function reactsOf(id){
@@ -102,7 +123,9 @@ async function publishPhotos(){
     try {
       const id = uid("ph"), full = await shrink(it.file, PH_FULL, PH_FULL_MAX), thumb = await shrink(it.file, PH_THUMB, PH_THUMB_MAX);
       const where = await PhotoStore.save(id, full.url);
-      await Store.put("photos", id, {...base, ...where, thumb:thumb.url, w:full.w, h:full.h, at:base.at + ok}, {self:true});
+      // la miniature vit à part (photoData/{id}_t) : le fil ne la télécharge que quand la photo arrive à l'écran
+      await Store.put("photoData", id + "_t", {uid:myUid(), data:thumb.url}, {self:true}); PH_THUMBS[id] = thumb.url;
+      await Store.put("photos", id, {...base, ...where, thumb:"", w:full.w, h:full.h, at:base.at + ok}, {self:true});
       PhotoStore.cache[id] = full.url; ok++;
     } catch(e){ console.error(e); }
   }
@@ -143,7 +166,7 @@ function reactBar(p, big){
 function photoCard(p, big){
   const flags = isAdmin() ? (S.photoFlags || []).filter(f => f.photoId === p.id).length : 0;
   return `<figure class="ph-card${big ? " big" : ""}">
-    <button class="ph-img" data-act="ph-open" data-id="${p.id}" aria-label="Agrandir"><img src="${esc(p.thumb)}" ${big ? `data-hi="${p.id}" ` : ""}alt="${esc(p.caption || "Photo du club")}" loading="lazy">${flags ? `<i class="ph-flag">⚠️ ${flags}</i>` : ""}</button>
+    <button class="ph-img" data-act="ph-open" data-id="${p.id}" aria-label="Agrandir">${phImg(p)}${flags ? `<i class="ph-flag">⚠️ ${flags}</i>` : ""}</button>
     <figcaption>${p.caption ? `<p>${esc(p.caption)}</p>` : ""}${(p.pids || []).length ? `<div class="ph-tags">🏷️ ${tagLinks(p)}</div>` : ""}
       <div class="ph-by">📷 ${esc(p.by || "?")} · ${esc(new Date(p.at).toLocaleDateString("fr-FR", {day:"numeric", month:"short"}))}</div>${reactBar(p)}</figcaption></figure>`;
 }
@@ -223,16 +246,31 @@ function photoFeed(){
   const flagged = isAdmin() ? new Set((S.photoFlags || []).map(f => f.photoId)) : new Set();
   return (flagged.size ? `<div class="section ph-alert">⚠️ ${flagged.size} photo${flagged.size > 1 ? "s" : ""} signalée${flagged.size > 1 ? "s" : ""} : elles portent un badge ⚠️ dans le fil.</div>` : "")
     + (filt ? `<div class="row" style="margin-bottom:8px"><button class="btn small" data-act="ph-filter" data-k="">← Toutes les photos</button></div>` : "")
-    + groups.map(g => `<section class="ph-group"><h3>${g.c ? `${esc(g.c.ic)} ${g.c.href ? `<a href="${g.c.href}">${esc(g.c.label)}</a>` : esc(g.c.label)} <small class="muted">${esc(g.c.sub)}</small>${!filt ? `<button class="btn small sp" data-act="ph-filter" data-k="${esc(g.c.key)}">Tout voir</button>` : ""}`
+    + phPage(groups).shown.map(g => `<section class="ph-group"><h3>${g.c ? `${esc(g.c.ic)} ${g.c.href ? `<a href="${g.c.href}">${esc(g.c.label)}</a>` : esc(g.c.label)} <small class="muted">${esc(g.c.sub)}</small>${!filt ? `<button class="btn small sp" data-act="ph-filter" data-k="${esc(g.c.key)}">Tout voir</button>` : ""}`
         : `🗓️ ${esc(new Date(g.at).toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}))}`}</h3>
-      ${phPost(g.list)}</section>`).join("");
+      ${phPost(g.list)}</section>`).join("")
+    + (phPage(groups).more ? `<div id="ph-sentinel" class="ph-loadmore"><span class="muted">📸 Encore des photos…</span><button class="btn small" data-act="ph-more">Voir plus</button></div>` : "");
+}
+/* défilement infini : on n'affiche que les ~10 premières photos, la suite arrive en scrollant */
+const PH_STEP = 10;
+function phPage(groups){
+  const max = S.ui.phShow || PH_STEP; let n = 0; const shown = [];
+  for (const g of groups){ if (n >= max) break; shown.push(g); n += Math.min(g.list.length, 4); }
+  return {shown, more:shown.length < groups.length};
+}
+let phMoreObs = null;
+function watchMore(){
+  const el = document.getElementById("ph-sentinel"); if (!el || el.dataset.w) return; el.dataset.w = "1";
+  phMoreObs && phMoreObs.disconnect();
+  phMoreObs = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)){ phMoreObs.disconnect(); S.ui.phShow = (S.ui.phShow || PH_STEP) + PH_STEP; safeRender(); } }, {rootMargin:"500px"});
+  phMoreObs.observe(el);
 }
 /* une publication du fil : 1 photo en grand, sinon une mosaïque (2, 3, 4 cases, « +N » au-delà) */
 function phPost(list){
   if (list.length === 1) return `<div class="ph-post" data-list="${list[0].id}">${photoCard(list[0], true)}</div>`;
   const n = list.length, show = list.slice(0, 4), more = n - 4;
   const tile = (p, i) => { const R = reactsOf(p.id), last = i === 3 && more > 0;
-    return `<button class="ph-tile" data-act="ph-open" data-id="${p.id}" aria-label="Agrandir"><img src="${esc(p.thumb)}" ${i === 0 ? `data-hi="${p.id}" ` : ""}alt="${esc(p.caption || "Photo du club")}" loading="lazy">
+    return `<button class="ph-tile" data-act="ph-open" data-id="${p.id}" aria-label="Agrandir">${phImg(p)}
       ${last ? `<b class="ph-more">+${more + 1}</b>` : R.n ? `<i class="ph-rc">${R.n} ${REACT_IC[Object.entries(R.c).sort((a, b) => b[1] - a[1])[0][0]] || "🔥"}</i>` : ""}</button>`; };
   const by = [...new Set(list.map(p => p.by || "?"))], caps = list.filter(p => p.caption).slice(0, 2), tags = [...new Set(list.flatMap(p => p.pids || []))].filter(id => S.players[id]);
   const tot = list.reduce((a, p) => a + reactsOf(p.id).n, 0);
@@ -264,7 +302,7 @@ function photoRanks(){
 function photoBoards(){
   const R = photoRanks(), md = ["🥇", "🥈", "🥉"];
   const top = R.month[0] && reactsOf(R.month[0].id).n ? R.month[0] : null, ptop = R.prev[0] && reactsOf(R.prev[0].id).n ? R.prev[0] : null;
-  const potm = (p, t) => p ? `<div class="ph-potm"><button class="ph-img" data-act="ph-open" data-id="${p.id}"><img src="${esc(p.thumb)}" alt=""></button><div><small>${t}</small><b>📷 ${esc(p.by || "?")}</b>${p.caption ? `<p>${esc(p.caption)}</p>` : ""}<span>${reactsOf(p.id).n} réaction${reactsOf(p.id).n > 1 ? "s" : ""}</span></div></div>` : "";
+  const potm = (p, t) => p ? `<div class="ph-potm"><button class="ph-img" data-act="ph-open" data-id="${p.id}">${phImg(p)}</button><div><small>${t}</small><b>📷 ${esc(p.by || "?")}</b>${p.caption ? `<p>${esc(p.caption)}</p>` : ""}<span>${reactsOf(p.id).n} réaction${reactsOf(p.id).n > 1 ? "s" : ""}</span></div></div>` : "";
   return `<div class="section"><h3>🏆 Photo du mois</h3>${top ? potm(top, "En tête ce mois-ci") : `<p class="muted" style="margin:0">Pas encore de photo avec des réactions ce mois-ci : à vos 🔥 !</p>`}${ptop ? potm(ptop, "Gagnante du mois dernier") : ""}</div>
     <div class="section"><h3>📷 Les paparazzis</h3>${R.shooters.length ? `<div class="pr-board">${R.shooters.slice(0, 10).map(([u, s], i) => `<div class="pr-row${u === myUid() ? " me" : ""}"><span class="rk">${md[i] || i + 1}</span><span>${esc(s.name || "?")}</span><small>${s.n} photo${s.n > 1 ? "s" : ""}</small><b class="num">${s.r} ❤</b></div>`).join("")}</div>` : `<p class="muted" style="margin:0">Personne n'a encore publié.</p>`}</div>
     <div class="section"><h3>🌟 Les stars de la galerie</h3>${R.stars.length ? `<div class="pr-board">${R.stars.slice(0, 10).map(([id, n], i) => `<div class="pr-row${id === AUTH.pid ? " me" : ""}"><span class="rk">${md[i] || i + 1}</span><a href="#joueur-${id}">${esc(pl(id).name)}</a><small></small><b class="num">${n} photo${n > 1 ? "s" : ""}</b></div>`).join("")}</div>` : `<p class="muted" style="margin:0">Tague les joueurs sur les photos pour lancer ce classement.</p>`}</div>`;
@@ -274,7 +312,7 @@ function playerPhotos(pid){
   if (!feat("photos") || !canPlay()) return "";
   ensurePhotoSubs();
   const ps = (S.photos || []).filter(p => (p.pids || []).includes(pid)); if (!ps.length) return "";
-  return `<div class="section"><h2>📸 Ses photos <small class="muted">${ps.length}</small></h2><div class="ph-strip">${ps.slice(0, 12).map(p => `<button class="ph-img" data-act="ph-open" data-id="${p.id}"><img src="${esc(p.thumb)}" alt="" loading="lazy"></button>`).join("")}</div>
+  return `<div class="section"><h2>📸 Ses photos <small class="muted">${ps.length}</small></h2><div class="ph-strip">${ps.slice(0, 12).map(p => `<button class="ph-img" data-act="ph-open" data-id="${p.id}">${phImg(p)}</button>`).join("")}</div>
     ${ps.length > 12 ? `<a class="btn small" href="#galerie">Voir toute la galerie</a>` : ""}</div>`;
 }
 
@@ -292,7 +330,7 @@ function drawLightbox(){
   const c = ctxOf(p), i = st.list.indexOf(p.id), tagged = AUTH.pid && (p.pids || []).includes(AUTH.pid);
   h.innerHTML = `<div class="lb scrim" data-act="lb-close"><div class="lb-box" data-stop>
     <button class="st-x" data-act="lb-close" aria-label="Fermer">✕</button>
-    <div class="lb-pic"><img class="lb-img" src="${esc(PhotoStore.cache[p.id] || p.thumb)}" alt="${esc(p.caption || "")}">
+    <div class="lb-pic"><img class="lb-img" src="${esc(PhotoStore.cache[p.id] || phSrc(p) || PH_BLANK)}" alt="${esc(p.caption || "")}">
       ${i > 0 ? `<button class="lb-nav prev" data-act="lb-go" data-d="-1" aria-label="Précédente">‹</button>` : ""}${i < st.list.length - 1 ? `<button class="lb-nav next" data-act="lb-go" data-d="1" aria-label="Suivante">›</button>` : ""}</div>
     <div class="lb-info">${c ? `<div class="ph-ctx">${esc(c.ic)} ${esc(c.label)} · ${esc(c.sub)}</div>` : ""}${p.caption ? `<p>${esc(p.caption)}</p>` : ""}
       ${(p.pids || []).length ? `<div class="ph-tags">🏷️ ${tagLinks(p)}</div>` : ""}
@@ -317,7 +355,8 @@ document.addEventListener("click", async ev => {
   const id = t.dataset.id, u = S.ui.upl;
   switch (t.dataset.act){
     case "ph-tab": S.ui.phTab = t.dataset.k; render(); break;
-    case "ph-filter": S.ui.phFilter = t.dataset.k || ""; render(); window.scrollTo(0, 0); break;
+    case "ph-filter": S.ui.phFilter = t.dataset.k || ""; S.ui.phShow = PH_STEP; render(); window.scrollTo(0, 0); break;
+    case "ph-more": S.ui.phShow = (S.ui.phShow || PH_STEP) + PH_STEP; render(); break;
     case "ph-open": { const pl_ = t.closest("[data-list]"); if (pl_){ openPhoto(id, pl_.dataset.list.split(",")); break; }
       const g = t.closest(".ph-grid, .ph-strip"); const list = g ? [...g.querySelectorAll("[data-act=ph-open]")].map(b => b.dataset.id) : null; openPhoto(id, list); break; }
     case "ph-react": await toggleReact(id, t.dataset.k); if (S.ui.lb) drawLightbox(); break;

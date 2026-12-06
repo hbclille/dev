@@ -209,3 +209,8 @@ a.record:hover{border-color:var(--ink)}
 .ph-pickwrap.searching .ph-pickgrp.old > .btn{display:none}
 .ph-pickgrp.old .tag{opacity:.75}
 .ph-pick .tag[hidden]{display:none}
+
+/* galerie : chargement progressif */
+img.ph-wait{background:linear-gradient(90deg,var(--surface-2),var(--surface),var(--surface-2));background-size:200% 100%;animation:phshimmer 1.2s linear infinite;min-height:160px}
+@keyframes phshimmer{to{background-position:-200% 0}}
+.ph-loadmore{max-width:620px;margin:16px auto;display:flex;align-items:center;justify-content:center;gap:12px}

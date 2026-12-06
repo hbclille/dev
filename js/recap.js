@@ -90,7 +90,7 @@ function recapSlides(ym){
     ${d.facts.map(([ic, t, v]) => `<div class="st-fact"><span>${ic}</span><div><small>${t}</small><b>${esc(v)}</b></div></div>`).join("")}`});
   const phs = typeof monthPhotos === "function" && S.photosLoaded ? monthPhotos(ym).slice(0, 4) : [];
   if (phs.length) slides.push({cls:"st-photos", html:`<small>${L}</small><h2>Le mois en photos</h2>
-    <div class="st-phgrid n${phs.length}">${phs.map(p => `<figure><img src="${esc(p.thumb)}" alt=""><figcaption>📷 ${esc(p.by || "")}${reactsOf(p.id).n ? ` · ${reactsOf(p.id).n} ❤` : ""}</figcaption></figure>`).join("")}</div>
+    <div class="st-phgrid n${phs.length}">${phs.map(p => `<figure>${typeof phImg === "function" ? phImg(p) : `<img src="${esc(p.thumb)}" alt="">`}<figcaption>📷 ${esc(p.by || "")}${reactsOf(p.id).n ? ` · ${reactsOf(p.id).n} ❤` : ""}</figcaption></figure>`).join("")}</div>
     <p class="st-foot">Poste les tiennes dans l'onglet Photos !</p>`});
   const donk = d.teams.map(x => x.donkey).filter(Boolean).sort((a, b) => b[1].donkey - a[1].donkey)[0];
   const next = typeof upcomingMatches === "function" ? upcomingMatches().slice(0, 3) : [];
