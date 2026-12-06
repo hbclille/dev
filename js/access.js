@@ -64,14 +64,12 @@ function viewAccess(){
   const people = [...new Set([me, ...admins.map(a => a.id), ...eds.map(e => e.id), ...links.map(l => l.id)].filter(Boolean))].sort((a, b) => (b === me) - (a === me) || a.localeCompare(b));
   const roleOf = em => { if (adSet.has(em)) return "admin"; const e = eds.find(x => x.id === em); return e ? (e.role === "captain" && e.team ? "captain:" + e.team : "editor") : "player"; };
   const pplBlock = `<div class="section"><h3>Comptes · ${people.length}</h3>
-    ${feat("modo") ? `<p class="muted" style="font-size:13px;margin-top:-4px">Chacun a <b>un rôle principal</b> (Joueur → Liveur → Capitaine → Admin, chacun fait aussi tout ce que fait le précédent) et peut avoir <b>des rôles en plus</b>, à cocher : ${EXTRA_ROLES.map(r => `${r.ic} ${esc(r.label)} (${esc(r.desc)})`).join(" ; ")}.</p>` : ""}
-    ${people.length ? `<div class="tablewrap"><table><thead><tr><th>Compte</th><th>Fiche joueur</th><th>Rôle principal</th>${feat("modo") ? "<th>En plus</th>" : ""}<th></th></tr></thead><tbody>
+    ${feat("modo") ? `<p class="muted" style="font-size:13px;margin-top:-4px">Coche les rôles de chacun, <b>les droits s'additionnent</b> : 👤 <b>Joueur</b> (sa fiche liée : il modifie sa fiche) · 🎙️ <b>Liveur</b> (saisie des matchs en direct) · 🧢 <b>Capitaine</b> (prépare les matchs et les compos de son équipe, saisie comprise) · 📸 <b>Modo galerie</b> (photos signalées, retirer une photo ou un tag, anciens albums) · 👑 <b>Admin</b> (tout, y compris les comptes${isSuper() ? " ; toi seul peux le cocher" : ""}).</p>` : ""}
+    ${people.length ? `<div class="tablewrap"><table><thead><tr><th>Compte</th>${feat("modo") ? `<th>👤 Joueur<br><small class="muted">fiche liée</small></th><th>🎙️ Liveur</th><th>🧢 Capitaine</th><th>📸 Modo galerie</th><th>👑 Admin</th>` : "<th>Fiche joueur</th><th>Rôle</th>"}<th></th></tr></thead><tbody>
     ${people.map(em => { const l = links.find(x => x.id === em), e = eds.find(x => x.id === em) || admins.find(x => x.id === em);
       return `<tr><td class="name" style="text-align:left">${esc((e && e.name) || (l && l.name) || "")}<div class="muted" style="font-size:12px;font-weight:400">${esc(em)}</div></td>
       <td><select class="possel" data-linkfor="${esc(em)}">${playerOpts(l && l.pid, true)}</select></td>
-      <td>${em === me ? (AUTH.super ? "Administrateur principal" : "Admin (toi)") : roleOf(em) === "admin" && !isSuper() ? "Admin" : roleSel(`class="possel" data-rolefor="${esc(em)}"`, roleOf(em))}</td>
-      ${feat("modo") ? `<td class="xroles">${roleOf(em) === "admin" ? `<span class="muted" style="font-size:12px">tout compris</span>` : EXTRA_ROLES.map(r => { const on = ((AUTH.roles || []).find(x => x.id === em) || {}).extra || [];
-        return `<label class="toggle" title="${esc(r.desc)}"><input type="checkbox" data-extrafor="${esc(em)}" data-x="${r.k}" ${on.includes(r.k) ? "checked" : ""}> ${r.ic} ${esc(r.label)}</label>`; }).join("")}</td>` : ""}
+      ${feat("modo") ? roleBoxes(em, me, roleOf, adSet, eds) : `<td>${em === me ? (AUTH.super ? "Administrateur principal" : "Admin (toi)") : roleOf(em) === "admin" && !isSuper() ? "Admin" : roleSel(`class="possel" data-rolefor="${esc(em)}"`, roleOf(em))}</td>`}
       <td>${em === me ? "" : `<div class="row" style="justify-content:flex-end"><button class="btn small" data-act="invite-again" data-id="${esc(em)}">Renvoyer l'e-mail</button>
       <button class="btn small ${S.ui.confirm === "ed-" + em ? "danger" : ""}" data-act="del-account" data-id="${esc(em)}">${S.ui.confirm === "ed-" + em ? "Confirmer" : "Retirer"}</button></div>`}</td></tr>`; }).join("")}
     </tbody></table></div>` : `<div class="empty">Personne d'autre que toi pour l'instant.</div>`}</div>`;
@@ -191,6 +189,29 @@ async function setLink(email, pid, name){
   for (const l of AUTH.links.filter(l => l.pid === pid && l.id !== email && pid)) await fs.deleteDoc(fs.doc(db, "links", l.id));
   if (pid) await fs.setDoc(fs.doc(db, "links", email), {pid, name:name || (S.players[pid] || {}).name || "", at:Date.now()});
   else await fs.deleteDoc(fs.doc(db, "links", email));
+}
+/* lot modo : une case par rôle, les droits s'additionnent (editors/{email} = liveur et/ou capitaine, admins/, roles/ pour le modo) */
+function roleBoxes(em, me, roleOf, adSet, eds){
+  const e = eds.find(x => x.id === em), live = !!e && (e.live === true || (e.live === undefined && e.role !== "captain")), cap = e && e.role === "captain" ? e.team : "";
+  const modo = (((AUTH.roles || []).find(x => x.id === em) || {}).extra || []).includes("modo"), adm = adSet.has(em) || em === me && isAdmin();
+  const box = (r, on, dis, label = "") => `<label class="rbox${on ? " on" : ""}"><input type="checkbox" data-rolebox="${esc(em)}" data-r="${r}" ${on ? "checked" : ""} ${dis ? "disabled" : ""}>${label}</label>`;
+  const self = em === me;
+  return `<td class="rcell">${box("live", live, self)}</td>
+    <td class="rcell">${TEAMS.map(t => box("cap:" + t.id, cap === t.id, self, ` <small>${esc(teamName(t.id, curSeason()))}</small>`)).join("")}</td>
+    <td class="rcell">${box("modo", modo, self)}</td>
+    <td class="rcell">${box("admin", adm, self || !isSuper(), self && AUTH.super ? ` <small>principal</small>` : "")}</td>`;
+}
+async function toggleRoleBox(em, r, on){
+  const {fs, db} = Store.fb, name = ((AUTH.links || []).find(x => x.id === em) || (AUTH.editors || []).find(x => x.id === em) || {}).name || "";
+  if (r === "admin"){ if (!isSuper()) throw {code:"permission-denied"}; if (on) await fs.setDoc(fs.doc(db, "admins", em), {name, email:em, addedAt:Date.now()}); else await fs.deleteDoc(fs.doc(db, "admins", em)); return; }
+  if (r === "modo"){ const cur = ((AUTH.roles || []).find(x => x.id === em) || {}).extra || [], extra = on ? [...new Set([...cur, "modo"])] : cur.filter(k => k !== "modo");
+    if (extra.length) await fs.setDoc(fs.doc(db, "roles", em), {extra, at:Date.now()}); else await fs.deleteDoc(fs.doc(db, "roles", em)); return; }
+  const e = (AUTH.editors || []).find(x => x.id === em);
+  let live = !!e && (e.live === true || (e.live === undefined && e.role !== "captain")), cap = e && e.role === "captain" ? e.team : "";
+  if (r === "live") live = on;
+  if (r.startsWith("cap:")) cap = on ? r.slice(4) : (cap === r.slice(4) ? "" : cap);
+  if (!live && !cap){ if (e) await fs.deleteDoc(fs.doc(db, "editors", em)); return; }
+  await fs.setDoc(fs.doc(db, "editors", em), {name:(e && e.name) || name, email:em, addedAt:(e && e.addedAt) || Date.now(), live, ...(cap ? {role:"captain", team:cap} : {role:"liveur"})});
 }
 async function setRole(email, role, name){
   const {fs, db} = Store.fb;

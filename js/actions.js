@@ -255,12 +255,10 @@ document.addEventListener("change", async ev => {
     } catch(e2){ handleWriteError(e2); } return; }
   if (t.dataset.rolefor){ const em = t.dataset.rolefor, l = AUTH.links.find(x => x.id === em);
     try { await setRole(em, t.value, l && l.name); toast(em + " : " + roleLabel(t.value)); } catch(e2){ handleWriteError(e2); } return; }
-  if (t.dataset.extrafor){ const em = t.dataset.extrafor, cur = ((AUTH.roles || []).find(x => x.id === em) || {}).extra || [];
-    const extra = t.checked ? [...new Set([...cur, t.dataset.x])] : cur.filter(k => k !== t.dataset.x);
-    const {fs, db} = Store.fb;
-    try { if (extra.length) await fs.setDoc(fs.doc(db, "roles", em), {extra, at:Date.now()}); else await fs.deleteDoc(fs.doc(db, "roles", em));
-      const r = EXTRA_ROLES.find(x => x.k === t.dataset.x); toast(`${r.ic} ${esc(r.label)} : ${t.checked ? "ajouté" : "retiré"}`); }
-    catch(e){ t.checked = !t.checked; toast("Changement refusé : la règle Firebase des rôles n'est peut-être pas encore publiée."); }
+  if (t.dataset.rolebox){ const em = t.dataset.rolebox, r = t.dataset.r;
+    const L = {live:"🎙️ Liveur", modo:"📸 Modo galerie", admin:"👑 Admin"}, lab = r.startsWith("cap:") ? "🧢 Capitaine " + teamName(r.slice(4), curSeason()) : L[r];
+    try { await toggleRoleBox(em, r, t.checked); toast(`${lab} : ${t.checked ? "ajouté" : "retiré"}`); }
+    catch(e){ t.checked = !t.checked; toast("Changement refusé."); }
     return; }
   if (t.dataset.linkfor && AUTH.user && t.dataset.linkfor === (AUTH.user.email || "").toLowerCase()){ AUTH.pid = t.value || null; }
   if (t.dataset.linkfor){ const em = t.dataset.linkfor, e = AUTH.editors.find(x => x.id === em);
