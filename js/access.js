@@ -196,6 +196,8 @@ function roleBoxes(em, me, roleOf, adSet, eds){
   const modo = (((AUTH.roles || []).find(x => x.id === em) || {}).extra || []).includes("modo"), adm = adSet.has(em) || em === me && isAdmin();
   const box = (r, on, dis, label = "") => `<label class="rbox${on ? " on" : ""}"><input type="checkbox" data-rolebox="${esc(em)}" data-r="${r}" ${on ? "checked" : ""} ${dis ? "disabled" : ""}>${label}</label>`;
   const self = em === me;
+  if (adm) return `<td class="rcell" colspan="3"><span class="muted" style="font-size:12px">✓ tout est inclus dans Admin</span></td>
+    <td class="rcell">${box("admin", true, self || !isSuper(), self && AUTH.super ? ` <small>principal</small>` : "")}</td>`;
   return `<td class="rcell">${box("live", live, self)}</td>
     <td class="rcell">${TEAMS.map(t => box("cap:" + t.id, cap === t.id, self, ` <small>${esc(teamName(t.id, curSeason()))}</small>`)).join("")}</td>
     <td class="rcell">${box("modo", modo, self)}</td>
