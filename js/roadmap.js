@@ -17,7 +17,7 @@ const ROADMAP = [
    what:"Console de fréquentation (ici, plus haut), titre de Supporter du mois et sa carte.",
    missing:"Publier 2 règles Firebase en prod.", when:"Jeu. 3 déc. (sans annonce : les compteurs démarrent)"},
   {id:"photos", title:"📸 Galerie photo + archives", status:"ready", lot:"photos",
-   what:"Photos de matchs et de soirées, tags, réactions, classements, archives du club, cartes 📸 📷 🏆.",
+   what:"Photos de matchs et de soirées, fil en publications (photo seule en grand, mosaïque au-delà), tags, réactions, classements, archives du club, cartes 📸 📷 🏆.",
    missing:"Publier ses règles Firebase en prod ; refaire l'import des archives sur la base prod (2 min) ; recopier la photo Spider-Man du test (phmx67w6q3fzbng) pour qu'elle ouvre la galerie.", when:"Lun. 7 déc. (avant la soirée de Noël du 12)"},
   {id:"gamification", title:"🏆 Trophées, cartes secrètes, rétro du mois", status:"ready", lot:"gamification",
    what:"Trophées de chaque match, cartes « ? » à découvrir, cadres jusqu'au shiny, stories du mois.",
