@@ -184,11 +184,10 @@ a.record:hover{border-color:var(--ink)}
 .ph-card.big .ph-img img{aspect-ratio:auto;max-height:78vh;min-height:220px;object-fit:cover}
 .ph-mosaic{display:grid;gap:3px;background:var(--line)}
 .ph-mosaic.m2{grid-template-columns:1fr 1fr}
-.ph-mosaic.m2 .ph-tile img{aspect-ratio:4/5}
-.ph-mosaic.m3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}
+.ph-mosaic.m2 .ph-tile img{aspect-ratio:4/5;max-height:420px}
+.ph-mosaic.m3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;aspect-ratio:5/4}
 .ph-mosaic.m3 .ph-tile:first-child{grid-row:1/3}
-.ph-mosaic.m3 .ph-tile img{aspect-ratio:auto;height:100%}
-.ph-mosaic.m3 .ph-tile:first-child img{aspect-ratio:4/5}
+.ph-mosaic.m3 .ph-tile img{aspect-ratio:auto;height:100%;position:absolute;inset:0}
 .ph-mosaic.m4{grid-template-columns:1fr 1fr}
 .ph-mosaic.m4 .ph-tile img{aspect-ratio:1}
 .ph-tile{position:relative;display:block;padding:0;border:0;background:var(--surface-2);cursor:zoom-in;overflow:hidden}
