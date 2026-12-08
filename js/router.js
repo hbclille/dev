@@ -3,6 +3,7 @@
 function parseHash(){
   const h = (location.hash || "#accueil").slice(1);
   const dm = h.match(/^direct(?:-([A-Za-z0-9]+))?$/); if (dm) return {view:"direct", id:dm[1] || null};
+  const dd = h.match(/^dispo-([A-Za-z0-9]+)$/); if (dd && feat("dispo")) return {view:"dispo", id:dd[1]};
   const mm = h.match(/^(live|stats|edit|joueur|compo|debrief)-([A-Za-z0-9]+)$/);
   if (mm){
     if (PUB && mm[1] === "live") return {view:"stats", id:mm[2]};

@@ -36,9 +36,10 @@ function viewForm(){
     <label class="toggle"><input id="f-dbl" type="checkbox" data-k="femaleDouble" ${d.femaleDouble ? "checked" : ""}> Les buts des filles comptent double au score</label>
     <div class="stack" style="gap:8px">
       <div class="row"><h3>Joueurs présents · ${d.lineup.length} · dont ${d.lineup.filter(id => pl(id).gk).length} gardien${d.lineup.filter(id => pl(id).gk).length > 1 ? "s" : ""}</h3><button type="button" class="btn small sp" data-act="lineup-all">Tout cocher</button><button type="button" class="btn small" data-act="lineup-none">Tout décocher</button></div>
+      ${typeof dispoTools === "function" ? dispoTools(d) : ""}
       <p class="muted" style="font-size:13px;margin:0">Coche les présents. Les gardiens (marqués G, d'après l'effectif) auront leurs boutons à part pendant la saisie.</p>
       ${ps.length ? `<div class="lineup">${ps.map(p => { const inL = d.lineup.includes(p.id);
-        return `<div class="lu ${inL ? "on" : ""}"><label><input type="checkbox" data-lineup="${p.id}" ${inL ? "checked" : ""}>${esc(p.name)} ${p.sex === "F" ? '<span class="chip f">F</span>' : ""}</label>${p.gk ? `<span class="gkt" aria-pressed="${inL}" title="Gardien (défini dans l'effectif)">G</span>` : ""}</div>`; }).join("")}</div>` :
+        return `<div class="lu ${inL ? "on" : ""}"><label><input type="checkbox" data-lineup="${p.id}" ${inL ? "checked" : ""}>${typeof dispoBadge === "function" ? dispoBadge(p.id) : ""}${esc(p.name)} ${p.sex === "F" ? '<span class="chip f">F</span>' : ""}</label>${p.gk ? `<span class="gkt" aria-pressed="${inL}" title="Gardien (défini dans l'effectif)">G</span>` : ""}</div>`; }).join("")}</div>` :
       `<div class="empty"><span>${playersArr().length ? `Aucun joueur rattaché à ${esc(teamName(d.team, d.season))}. Indique l'équipe de chacun dans l'Effectif, ou coche la case ci-dessous pour voir tout le monde.` : "L'effectif est vide."}</span><a class="btn" href="#effectif">Aller à l'effectif</a></div>`}
       ${d.team && others ? `<label class="toggle" style="margin:0"><input type="checkbox" id="all-players" ${S.ui.allPlayers ? "checked" : ""}> Afficher aussi les ${others} joueurs des autres équipes ou sans équipe (renforts)</label>` : ""}
       <a href="#effectif" class="muted" style="font-size:13px">Un joueur manque ? Ajoute-le dans l'effectif, avec son équipe.</a>

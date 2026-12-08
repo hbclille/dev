@@ -35,7 +35,7 @@ function nextMatchHero(){
         : `<div class="nh-cd num">J-${Math.round((new Date(m.date + "T12:00:00") - new Date(today + "T12:00:00")) / 864e5)}</div>`}
       ${rdvLine(m)}${addrLine(m)}
       ${pronoBox(m)}
-      <div class="row"><button class="btn small" data-act="ics" data-id="${m.id}">📅 Ajouter à mon agenda</button>${shareNextBtn(m)}${convIds(m).length ? `<a class="btn small" href="#compo-${m.id}">Voir la compo</a>` : ""}</div>
+      <div class="row">${feat("dispo") ? `<a class="btn small primary" href="#dispo-${m.id}">🙋 Je donne ma dispo</a>` : ""}<button class="btn small" data-act="ics" data-id="${m.id}">📅 Ajouter à mon agenda</button>${shareNextBtn(m)}${convIds(m).length ? `<a class="btn small" href="#compo-${m.id}">Voir la compo</a>` : ""}</div>
     </article>`; }).join("")}</div>`;
 }
 /* rafraîchit les comptes à rebours chaque seconde sans tout redessiner */

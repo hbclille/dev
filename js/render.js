@@ -56,7 +56,7 @@ function render(){
   const ng = document.getElementById("navGal"); if (ng) ng.hidden = !feat("photos");
   document.querySelectorAll("[data-nav]").forEach(a => {
     const v = S.route.view, k = a.dataset.nav;
-    const on = k === v || (k === "accueil" && ["live","stats","edit","nouveau","compo"].includes(v)) || (k === "saison" && v === "debrief") || (k === "direct" && v === "kit") || (k === "saison" && v === "joueur");
+    const on = k === v || (k === "accueil" && ["live","stats","edit","nouveau","compo","dispo"].includes(v)) || (k === "saison" && v === "debrief") || (k === "direct" && v === "kit") || (k === "saison" && v === "joueur");
     on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   });
   const app = $("#app"); const v = S.route.view;
@@ -74,6 +74,7 @@ function render(){
   else if (v === "compo") html = viewCompo();
   else if (v === "debrief") html = viewDebrief();
   else if (v === "kit") html = viewKit();
+  else if (v === "dispo") html = viewDispo();
   else if (v === "legal") html = viewLegal();
   else if (v === "acces") html = viewAccess();
   else if (v === "galerie") html = feat("photos") ? viewGallery() : viewHome();

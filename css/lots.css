@@ -226,3 +226,21 @@ td.rcell{text-align:center;white-space:nowrap}
 .rbox input{width:18px;height:18px;accent-color:var(--brand);cursor:pointer}
 .rbox input:disabled{cursor:default;opacity:.6}
 .rbox small{font-size:11px;color:var(--muted)}
+
+/* lot dispo : réponse en 1 clic depuis WhatsApp */
+.dispo-head h1{margin:4px 0}
+.dispo-names{display:flex;flex-wrap:wrap;gap:8px}
+.dispo-names .tag{font-size:15px;padding:8px 14px}
+.dispo-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.dbtn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 8px;border-radius:16px;border:2px solid var(--line);background:var(--surface);font:inherit;font-size:30px;cursor:pointer;color:var(--ink)}
+.dbtn span{font-size:15px;font-weight:800}
+.dbtn.oui.on{border-color:#2E9E5B;background:color-mix(in srgb,#2E9E5B 18%,var(--surface))}
+.dbtn.non.on{border-color:#E5322D;background:color-mix(in srgb,#E5322D 16%,var(--surface))}
+.dbtn.peut.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 18%,var(--surface))}
+.dispo-ok{margin:12px 0 0;font-weight:700}
+.dsum{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.dsum span{color:var(--muted)}
+.dispo-tools{padding:10px 12px;border-radius:12px;background:var(--surface-2);font-size:14px}
+.dbadge{display:inline-block;width:20px;text-align:center;margin-right:2px}
+.dbadge.none{color:var(--muted)}
+.linkbtn{background:none;border:0;padding:0;font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}

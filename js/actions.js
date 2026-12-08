@@ -187,6 +187,7 @@ document.addEventListener("click", async ev => {
       const m = S.matches[S.route.id], d = strip(m); delete d.debrief; delete d.debriefBy; delete d.debriefAt;
       try { await Store.put("matches", m.id, d); S.ui.editDebrief = null; toast("Débrief supprimé"); render(); } catch(e){} break; }
     case "roster-team": S.ui.rosterTeam = t.dataset.v; render(); break;
+    case "dispo-me": case "dispo-notme": case "dispo-set": case "dispo-share": case "dispo-remind": case "dispo-check": await dispoAct(act, t); break;
     case "roster-tab": S.ui.rosterTab = t.dataset.v; render(); break;
     case "hof-vote": case "hof-cancel": case "hof-remove": await hofAct(act, t); break;
     case "compo-conv": { const m = S.matches[S.route.id], lineup = [...new Set([...(m.lineup || []), t.dataset.id])];

@@ -182,6 +182,17 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid;
       allow delete: if isAdmin();
     }
+    // dispos en 1 clic (lien WhatsApp) : réponse sans compte, une par joueur et par match, tant que le match n'est pas joué
+    match /dispos/{id} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['matchId', 'pid', 'r', 'at'])
+        && request.resource.data.r in ['oui', 'non', 'peut']
+        && id == request.resource.data.matchId + '_' + request.resource.data.pid
+        && exists(/databases/$(database)/documents/players/$(request.resource.data.pid))
+        && exists(/databases/$(database)/documents/matches/$(request.resource.data.matchId))
+        && get(/databases/$(database)/documents/matches/$(request.resource.data.matchId)).data.status != 'done';
+      allow delete: if isEditor();
+    }
     match /editors/{email} {
       allow read: if isAdmin() || (verified() && request.auth.token.email == email);
       allow write: if isAdmin();
