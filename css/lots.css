@@ -244,3 +244,9 @@ td.rcell{text-align:center;white-space:nowrap}
 .dbadge{display:inline-block;width:20px;text-align:center;margin-right:2px}
 .dbadge.none{color:var(--muted)}
 .linkbtn{background:none;border:0;padding:0;font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}
+
+/* lot tags : @Joueur dans les débriefs */
+.mention{color:var(--brand-ink,var(--ink));background:color-mix(in srgb,var(--brand) 28%,transparent);padding:0 4px;border-radius:5px;font-weight:700;text-decoration:none}
+.mention:hover{background:var(--brand)}
+.tag-sug{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 8px}
+.tag-sug:empty{display:none}
