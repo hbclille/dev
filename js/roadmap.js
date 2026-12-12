@@ -43,7 +43,7 @@ const ROADMAP = [
   {id:"modo", title:"🛡️ Rôles en plus + modérateurs galerie + anciens albums", status:"totest", lot:"modo",
    what:"Une case par rôle dans Admin > Comptes (👤 Joueur = fiche liée, 🎙️ Liveur, 🧢 Capitaine par équipe, 📸 Modo galerie, 👑 Admin), les droits s’additionnent. Le modo voit les photos signalées, retire une photo ou un tag. Modérateurs et admins ajoutent d'anciens albums en masse dans les Archives (nom, date, jusqu'à 150 photos d'un coup).",
    missing:"Règles publiées en test le 06/12 ; à publier en prod à la sortie (roles, archive, galerie isModo).", when:"Dès que testé"},
-  {id:"tags", title:"🏷️ Taguer les joueurs dans les débriefs", status:"done", lot:"tags",
+  {id:"tags", title:"🏷️ Taguer les joueurs dans les débriefs", status:"prod", lot:"tags",
    what:"Dans un débrief, « @Prénom » devient un lien surligné vers la fiche du joueur, comme sur Facebook. Suggestions dès qu’on tape @, et un bouton qui tague d’un coup les joueurs du match dans un texte collé. « Rédigé par » devient une liste déroulante des joueurs.",
    missing:"En prod depuis le 12/12.", when:"Décembre"},
   {id:"dispo", title:"🙋 Dispos en 1 clic (à la place du sondage WhatsApp)", status:"totest", lot:"dispo",
