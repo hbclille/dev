@@ -16,7 +16,8 @@ const LOTS = {
   halloffame:   false,  // Hall of Fame : un ancien élu chaque saison par les membres (Effectif > 🏛️) ; règles hofVotes
   modo:         false,
   dispo:        false,
-  tags:         false,  // débrief : @Joueur cliquable vers sa fiche, suggestions, tag auto ; « Rédigé par » en liste déroulante  // dispos en 1 clic : lien à coller dans WhatsApp, réponse sans compte, convocation pré-cochée ; règle dispos  // rôles en plus (cases à cocher dans Admin > Comptes) : 📸 Modérateur galerie ; règles roles + galerie
+  tags:         false,
+  statsvisu:    false,  // « Partager le résultat » : choix entre le visuel, les stats résumées ou les deux  // débrief : @Joueur cliquable vers sa fiche, suggestions, tag auto ; « Rédigé par » en liste déroulante  // dispos en 1 clic : lien à coller dans WhatsApp, réponse sans compte, convocation pré-cochée ; règle dispos  // rôles en plus (cases à cocher dans Admin > Comptes) : 📸 Modérateur galerie ; règles roles + galerie
   youtube:      false,  // bouton « Publier sur YouTube » (robot GitHub : replay Twitch → match complet + résumé) ; règles ytjobs
 };
 const ON_TEST = /^\/dev(\/|$)/.test(location.pathname) || location.hostname === "localhost";   // localhost : tests automatiques
